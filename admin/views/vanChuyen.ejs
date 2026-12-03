@@ -1,0 +1,324 @@
+<%- include('partials/header') %>
+
+<div class="space-y-8 max-w-7xl mx-auto pb-12">
+    
+    <!-- THANH TIÊU ĐỀ TRANG -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 glass-panel p-6">
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-700 text-[11px] font-black uppercase tracking-wider border border-blue-500/20">Logistics Hub</span>
+                <span class="text-xs text-slate-500 font-semibold">Theo Dõi & Điều Phối Vận Đơn Thời Gian Thực</span>
+            </div>
+            <h2 class="text-2xl font-black text-slate-900 tracking-tight mt-1">Quản Lý Vận Chuyển & Giao Hàng</h2>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <span class="px-3.5 py-2 rounded-2xl bg-white border border-slate-200 text-slate-700 text-xs font-black shadow-sm flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+                <span>Tổng đơn vận chuyển: <%= totalOrders %></span>
+            </span>
+        </div>
+    </div>
+
+    <!-- BỘ LỌC NHANH TRẠNG THÁI VẬN CHUYỂN DẠNG VIÊN THUỐC -->
+    <div class="flex items-center gap-2 overflow-x-auto pb-2 custom-scrollbar">
+        <a href="/admin/shipping" class="px-4 py-2 rounded-2xl text-xs font-extrabold transition shrink-0 <%= !filters.trang_thai_vc ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200' %>">
+            Tất cả (<%= totalOrders %>)
+        </a>
+        <% Object.entries(shippingConfig).forEach(([key, cfg]) => { %>
+            <a href="/admin/shipping?trang_thai_vc=<%= key %>" class="px-4 py-2 rounded-2xl text-xs font-extrabold transition shrink-0 flex items-center gap-1.5 <%= filters.trang_thai_vc === key ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200' %>">
+                <span><%= cfg.icon %></span>
+                <span><%= cfg.label %></span>
+                <% if (countsByStatus[key]) { %>
+                    <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-200 text-slate-800 font-black"><%= countsByStatus[key] %></span>
+                <% } %>
+            </a>
+        <% }) %>
+    </div>
+
+    <!-- KHUNG LỌC ĐƠN HÀNG NÂNG CAO -->
+    <div class="glass-panel p-4">
+        <form method="GET" action="/admin/shipping" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div>
+                <input type="text" name="search" value="<%= filters.search || '' %>" placeholder="Mã đơn / Mã vận đơn / Tên / SĐT..." 
+                    class="w-full text-xs font-bold bg-white text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+                <select name="trang_thai_vc" class="w-full text-xs font-bold bg-white text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:outline-none">
+                    <option value="">-- Tất cả trạng thái VC --</option>
+                    <% Object.entries(shippingConfig).forEach(([k, c]) => { %>
+                        <option value="<%= k %>" <%= filters.trang_thai_vc === k ? 'selected' : '' %>><%= c.icon %> <%= c.label %></option>
+                    <% }) %>
+                </select>
+            </div>
+            <div>
+                <input type="date" name="date_from" value="<%= filters.date_from || '' %>" class="w-full text-xs font-bold bg-white text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:outline-none">
+            </div>
+            <div>
+                <input type="date" name="date_to" value="<%= filters.date_to || '' %>" class="w-full text-xs font-bold bg-white text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:outline-none">
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="submit" class="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-extrabold transition">
+                    <i class="fa-solid fa-filter"></i> Lọc đơn
+                </button>
+                <a href="/admin/shipping" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs transition" title="Xóa bộ lọc">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- BẢNG THEO DÕI VẬN CHUYỂN ĐƠN HÀNG -->
+    <div class="glass-panel overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-slate-200/80 text-slate-400 font-extrabold uppercase tracking-wider bg-slate-50/50">
+                        <th class="py-3.5 px-4">Đơn Hàng & Vận Đơn</th>
+                        <th class="py-3.5 px-4">Người Nhận & Địa Chỉ</th>
+                        <th class="py-3.5 px-4">Đơn Vị VC</th>
+                        <th class="py-3.5 px-4 text-center">Trạng Thái Vận Chuyển</th>
+                        <th class="py-3.5 px-4 text-right">Tổng Tiền</th>
+                        <th class="py-3.5 px-4 text-center">Thao Tác</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 font-semibold text-slate-700">
+                    <% if (orders && orders.length > 0) { %>
+                        <% orders.forEach(ord => { %>
+                            <% const sc = shippingConfig[ord.trang_thai_van_chuyen] || { label: 'Chờ lấy hàng', color: 'slate', icon: '📦' }; %>
+                            <tr class="hover:bg-slate-50/80 transition">
+                                <td class="py-4 px-4">
+                                    <div class="space-y-1">
+                                        <div class="flex items-center gap-2">
+                                            <a href="/admin/orders/<%= ord._id || ord.ma_donhang %>" class="font-black text-slate-900 hover:text-blue-600 transition">
+                                                #<%= ord.ma_donhang %>
+                                            </a>
+                                            <span class="text-[10px] text-slate-400"><%= new Date(ord.created_at).toLocaleDateString('vi-VN') %></span>
+                                        </div>
+                                        <% if (ord.ma_van_don) { %>
+                                            <div class="flex items-center gap-1 font-mono text-[11px] text-blue-700 font-bold bg-blue-50 px-2 py-0.5 rounded-lg border border-blue-200 w-fit">
+                                                <i class="fa-solid fa-barcode text-[10px]"></i>
+                                                <span><%= ord.ma_van_don %></span>
+                                            </div>
+                                        <% } else { %>
+                                            <span class="text-[10px] text-slate-400 italic">Chưa cấp mã vận đơn</span>
+                                        <% } %>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-4 max-w-[240px]">
+                                    <div class="font-extrabold text-slate-900"><%= ord.nguoi_nhan %></div>
+                                    <div class="text-[11px] text-slate-500"><i class="fa-solid fa-phone text-[9px]"></i> <%= ord.dien_thoai %></div>
+                                    <div class="text-[11px] text-slate-400 truncate mt-0.5" title="<%= ord.dia_chi %>"><%= ord.dia_chi %></div>
+                                </td>
+                                <td class="py-4 px-4">
+                                    <span class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold border border-slate-200">
+                                        <%= ord.don_vi_vc || 'GHN Express' %>
+                                    </span>
+                                </td>
+                                <td class="py-4 px-4 text-center">
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold
+                                        <%= ord.trang_thai_van_chuyen === 'da_giao' ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : (ord.trang_thai_van_chuyen === 'that_bai' || ord.trang_thai_van_chuyen === 'hoan_hang' ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-blue-100 text-blue-800 border border-blue-300') %>">
+                                        <span><%= sc.icon %></span>
+                                        <span><%= sc.label %></span>
+                                    </span>
+                                </td>
+                                <td class="py-4 px-4 text-right font-extrabold text-slate-900">
+                                    <%= (ord.tong_thanh_toan || 0).toLocaleString('vi-VN') %> ₫
+                                </td>
+                                <td class="py-4 px-4 text-center">
+                                    <div class="flex items-center justify-center gap-1.5">
+                                        <!-- Nút cập nhật mốc vận chuyển -->
+                                        <button type="button"
+                                            class="btn-open-update px-2.5 py-1.5 bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-700 rounded-xl font-bold transition flex items-center gap-1"
+                                            data-id="<%= ord._id %>"
+                                            data-code="<%= ord.ma_donhang %>"
+                                            data-tracking="<%= ord.ma_van_don || '' %>"
+                                            data-status="<%= ord.trang_thai_van_chuyen || 'cho_lay_hang' %>">
+                                            <i class="fa-solid fa-pen-to-square"></i> Cập nhật
+                                        </button>
+                                        <!-- Nút xem lịch sử vận trình đơn hàng -->
+                                        <button type="button"
+                                            class="btn-view-timeline p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition"
+                                            data-id="<%= ord._id %>"
+                                            data-code="<%= ord.ma_donhang %>"
+                                            title="Xem lịch sử vận trình">
+                                            <i class="fa-solid fa-clock-rotate-left"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } else { %>
+                        <tr>
+                            <td colspan="6" class="py-8 text-center text-slate-400">Không tìm thấy đơn hàng vận chuyển nào phù hợp.</td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- PHÂN TRANG DANH SÁCH -->
+        <% if (totalPages > 1) { %>
+            <div class="p-4 border-t border-slate-100 flex items-center justify-between">
+                <span class="text-xs text-slate-500 font-semibold">Trang <%= currentPage %> / <%= totalPages %></span>
+                <div class="flex items-center gap-1">
+                    <% for(let i = 1; i <= totalPages; i++) { %>
+                        <a href="/admin/shipping?p=<%= i %>&trang_thai_vc=<%= filters.trang_thai_vc || '' %>&search=<%= filters.search || '' %>" 
+                            class="w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center transition <%= currentPage === i ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' %>">
+                            <%= i %>
+                        </a>
+                    <% } %>
+                </div>
+            </div>
+        <% } %>
+    </div>
+
+</div>
+
+<!-- CỬA SỔ 1: CẬP NHẬT MỐC VẬN CHUYỂN NHANH -->
+<div id="updateShippingModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="glass-panel bg-white w-full max-w-lg p-6 space-y-5 rounded-3xl shadow-2xl relative">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-truck-fast text-blue-600"></i>
+                <span id="modalOrderTitle">Cập Nhật Mốc Vận Chuyển</span>
+            </h3>
+            <button onclick="closeUpdateModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+
+        <form id="shippingLogForm" method="POST" action="/admin/shipping/add-log" class="space-y-4">
+            <input type="hidden" name="donhang_id" id="modalOrderId">
+
+            <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">Mã Vận Đơn (Tracking Number)</label>
+                <input type="text" name="ma_van_don" id="modalTrackingCode" placeholder="Ví dụ: GHN829183921..." class="w-full text-xs font-bold bg-slate-50 text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono">
+            </div>
+
+            <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">Trạng Thái Vận Chuyển <span class="text-red-500">*</span></label>
+                <select name="trang_thai_vc" id="modalStatusSelect" required class="w-full text-xs font-bold bg-slate-50 text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <% Object.entries(shippingConfig).forEach(([k, c]) => { %>
+                        <option value="<%= k %>"><%= c.icon %> <%= c.label %></option>
+                    <% }) %>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">Địa Điểm / Kho Khai Thác</label>
+                <input type="text" name="dia_diem" id="modalLocation" placeholder="Ví dụ: Kho trung chuyển TP. Hồ Chí Minh..." class="w-full text-xs font-bold bg-slate-50 text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">Mô Tả Chi Tiết Mốc Vận Chuyển <span class="text-red-500">*</span></label>
+                <textarea name="mo_ta" id="modalDesc" rows="3" required placeholder="Ví dụ: Kiện hàng đã được xuất kho và bàn giao cho tài xế giao tới khách..." class="w-full text-xs font-semibold bg-slate-50 text-slate-800 rounded-xl p-3 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" onclick="closeUpdateModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-extrabold transition">
+                    Hủy bỏ
+                </button>
+                <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 shadow-lg shadow-blue-600/20">
+                    <i class="fa-solid fa-floppy-disk"></i> Lưu mốc vận chuyển
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- CỬA SỔ 2: XEM TIẾN TRÌNH LỊCH SỬ VẬN CHUYỂN -->
+<div id="timelineModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="glass-panel bg-white w-full max-w-lg p-6 space-y-5 rounded-3xl shadow-2xl relative max-h-[85vh] flex flex-col">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-route text-indigo-600"></i>
+                <span id="timelineOrderTitle">Lịch Sử Vận Trình</span>
+            </h3>
+            <button onclick="closeTimelineModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+
+        <div id="timelineContainer" class="flex-1 overflow-y-auto custom-scrollbar p-2 space-y-4">
+            <!-- Các mốc vận trình được kết xuất tự động qua JavaScript -->
+        </div>
+
+        <div class="flex items-center justify-end pt-2 border-t border-slate-100">
+            <button type="button" onclick="closeTimelineModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-extrabold transition">
+                Đóng
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('click', (e) => {
+            const btnUpdate = e.target.closest('.btn-open-update');
+            if (btnUpdate) {
+                const id = btnUpdate.getAttribute('data-id');
+                const code = btnUpdate.getAttribute('data-code');
+                const tracking = btnUpdate.getAttribute('data-tracking');
+                const status = btnUpdate.getAttribute('data-status');
+                openUpdateModal(id, code, tracking, status);
+                return;
+            }
+
+            const btnTimeline = e.target.closest('.btn-view-timeline');
+            if (btnTimeline) {
+                const id = btnTimeline.getAttribute('data-id');
+                const code = btnTimeline.getAttribute('data-code');
+                viewTimelineLogs(id, code);
+                return;
+            }
+        });
+    });
+
+    function openUpdateModal(orderId, orderCode, trackingCode, currentStatus) {
+        document.getElementById('modalOrderId').value = orderId;
+        document.getElementById('modalOrderTitle').innerText = 'Cập Nhật Vận Chuyển: #' + orderCode;
+        document.getElementById('modalTrackingCode').value = trackingCode || '';
+        document.getElementById('modalStatusSelect').value = currentStatus || 'cho_lay_hang';
+        document.getElementById('updateShippingModal').classList.remove('hidden');
+    }
+
+    function closeUpdateModal() {
+        document.getElementById('updateShippingModal').classList.add('hidden');
+    }
+
+    async function viewTimelineLogs(orderId, orderCode) {
+        document.getElementById('timelineOrderTitle').innerText = 'Hành Trình Đơn Hàng: #' + orderCode;
+        const container = document.getElementById('timelineContainer');
+        container.innerHTML = '<div class="py-8 text-center text-xs text-slate-400"><i class="fa-solid fa-spinner fa-spin text-lg text-blue-600"></i> Đang nạp hành trình...</div>';
+        document.getElementById('timelineModal').classList.remove('hidden');
+
+        try {
+            const res = await fetch('/admin/shipping/logs/' + orderId);
+            const data = await res.json();
+            if (data.status === 'success' && data.logs && data.logs.length > 0) {
+                let html = '<div class="relative pl-6 border-l-2 border-blue-400/50 space-y-6 my-2">';
+                data.logs.forEach(log => {
+                    html += '<div class="relative group">' +
+                        '<div class="absolute -left-[31px] top-0 w-4 h-4 rounded-full bg-blue-600 border-2 border-white shadow-md"></div>' +
+                        '<div class="bg-slate-50 p-3 rounded-2xl border border-slate-200/80 space-y-1">' +
+                        '<div class="flex items-center justify-between text-[11px] font-bold text-slate-500">' +
+                        '<span>' + new Date(log.created_at).toLocaleString('vi-VN') + '</span>' +
+                        '<span class="text-blue-600">' + (log.nguoi_cap_nhat || 'Admin') + '</span>' +
+                        '</div>' +
+                        '<div class="text-xs font-extrabold text-slate-900">' + (log.mo_ta || '').replace(/\s*,?\s*198\s+Tr(?:an|ần|an|ân)\s+Quang\s+Kh(?:ai|ải)[^)]*/gi, '') + '</div>' +
+                        '<div class="text-[11px] text-slate-500"><i class="fa-solid fa-location-dot text-[10px] text-rose-500"></i> ' + (log.dia_diem || 'Trung tâm phân loại') + '</div>' +
+                        '</div></div>';
+                });
+                html += '</div>';
+                container.innerHTML = html;
+            } else {
+                container.innerHTML = '<div class="py-8 text-center text-xs text-slate-400">Chưa có mốc vận chuyển nào được ghi nhận.</div>';
+            }
+        } catch (e) {
+            container.innerHTML = '<div class="py-8 text-center text-xs text-rose-500">Lỗi nạp dữ liệu vận trình.</div>';
+        }
+    }
+
+    function closeTimelineModal() {
+        document.getElementById('timelineModal').classList.add('hidden');
+    }
+</script>
+
+<%- include('partials/footer') %>

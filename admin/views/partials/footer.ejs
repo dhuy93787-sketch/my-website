@@ -1,0 +1,73 @@
+        </main>
+    </div>
+</div>
+
+<!-- KỊCH BẢN ĐỒNG BỘ HUY HIỆU THÔNG BÁO THỜI GIAN THỰC -->
+<script>
+    // Định kỳ truy vấn cập nhật số lượng thông báo mới
+    async function checkAdminLiveUpdates() {
+        try {
+            const res = await fetch('/admin/check-updates');
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data.status === 'success') {
+                // Cập nhật huy hiệu đơn hàng mới
+                const orderBadgeContainer = document.getElementById('order-badge-container');
+                if (orderBadgeContainer) {
+                    if (data.order_count > 0) {
+                        orderBadgeContainer.innerHTML = `
+                            <span class="flex h-5 w-5 relative">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                <span class="relative inline-flex rounded-full h-5 w-5 bg-gradient-to-r from-emerald-400 to-teal-400 text-[10px] font-black items-center justify-center text-slate-950 shadow-[0_0_12px_rgba(52,211,153,0.9)]">
+                                    ${data.order_count}
+                                </span>
+                            </span>`;
+                    } else {
+                        orderBadgeContainer.innerHTML = '';
+                    }
+                }
+
+                // Cập nhật huy hiệu góp ý mới
+                const feedbackBadgeContainer = document.getElementById('feedback-badge-container');
+                if (feedbackBadgeContainer) {
+                    if (data.feedback_count > 0) {
+                        feedbackBadgeContainer.innerHTML = `
+                            <span class="flex h-5 w-5 relative">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                <span class="relative inline-flex rounded-full h-5 w-5 bg-gradient-to-r from-emerald-400 to-teal-400 text-[10px] font-black items-center justify-center text-slate-950 shadow-[0_0_12px_rgba(52,211,153,0.9)]">
+                                    ${data.feedback_count}
+                                </span>
+                            </span>`;
+                    } else {
+                        feedbackBadgeContainer.innerHTML = '';
+                    }
+                }
+
+                // Cập nhật huy hiệu đơn đang vận chuyển
+                const shippingBadgeContainer = document.getElementById('shipping-badge-container');
+                if (shippingBadgeContainer) {
+                    if (data.active_shipping_count > 0) {
+                        shippingBadgeContainer.innerHTML = `
+                            <span class="flex h-5 min-w-[20px] px-1 relative">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-60"></span>
+                                <span class="relative inline-flex rounded-full h-5 min-w-[20px] px-1 bg-gradient-to-r from-blue-400 to-indigo-500 text-[10px] font-black items-center justify-center text-white shadow-[0_0_12px_rgba(99,102,241,0.7)]">
+                                    ${data.active_shipping_count}
+                                </span>
+                            </span>`;
+                    } else {
+                        shippingBadgeContainer.innerHTML = '';
+                    }
+                }
+            }
+        } catch (e) {
+            // Bỏ qua lỗi kết nối polling nếu có
+        }
+    }
+
+    // Chạy kiểm tra ngay lập tức khi tải trang và lặp lại mỗi 5 giây
+    document.addEventListener('DOMContentLoaded', checkAdminLiveUpdates);
+    checkAdminLiveUpdates();
+    setInterval(checkAdminLiveUpdates, 5000);
+</script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<%- include('partials/header') %>
+
+<div class="min-h-[calc(100vh-62px)] flex items-center justify-center py-10 px-4">
+
+    <div class="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-2 gap-0 rounded-[2rem] overflow-hidden shadow-2xl">
+
+        <!-- CỘT TRÁI: Bảng thương hiệu H-CAP -->
+        <div class="hero-bg hidden lg:flex flex-col items-start justify-between p-10 text-white relative overflow-hidden">
+            <div class="absolute inset-0 opacity-10"
+                 style="background-image: radial-gradient(circle, #ffffff 1.5px, transparent 1.5px); background-size: 20px 20px;">
+            </div>
+            <div class="relative z-10">
+                <span class="font-serif font-black text-3xl flex items-center">
+                    H<span class="w-2.5 h-2.5 bg-green-400 rounded-full mx-1.5 inline-block"></span>CAP
+                </span>
+            </div>
+            <div class="relative z-10 space-y-4">
+                <div class="space-y-2">
+                    <p class="text-[10px] text-green-300 font-bold uppercase tracking-widest">Tham gia ngay</p>
+                    <h2 class="font-serif font-black text-3xl leading-tight">Tạo tài khoản<br>H-CAP miễn phí</h2>
+                    <p class="text-sm text-slate-300 leading-relaxed">Nhận ngay ưu đãi thành viên, theo dõi đơn hàng dễ dàng và khám phá bộ sưu tập độc bản.</p>
+                </div>
+                <div class="grid grid-cols-2 gap-3 pt-2">
+                    <div class="p-3 rounded-xl bg-white/08 border border-white/10 text-center">
+                        <p class="font-black text-xl text-white">5K+</p>
+                        <p class="text-[10px] text-slate-400">Thành viên</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-white/08 border border-white/10 text-center">
+                        <p class="font-black text-xl text-white">4.9★</p>
+                        <p class="text-[10px] text-slate-400">Đánh giá</p>
+                    </div>
+                </div>
+            </div>
+            <div class="relative z-10 text-[10px] text-slate-500">© 2026 H-CAP Brand</div>
+        </div>
+
+        <!-- CỘT PHẢI: Biểu mẫu đăng ký tài khoản -->
+        <div class="bg-white flex flex-col justify-center p-8 sm:p-12 space-y-6">
+
+            <!-- Logo trên giao diện di động -->
+            <div class="lg:hidden flex items-center gap-2">
+                <span class="font-serif font-black text-2xl text-brand-900 flex items-center">
+                    H<span class="w-2 h-2 bg-brand-900 rounded-full mx-1 inline-block"></span>CAP
+                </span>
+            </div>
+
+            <div class="space-y-1">
+                <h1 class="text-2xl font-serif font-black text-brand-900"><%= t.register_now %></h1>
+                <p class="text-xs text-slate-500">Tạo tài khoản H-CAP nhận ngay ưu đãi thành viên độc quyền.</p>
+            </div>
+
+            <% if (typeof error !== 'undefined' && error) { %>
+            <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-600 font-semibold flex items-center gap-2">
+                <i class="fa-solid fa-triangle-exclamation flex-shrink-0"></i> <%= error %>
+            </div>
+            <% } %>
+
+            <form action="/registration" method="POST" class="space-y-4">
+
+                <div class="space-y-1">
+                    <label class="text-xs font-semibold text-slate-700 block" for="reg-name"><%= t.fullname_label %> *</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none"></i>
+                        <input type="text" id="reg-name" name="ho_ten" value="<%= typeof old !== 'undefined' && old && old.ho_ten ? old.ho_ten : '' %>" required
+                               placeholder="<%= t.fullname_placeholder %>" class="form-input pl-10 text-sm">
+                    </div>
+                </div>
+
+                <div class="space-y-1">
+                    <label class="text-xs font-semibold text-slate-700 block" for="reg-email"><%= t.email_label %> *</label>
+                    <div class="relative">
+                        <i class="fa-regular fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none"></i>
+                        <input type="email" id="reg-email" name="email" value="<%= typeof old !== 'undefined' && old && old.email ? old.email : '' %>" required
+                               placeholder="<%= t.email_placeholder %>" class="form-input pl-10 text-sm">
+                    </div>
+                </div>
+
+                <div class="space-y-1">
+                    <label class="text-xs font-semibold text-slate-700 block" for="reg-phone"><%= t.phone_number %></label>
+                    <div class="relative">
+                        <i class="fa-solid fa-phone absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none"></i>
+                        <input type="tel" id="reg-phone" name="dien_thoai" value="<%= typeof old !== 'undefined' && old && old.dien_thoai ? old.dien_thoai : '' %>"
+                               placeholder="<%= t.phone_placeholder %>" class="form-input pl-10 text-sm">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="space-y-1">
+                        <label class="text-xs font-semibold text-slate-700 block" for="reg-pw"><%= t.password %> *</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none"></i>
+                            <input type="password" id="reg-pw" name="password" required
+                                   placeholder="<%= t.password_placeholder %>" class="form-input pl-10 text-sm">
+                        </div>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-xs font-semibold text-slate-700 block" for="reg-pw2">Xác nhận mật khẩu *</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none"></i>
+                            <input type="password" id="reg-pw2" name="confirm_password" required
+                                   placeholder="Nhập lại mật khẩu" class="form-input pl-10 text-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" id="btn-submit-register" class="btn-primary w-full justify-center text-sm py-3.5 transition-all">
+                    <i class="fa-solid fa-user-plus"></i> <%= t.register_now %>
+                </button>
+            </form>
+
+            <div class="text-center pt-2 border-t border-slate-100 text-xs text-slate-500">
+                Đã có tài khoản?
+                <a href="/login" class="font-bold text-brand-800 hover:underline ml-1"><%= t.login %></a>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const form = document.querySelector('form[action="/registration"]');
+        const submitBtn = document.getElementById('btn-submit-register');
+        if (!form || !submitBtn) return;
+
+        form.addEventListener('submit', function(e) {
+            if (submitBtn.disabled) {
+                e.preventDefault();
+                return false;
+            }
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-75', 'cursor-not-allowed', 'pointer-events-none');
+            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Đang gửi mã OTP...';
+        });
+    });
+</script>
+
+<%- include('partials/footer') %>

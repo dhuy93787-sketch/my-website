@@ -1,0 +1,1223 @@
+import nodemailer from 'nodemailer';
+import dotenv from 'dotenv';
+import path from 'path';
+import fs from 'fs';
+dotenv.config();
+
+// Biến lưu trữ transporter dạng Singleton để tái sử dụng kết nối (Connection Pooling)
+let cachedTransporter = null;
+let cachedTransporterKey = '';
+
+// Khởi tạo dịch vụ gửi email (Nodemailer Transporter) với Connection Pool & Throttling
+export const createTransporter = () => {
+    const user = process.env.SMTP_USER || process.env.MAIL_USER;
+    const pass = process.env.SMTP_PASS || process.env.MAIL_PASS;
+
+    if (!user || !pass) {
+        return null;
+    }
+
+    const cleanUser = user.trim();
+    const cleanPass = pass.trim().replace(/\s+/g, ''); // Tự động xóa khoảng trắng trong mật khẩu ứng dụng 16 ký tự
+    const currentKey = `${cleanUser}_${cleanPass}_${process.env.SMTP_HOST || 'default'}`;
+
+    if (cachedTransporter && cachedTransporterKey === currentKey) {
+        return cachedTransporter;
+    }
+
+    const isGmail = (process.env.SMTP_HOST || '').includes('gmail') || cleanUser.includes('@gmail.com');
+
+    // Cấu hình Connection Pool & Rate Limit để vận hành trơn tru khi có nhiều email trong 1 phút
+    const poolConfig = {
+        pool: true,              // Tái sử dụng kết nối socket TLS, không mở kết nối mới liên tục
+        maxConnections: 3,       // Giới hạn tối đa 3 kết nối đồng thời, không làm ngợp Gmail SMTP
+        maxMessages: 100,        // Tối đa 100 email trên 1 kết nối trước khi tạo socket mới
+        rateLimit: 2,            // Giới hạn tối đa 2 email
+        rateDelta: 1000          // trong mỗi 1000ms (1 giây) -> ~120 email/phút, an toàn tuyệt đối với Gmail
+    };
+
+    if (isGmail) {
+        cachedTransporter = nodemailer.createTransport({
+            service: 'gmail',
+            ...poolConfig,
+            auth: {
+                user: cleanUser,
+                pass: cleanPass
+            }
+        });
+    } else {
+        cachedTransporter = nodemailer.createTransport({
+            host: process.env.SMTP_HOST || 'smtp.gmail.com',
+            port: parseInt(process.env.SMTP_PORT, 10) || 587,
+            secure: parseInt(process.env.SMTP_PORT, 10) === 465,
+            ...poolConfig,
+            auth: {
+                user: cleanUser,
+                pass: cleanPass
+            }
+        });
+    }
+
+    cachedTransporterKey = currentKey;
+    return cachedTransporter;
+};
+
+/**
+ * =========================================================================
+ * IN-MEMORY EMAIL QUEUE & RATE LIMITER (PHƯƠNG ÁN 1: HÀNG ĐỢI EMAIL TRONG BỘ NHỚ)
+ * =========================================================================
+ * - Điều phối gửi email tuần tự khi có nhiều người cùng thao tác trong 1 phút
+ * - Giãn cách nhịp gửi (throttling) chống nghẽn server và chống bị Gmail chặn
+ * - Tự động thử lại (retry) khi mạng gián đoạn
+ * - Ưu tiên cao: Mã OTP đăng ký, mã PIN quên mật khẩu được đẩy lên đầu hàng đợi
+ */
+const emailQueue = [];
+let isQueueProcessing = false;
+const queueStats = {
+    totalQueued: 0,
+    totalSent: 0,
+    totalFailed: 0,
+    totalRetried: 0
+};
+
+const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+/**
+ * Lấy tình trạng hàng đợi email hiện thời
+ */
+export const getEmailQueueStatus = () => ({
+    waitingCount: emailQueue.length,
+    isProcessing: isQueueProcessing,
+    ...queueStats
+});
+
+/**
+ * Đẩy email vào hàng đợi và xử lý theo độ ưu tiên
+ */
+export const sendMailWithQueue = ({ mailOptions, taskName = 'Gửi email', priority = 'normal', maxRetries = 2 }) => {
+    return new Promise((resolve) => {
+        const transporter = createTransporter();
+        if (!transporter) {
+            console.warn(`[EmailQueue] Bỏ qua [${taskName}]: Chưa cấu hình SMTP_USER và SMTP_PASS trong .env.`);
+            return resolve({ success: false, message: 'Chưa cấu hình tài khoản gửi email' });
+        }
+
+        queueStats.totalQueued++;
+        const item = {
+            id: `email_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+            mailOptions,
+            taskName,
+            priority,
+            retries: 0,
+            maxRetries,
+            resolve,
+            createdAt: new Date()
+        };
+
+        if (priority === 'high') {
+            // Chèn OTP/Khẩn cấp lên đầu hàng đợi (sau các email 'high' khác nếu có)
+            const firstNormalIdx = emailQueue.findIndex(q => q.priority !== 'high');
+            if (firstNormalIdx === -1) {
+                emailQueue.push(item);
+            } else {
+                emailQueue.splice(firstNormalIdx, 0, item);
+            }
+            console.log(`[EmailQueue] ⚡ [ƯU TIÊN CAO] Đã đưa [${taskName}] tới ${mailOptions.to} lên đầu hàng đợi.`);
+        } else {
+            emailQueue.push(item);
+            console.log(`[EmailQueue] 📥 Đã thêm [${taskName}] tới ${mailOptions.to} vào hàng đợi (Đang chờ: ${emailQueue.length}).`);
+        }
+
+        // Kích hoạt worker xử lý hàng đợi
+        processEmailQueue();
+    });
+};
+
+/**
+ * Worker xử lý hàng đợi tuần tự, giãn cách nhịp gửi
+ */
+const processEmailQueue = async () => {
+    if (isQueueProcessing) return;
+    isQueueProcessing = true;
+
+    while (emailQueue.length > 0) {
+        const item = emailQueue.shift();
+        const transporter = createTransporter();
+
+        if (!transporter) {
+            queueStats.totalFailed++;
+            item.resolve({ success: false, message: 'Chưa cấu hình tài khoản gửi email' });
+            continue;
+        }
+
+        try {
+            console.log(`[EmailQueue] 🚀 Đang gửi [${item.taskName}] tới ${item.mailOptions.to}... (Còn ${emailQueue.length} email đang chờ)`);
+            const info = await transporter.sendMail(item.mailOptions);
+            queueStats.totalSent++;
+            console.log(`[EmailQueue] ✅ GỬI THÀNH CÔNG [${item.taskName}] tới ${item.mailOptions.to} (MessageId: ${info.messageId})`);
+            item.resolve({ success: true, messageId: info.messageId, recipient: item.mailOptions.to });
+        } catch (error) {
+            console.error(`[EmailQueue] ⚠️ Thất bại khi gửi [${item.taskName}] tới ${item.mailOptions.to}:`, error.message);
+
+            if (item.retries < item.maxRetries) {
+                item.retries++;
+                queueStats.totalRetried++;
+                const backoffDelay = item.retries * 1200;
+                console.warn(`[EmailQueue] 🔄 Sẽ thử lại lần ${item.retries}/${item.maxRetries} cho [${item.taskName}] sau ${backoffDelay}ms...`);
+                
+                // Đưa lại vào hàng đợi
+                if (item.priority === 'high') {
+                    emailQueue.unshift(item);
+                } else {
+                    emailQueue.push(item);
+                }
+                await delay(backoffDelay);
+            } else {
+                queueStats.totalFailed++;
+                console.error(`[EmailQueue] ❌ Đã hết ${item.maxRetries} lần thử lại cho [${item.taskName}]. Hủy gửi email này.`);
+                item.resolve({ success: false, error: error.message, recipient: item.mailOptions.to });
+            }
+        }
+
+        // Giãn cách gửi giữa các email 500ms để duy trì nhịp độ ổn định, chống nghẽn server và chống burst SMTP
+        if (emailQueue.length > 0) {
+            await delay(500);
+        }
+    }
+
+    isQueueProcessing = false;
+};
+
+
+/**
+ * Hàm định dạng tiền tệ sang chuẩn Việt Nam Đồng (VNĐ)
+ */
+const formatVND = (amount) => {
+    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount || 0);
+};
+
+/**
+ * Từ điển ánh xạ ảnh nón online chuẩn HTTPS (phục vụ hiển thị email không bao giờ bị vỡ ảnh)
+ */
+const ONLINE_PRODUCT_FALLBACKS = {
+    'modern_black.jpg': 'https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=400&q=80',
+    'camo_street.jpg': 'https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=400&q=80',
+    'sport_white.jpg': 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80',
+    'leather_gray.jpg': 'https://images.unsplash.com/photo-1495121605193-b116b5b9c5d0?auto=format&fit=crop&w=400&q=80',
+    'logo_blue.jpg': 'https://images.unsplash.com/photo-1528701800489-20b453e0e84a?auto=format&fit=crop&w=400&q=80',
+    'sport_redblack.jpg': 'https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=400&q=80',
+    'mesh_gray.jpg': 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80',
+    'default': 'https://images.unsplash.com/photo-1588850561407-ed78c282e89b?auto=format&fit=crop&w=400&q=80'
+};
+
+/**
+ * Hàm lấy đường dẫn URL ảnh tuyệt đối hiển thị trong email
+ */
+const getImageUrl = (imgPath, baseUrl) => {
+    if (!imgPath) return ONLINE_PRODUCT_FALLBACKS.default;
+    if (imgPath.startsWith('http://') || imgPath.startsWith('https://')) return imgPath;
+    const cleanName = imgPath.replace(/^(\/content\/|\/)/, '');
+    if (ONLINE_PRODUCT_FALLBACKS[cleanName]) return ONLINE_PRODUCT_FALLBACKS[cleanName];
+    return `${baseUrl}/content/${cleanName}`;
+};
+
+/**
+ * Mẫu khung chuẩn (Email Layout Wrapper) cho tất cả email thương hiệu H-CAP
+ */
+const renderEmailShell = ({ title, preheader = '', bannerTitle = 'H.CAP LUXURY', bannerSub = 'Bộ Sưu Tập Nón Thời Trang Cao Cấp', contentHtml, baseUrl = 'http://localhost:3000' }) => {
+    const senderUser = process.env.SMTP_USER || process.env.MAIL_USER || 'dhuy93788@gmail.com';
+    return `
+    <!DOCTYPE html>
+    <html lang="vi">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>${title}</title>
+    </head>
+    <body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b; -webkit-font-smoothing: antialiased;">
+        ${preheader ? `<div style="display: none; max-height: 0px; overflow: hidden; opacity: 0; font-size: 1px; line-height: 1px; color: #f1f5f9;">${preheader}</div>` : ''}
+        <table cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #f1f5f9; padding: 30px 10px;">
+            <tr>
+                <td align="center">
+                    <table cellpadding="0" cellspacing="0" border="0" width="600" style="max-width: 600px; width: 100%; background-color: #ffffff; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04); border: 1px solid #e2e8f0;">
+                        
+                        <!-- Biểu ngữ đầu trang (Header Banner) -->
+                        <tr>
+                            <td style="background: linear-gradient(135deg, #064e3b 0%, #065f46 50%, #047857 100%); padding: 32px 30px; text-align: center;">
+                                <div style="display: inline-block; padding: 5px 14px; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); border-radius: 9999px; color: #a7f3d0; font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px;">
+                                    ★ LUXURY HEADWEAR STUDIO ★
+                                </div>
+                                <h1 style="margin: 0; color: #ffffff; font-size: 24px; font-weight: 900; letter-spacing: 1px;">${bannerTitle}</h1>
+                                <p style="margin: 6px 0 0; color: #d1fae5; font-size: 13px;">${bannerSub}</p>
+                            </td>
+                        </tr>
+
+                        <!-- Main Content Body -->
+                        <tr>
+                            <td style="padding: 28px 30px 20px;">
+                                ${contentHtml}
+                            </td>
+                        </tr>
+
+                        <!-- Chân trang email thương hiệu (Footer) -->
+                        <tr>
+                            <td style="background-color: #0f172a; padding: 25px 30px; text-align: center; color: #94a3b8; font-size: 12px; line-height: 1.6;">
+                                <div style="font-weight: 800; color: #ffffff; font-size: 13px; margin-bottom: 4px; letter-spacing: 0.5px;">H.CAP LUXURY HEADWEAR STORE</div>
+                                <div>📍 704/60 Hương Lộ 2, P. Bình Trị Đông, Q. Bình Tân, TP. Hồ Chí Minh</div>
+                                <div>📞 Hotline 24/7: <b style="color: #34d399;">0354 717 445</b> | Email: <b style="color: #ffffff;">${senderUser}</b></div>
+                                <div style="margin-top: 10px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px; color: #64748b; font-size: 11px;">
+                                    Website chính thức: <a href="${baseUrl}" style="color: #34d399; text-decoration: none;">${baseUrl}</a><br>
+                                    © 2026 H-CAP Brand. Bản quyền thuộc về H.CAP Luxury Vietnam.
+                                </div>
+                            </td>
+                        </tr>
+
+                    </table>
+                </td>
+            </tr>
+        </table>
+    </body>
+    </html>
+    `;
+};
+
+/**
+ * 1. Gửi email xác thực mã OTP đăng ký tài khoản (chỉ hiển thị mã xác thực gọn gàng, rõ ràng)
+ */
+export const sendRegisterOtpEmail = async ({ email, ho_ten, otp }) => {
+    try {
+        const recipientEmail = email ? email.trim() : '';
+        if (!recipientEmail || !recipientEmail.includes('@')) {
+            return { success: false, message: 'Email không hợp lệ' };
+        }
+
+        const transporter = createTransporter();
+        if (!transporter) {
+            console.warn(`[Mailer] Chưa cấu hình SMTP_USER và SMTP_PASS trong .env.`);
+            return { success: false, message: 'Chưa cấu hình tài khoản gửi email' };
+        }
+
+        const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
+        const code = otp ? otp.toString().trim() : '';
+
+        const htmlContent = `
+        <!DOCTYPE html>
+        <html lang="vi">
+        <head>
+            <meta charset="UTF-8">
+            <title>Mã xác thực OTP</title>
+        </head>
+        <body style="margin: 0; padding: 25px 15px; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;">
+            <div style="max-width: 460px; margin: 0 auto; background-color: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; padding: 32px 24px; text-align: center; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);">
+                <div style="font-size: 22px; font-weight: 900; color: #064e3b; letter-spacing: 2px; margin-bottom: 20px;">
+                    H.CAP
+                </div>
+
+                <p style="font-size: 15px; color: #334155; margin: 0 0 16px; font-weight: 600;">
+                    Mã xác thực OTP của bạn là:
+                </p>
+
+                <!-- MÃ OTP HIỂN THỊ RÕ RÀNG -->
+                <div style="display: inline-block; background-color: #ecfdf5; border: 2px dashed #059669; border-radius: 12px; padding: 14px 28px; margin: 10px 0 20px;">
+                    <span style="font-family: 'Courier New', Courier, monospace; font-size: 38px; font-weight: 900; letter-spacing: 8px; color: #064e3b; display: inline-block;">
+                        ${code}
+                    </span>
+                </div>
+
+                <p style="font-size: 13px; color: #64748b; margin: 0; line-height: 1.6;">
+                    Mã có hiệu lực trong vòng <b>5 phút</b>.<br>
+                    Vui lòng không cung cấp mã này cho bất kỳ ai.
+                </p>
+            </div>
+        </body>
+        </html>
+        `;
+
+        const mailOptions = {
+            from: `"H.CAP" <${senderUser}>`,
+            to: recipientEmail,
+            subject: `[H.CAP] Mã xác thực của bạn: ${code}`,
+            text: `Mã xác thực OTP của bạn là: ${code}\n\nMã có hiệu lực trong vòng 5 phút. Vui lòng không chia sẻ mã này cho bất kỳ ai.`,
+            html: htmlContent
+        };
+
+        return await sendMailWithQueue({
+            mailOptions,
+            taskName: 'Mã xác thực OTP Đăng Ký',
+            priority: 'high'
+        });
+    } catch (error) {
+        console.error('[Mailer] Lỗi khi gửi mã OTP đăng ký:', error.message);
+        return { success: false, error: error.message };
+    }
+};
+
+/**
+ * 2. Gửi email chào mừng khi đăng ký tài khoản thành công kèm voucher
+ */
+export const sendWelcomeEmail = async (user) => {
+    try {
+        const recipientEmail = user.email ? user.email.trim() : '';
+        if (!recipientEmail || !recipientEmail.includes('@')) {
+            return { success: false, message: 'Email không hợp lệ' };
+        }
+
+        const transporter = createTransporter();
+        if (!transporter) {
+            console.warn(`[Mailer] Chưa cấu hình SMTP_USER và SMTP_PASS trong .env.`);
+            return { success: false, message: 'Chưa cấu hình email gửi' };
+        }
+
+        const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
+        const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
+        const userName = user.ho_ten || user.email || 'Quý khách';
+
+        const contentHtml = `
+            <p style="margin: 0 0 14px; font-size: 16px; color: #0f172a; font-weight: 700;">
+                Xin chào ${userName},
+            </p>
+            <p style="margin: 0 0 20px; font-size: 14px; line-height: 1.6; color: #475569;">
+                Chúc mừng bạn đã tạo thành công tài khoản thành viên tại <b>H-CAP</b>! Từ nay, bạn có thể dễ dàng theo dõi đơn hàng, lưu lại giỏ hàng và tham gia các chương trình ưu đãi độc quyền.
+            </p>
+
+            <div style="background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%); border: 2px dashed #059669; border-radius: 16px; padding: 20px; text-align: center; margin: 24px 0;">
+                <div style="font-size: 12px; font-weight: 800; color: #047857; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px;">
+                    🎁 MÃ QUÀ TẶNG THÀNH VIÊN MỚI
+                </div>
+                <div style="font-size: 26px; font-weight: 900; color: #064e3b; letter-spacing: 3px; font-family: monospace; padding: 6px 0;">
+                    HCAPNEW10
+                </div>
+                <div style="font-size: 13px; color: #059669; margin-top: 4px; font-weight: 600;">
+                    Giảm ngay 10.000đ cho đơn hàng đầu tiên của bạn
+                </div>
+            </div>
+
+            <div style="background-color: #f8fafc; border-radius: 14px; padding: 18px 20px; margin-bottom: 24px; border: 1px solid #e2e8f0;">
+                <div style="font-size: 13px; font-weight: 800; color: #0f172a; margin-bottom: 10px;">
+                    Quyền lợi đặc quyền dành riêng cho bạn:
+                </div>
+                <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: #475569; line-height: 1.8;">
+                    <li>Tích lũy lịch sử đơn hàng và cập nhật vận đơn nhanh chóng.</li>
+                    <li>Tham gia <b>Vòng Quay May Mắn (Gamification)</b> mỗi ngày nhận voucher.</li>
+                    <li>Trải nghiệm <b>AI Stylist 4.0</b> tư vấn nón chuẩn phong cách khuôn mặt.</li>
+                </ul>
+            </div>
+
+            <div style="text-align: center; margin: 28px 0 10px;">
+                <a href="${baseUrl}/sanpham" style="display: inline-block; background-color: #064e3b; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 800; padding: 14px 32px; border-radius: 12px; box-shadow: 0 4px 12px rgba(6, 78, 59, 0.25);">
+                    🛒 Khám Phá Bộ Sưu Tập Ngay
+                </a>
+            </div>
+        `;
+
+        const htmlContent = renderEmailShell({
+            title: `Chào mừng ${userName} gia nhập đại gia đình H-CAP!`,
+            preheader: `Chào mừng bạn đến với H-CAP! Tặng bạn mã HCAPNEW10 cho đơn đầu tiên`,
+            bannerTitle: 'CHÀO MỪNG THÀNH VIÊN MỚI',
+            bannerSub: 'Bộ Sưu Tập Nón & Mũ Thời Trang Độc Bản',
+            contentHtml,
+            baseUrl
+        });
+
+        const mailOptions = {
+            from: `"H.CAP Headwear" <${senderUser}>`,
+            to: recipientEmail,
+            subject: `🎉 [H.CAP] Chào mừng ${userName} gia nhập đại gia đình H-CAP! Tặng mã giảm giá`,
+            html: htmlContent
+        };
+
+        return await sendMailWithQueue({
+            mailOptions,
+            taskName: 'Email Chào Mừng Thành Viên',
+            priority: 'normal'
+        });
+    } catch (error) {
+        console.error('[Mailer] Lỗi khi gửi email chào mừng:', error.message);
+        return { success: false, error: error.message };
+    }
+};
+
+/**
+ * 3. Gửi email chứa mã PIN xác thực 6 số (OTP) để đặt lại mật khẩu (chỉ hiển thị mã gọn gàng)
+ */
+export const sendPasswordResetEmail = async (email, pin, userName = 'Quý khách') => {
+    try {
+        const recipientEmail = email ? email.trim() : '';
+        if (!recipientEmail || !recipientEmail.includes('@')) {
+            return { success: false, message: 'Email không hợp lệ' };
+        }
+
+        const transporter = createTransporter();
+        if (!transporter) {
+            console.warn(`[Mailer] Chưa cấu hình SMTP_USER và SMTP_PASS trong .env.`);
+            return { success: false, message: 'Chưa cấu hình email gửi' };
+        }
+
+        const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
+        const code = pin ? pin.toString().trim() : '';
+
+        const htmlContent = `
+        <!DOCTYPE html>
+        <html lang="vi">
+        <head>
+            <meta charset="UTF-8">
+            <title>Mã đặt lại mật khẩu</title>
+        </head>
+        <body style="margin: 0; padding: 25px 15px; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;">
+            <div style="max-width: 460px; margin: 0 auto; background-color: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; padding: 32px 24px; text-align: center; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);">
+                <div style="font-size: 22px; font-weight: 900; color: #064e3b; letter-spacing: 2px; margin-bottom: 20px;">
+                    H.CAP
+                </div>
+
+                <p style="font-size: 15px; color: #334155; margin: 0 0 16px; font-weight: 600;">
+                    Mã xác thực đặt lại mật khẩu của bạn là:
+                </p>
+
+                <!-- MÃ PIN HIỂN THỊ RÕ RÀNG -->
+                <div style="display: inline-block; background-color: #ecfdf5; border: 2px dashed #059669; border-radius: 12px; padding: 14px 28px; margin: 10px 0 20px;">
+                    <span style="font-family: 'Courier New', Courier, monospace; font-size: 38px; font-weight: 900; letter-spacing: 8px; color: #064e3b; display: inline-block;">
+                        ${code}
+                    </span>
+                </div>
+
+                <p style="font-size: 13px; color: #64748b; margin: 0; line-height: 1.6;">
+                    Mã có hiệu lực trong vòng <b>15 phút</b>.<br>
+                    Vui lòng không cung cấp mã này cho bất kỳ ai.
+                </p>
+            </div>
+        </body>
+        </html>
+        `;
+
+        const mailOptions = {
+            from: `"H.CAP" <${senderUser}>`,
+            to: recipientEmail,
+            subject: `[H.CAP] Mã xác thực đặt lại mật khẩu của bạn: ${code}`,
+            text: `Mã xác thực đặt lại mật khẩu của bạn là: ${code}\n\nMã có hiệu lực trong vòng 15 phút. Vui lòng không chia sẻ mã này cho bất kỳ ai.`,
+            html: htmlContent
+        };
+
+        return await sendMailWithQueue({
+            mailOptions,
+            taskName: 'Mã PIN Đặt Lại Mật Khẩu',
+            priority: 'high'
+        });
+    } catch (error) {
+        console.error('[Mailer] Lỗi khi gửi mã PIN reset password:', error.message);
+        return { success: false, error: error.message };
+    }
+};
+
+/**
+ * 4. Gửi email thông báo đổi mật khẩu thành công
+ */
+export const sendPasswordChangedSuccessEmail = async (user) => {
+    try {
+        const recipientEmail = (user && user.email) ? user.email.trim() : '';
+        if (!recipientEmail || !recipientEmail.includes('@')) {
+            return { success: false, message: 'Email không hợp lệ' };
+        }
+
+        const transporter = createTransporter();
+        if (!transporter) return { success: false, message: 'Chưa cấu hình mailer' };
+
+        const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
+        const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
+        const userName = user.ho_ten || user.email || 'Quý khách';
+        const changeTime = new Date().toLocaleString('vi-VN');
+
+        const contentHtml = `
+            <div style="text-align: center; margin-bottom: 20px;">
+                <div style="display: inline-block; width: 56px; height: 56px; line-height: 56px; border-radius: 50%; background-color: #ecfdf5; color: #059669; font-size: 28px;">
+                    ✓
+                </div>
+            </div>
+            <p style="margin: 0 0 14px; font-size: 15px; color: #0f172a;">Xin chào <b>${userName}</b>,</p>
+            <p style="margin: 0 0 18px; font-size: 13px; line-height: 1.6; color: #475569;">
+                Mật khẩu tài khoản H-CAP của bạn vừa được cập nhật thành công vào lúc <b>${changeTime}</b>.
+            </p>
+            <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin: 20px 0; font-size: 13px; color: #334155;">
+                <div>Tài khoản email: <b>${recipientEmail}</b></div>
+                <div style="margin-top: 6px;">Trạng thái: <span style="color: #059669; font-weight: 700;">Đã đổi mật khẩu mới</span></div>
+            </div>
+            <div style="background-color: #fef2f2; border: 1px solid #fee2e2; border-radius: 10px; padding: 12px 16px; margin-top: 20px; font-size: 12px; color: #991b1b;">
+                ⚠️ <b>Cảnh báo bảo mật:</b> Nếu bạn KHÔNG thực hiện thao tác này, vui lòng truy cập website đặt lại mật khẩu ngay hoặc liên hệ Hotline: <b>0354 717 445</b> để khóa tài khoản khẩn cấp!
+            </div>
+            <div style="text-align: center; margin-top: 25px;">
+                <a href="${baseUrl}/login" style="display: inline-block; background-color: #064e3b; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 700; padding: 12px 28px; border-radius: 10px;">
+                    Đăng Nhập Ngay
+                </a>
+            </div>
+        `;
+
+        const htmlContent = renderEmailShell({
+            title: `Thông Báo Đổi Mật Khẩu Thành Công — H-CAP`,
+            preheader: `Mật khẩu tài khoản H-CAP của bạn đã được thay đổi thành công`,
+            bannerTitle: 'BẢO MẬT TÀI KHOẢN',
+            bannerSub: 'Thông Báo Cập Nhật Mật Khẩu',
+            contentHtml,
+            baseUrl
+        });
+
+        const mailOptions = {
+            from: `"H.CAP Security" <${senderUser}>`,
+            to: recipientEmail,
+            subject: `🛡️ [H.CAP] Thông báo: Mật khẩu tài khoản của bạn đã được thay đổi`,
+            html: htmlContent
+        };
+
+        return await sendMailWithQueue({
+            mailOptions,
+            taskName: 'Thông Báo Đổi Mật Khẩu Thành Công',
+            priority: 'normal'
+        });
+    } catch (error) {
+        console.error('[Mailer] Lỗi khi gửi thông báo đổi mật khẩu:', error.message);
+        return { success: false, error: error.message };
+    }
+};
+
+/**
+ * 5. Gửi email hóa đơn xác nhận đặt hàng thành công đến khách hàng
+ */
+export const sendOrderConfirmationEmail = async (order) => {
+    try {
+        const recipientEmail = order ? order.email : null;
+        if (!recipientEmail || !recipientEmail.includes('@')) {
+            console.log(`[Mailer] Bỏ qua gửi mail vì không có email hợp lệ cho đơn ${order ? order.ma_donhang : 'N/A'}`);
+            return { success: false, message: 'Email người nhận không hợp lệ' };
+        }
+
+        const transporter = createTransporter();
+        if (!transporter) {
+            console.warn(`[Mailer] Chưa cấu hình SMTP_USER và SMTP_PASS trong .env.`);
+            return { success: false, message: 'Chưa cấu hình tài khoản email gửi' };
+        }
+
+        const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
+        const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
+        const formattedDate = new Date(order.created_at || Date.now()).toLocaleString('vi-VN', {
+            hour: '2-digit',
+            minute: '2-digit',
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric'
+        });
+
+        // Nhãn hiển thị phương thức thanh toán
+        let paymentLabel = 'Thanh toán khi nhận hàng (COD)';
+        if (order.phuong_thuc_tt === 'bank_transfer' || order.phuong_thuc_tt === 'vietqr' || order.phuong_thuc_tt === 'payos') {
+            paymentLabel = 'Chuyển khoản Ngân hàng / VietQR';
+        }
+
+        // Chuẩn bị danh sách file đính kèm nhúng Inline CID (Content-ID) để email không bao giờ bị vỡ ảnh
+        const emailAttachments = [];
+
+        // Tạo danh sách dòng hiển thị sản phẩm kèm hình ảnh nhúng Inline CID chuẩn Email Marketing
+        const productRowsHtml = (order.san_pham || []).map((item, idx) => {
+            let imgUrl = '';
+            const rawImg = (item.hinh_anh || 'modern_black.jpg').toString().trim();
+
+            if (rawImg.startsWith('http://') || rawImg.startsWith('https://')) {
+                // Link ảnh online trực tiếp
+                imgUrl = rawImg;
+            } else {
+                const fileName = rawImg.replace(/^(\/content\/|\/)/, '');
+                const localFilePath = path.join(process.cwd(), 'content', fileName);
+
+                // Nếu file tồn tại trên máy chủ, đính kèm Inline CID để Gmail/Outlook hiển thị 100% không phụ thuộc localhost
+                if (fs.existsSync(localFilePath)) {
+                    const cidName = `prod_thumb_${idx}_${Date.now()}@hcap.vn`;
+                    emailAttachments.push({
+                        filename: fileName,
+                        path: localFilePath,
+                        cid: cidName
+                    });
+                    imgUrl = `cid:${cidName}`;
+                } else if (ONLINE_PRODUCT_FALLBACKS[fileName]) {
+                    imgUrl = ONLINE_PRODUCT_FALLBACKS[fileName];
+                } else {
+                    imgUrl = ONLINE_PRODUCT_FALLBACKS.default;
+                }
+            }
+
+            const variantText = [item.mau_sac ? `Màu: ${item.mau_sac}` : '', item.kich_thuoc ? `Size: ${item.kich_thuoc}` : ''].filter(Boolean).join(' | ');
+
+            return `
+            <tr>
+                <td style="padding: 16px 12px; border-bottom: 1px solid #e5e7eb; vertical-align: middle;">
+                    <table cellpadding="0" cellspacing="0" border="0" style="width: 100%;">
+                        <tr>
+                            <td style="width: 64px; vertical-align: top; padding-right: 12px;">
+                                <img src="${imgUrl}" alt="${item.ten_sanpham}" style="width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid #e2e8f0; display: block;" />
+                            </td>
+                            <td style="vertical-align: middle;">
+                                <div style="font-weight: 700; color: #0f172a; font-size: 14px; line-height: 1.3;">${item.ten_sanpham}</div>
+                                ${variantText ? `<div style="color: #64748b; font-size: 12px; margin-top: 4px;">${variantText}</div>` : ''}
+                                <div style="color: #94a3b8; font-size: 12px; margin-top: 2px;">SL: <b style="color: #0f172a;">${item.so_luong}</b> × ${formatVND(item.don_gia)}</div>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+                <td style="padding: 16px 12px; border-bottom: 1px solid #e5e7eb; text-align: right; vertical-align: middle; font-weight: 700; color: #0f172a; font-size: 14px; white-space: nowrap;">
+                    ${formatVND(item.thanh_tien || (item.don_gia * item.so_luong))}
+                </td>
+            </tr>
+            `;
+        }).join('');
+
+        const contentHtml = `
+            <!-- Huy hiệu trạng thái đơn hàng -->
+            <div style="background-color: #ecfdf5; border: 1px dashed #059669; border-radius: 12px; padding: 16px 20px; text-align: center; margin-bottom: 24px;">
+                <div style="color: #047857; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">🎉 ĐẶT HÀNG THÀNH CÔNG</div>
+                <div style="color: #0f172a; font-size: 20px; font-weight: 800; margin: 4px 0;">Mã Đơn: #${order.ma_donhang}</div>
+                <div style="color: #64748b; font-size: 12px;">Thời gian: ${formattedDate}</div>
+            </div>
+
+            <!-- Thông tin khách hàng & Địa chỉ nhận hàng -->
+            <table cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0; padding: 18px 20px; margin-bottom: 24px;">
+                <tr>
+                    <td>
+                        <h3 style="margin: 0 0 12px; color: #0f172a; font-size: 15px; font-weight: 700; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">
+                            📍 Thông Tin Giao Hàng & Nhận Hàng
+                        </h3>
+                        <table cellpadding="0" cellspacing="0" border="0" width="100%" style="font-size: 13px; line-height: 1.6; color: #334155;">
+                            <tr>
+                                <td style="width: 130px; color: #64748b; padding-bottom: 4px;">Người nhận:</td>
+                                <td style="font-weight: 700; color: #0f172a; padding-bottom: 4px;">${order.nguoi_nhan}</td>
+                            </tr>
+                            <tr>
+                                <td style="color: #64748b; padding-bottom: 4px;">Số điện thoại:</td>
+                                <td style="font-weight: 700; color: #0f172a; padding-bottom: 4px;">${order.dien_thoai}</td>
+                            </tr>
+                            <tr>
+                                <td style="color: #64748b; padding-bottom: 4px; vertical-align: top;">Địa chỉ nhận:</td>
+                                <td style="font-weight: 600; color: #0f172a; padding-bottom: 4px;">${order.dia_chi}</td>
+                            </tr>
+                            <tr>
+                                <td style="color: #64748b; padding-bottom: 4px;">Thanh toán:</td>
+                                <td style="font-weight: 700; color: #047857; padding-bottom: 4px;">${paymentLabel}</td>
+                            </tr>
+                            ${order.ghi_chu ? `
+                            <tr>
+                                <td style="color: #64748b; padding-bottom: 4px;">Ghi chú:</td>
+                                <td style="font-style: italic; color: #475569; padding-bottom: 4px;">"${order.ghi_chu}"</td>
+                            </tr>
+                            ` : ''}
+                        </table>
+                    </td>
+                </tr>
+            </table>
+
+            <!-- Bảng danh sách sản phẩm trong đơn -->
+            <h3 style="margin: 0 0 12px; color: #0f172a; font-size: 15px; font-weight: 700;">
+                🧢 Danh Sách Sản Phẩm (${(order.san_pham || []).length})
+            </h3>
+            <table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse: collapse; margin-bottom: 20px;">
+                <thead>
+                    <tr style="background-color: #f1f5f9; color: #475569; font-size: 12px; text-transform: uppercase; font-weight: 700;">
+                        <th align="left" style="padding: 10px 12px; border-radius: 8px 0 0 8px;">Sản phẩm</th>
+                        <th align="right" style="padding: 10px 12px; border-radius: 0 8px 8px 0;">Thành tiền</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${productRowsHtml}
+                </tbody>
+            </table>
+
+            <!-- Bảng tổng kết chi phí thanh toán -->
+            <table cellpadding="0" cellspacing="0" border="0" width="100%" style="font-size: 13px; line-height: 1.8; color: #475569; margin-bottom: 24px;">
+                <tr>
+                    <td style="padding: 4px 0;">Tổng tiền hàng:</td>
+                    <td align="right" style="font-weight: 600; color: #0f172a;">${formatVND(order.tong_tien_hang)}</td>
+                </tr>
+                ${order.giam_gia > 0 ? `
+                <tr>
+                    <td style="padding: 4px 0; color: #dc2626;">Giảm giá voucher (${order.ma_giam_gia || 'Khuyến mãi'}):</td>
+                    <td align="right" style="font-weight: 700; color: #dc2626;">-${formatVND(order.giam_gia)}</td>
+                </tr>
+                ` : ''}
+                <tr>
+                    <td style="padding: 4px 0;">Phí vận chuyển:</td>
+                    <td align="right" style="font-weight: 600; color: #0f172a;">
+                        ${order.phi_van_chuyen === 0 ? '<span style="color: #059669; font-weight: 700;">Miễn phí (Freeship)</span>' : formatVND(order.phi_van_chuyen)}
+                    </td>
+                </tr>
+                <tr style="border-top: 2px solid #e2e8f0;">
+                    <td style="padding: 12px 0 4px; font-size: 16px; font-weight: 800; color: #0f172a;">TỔNG THANH TOÁN:</td>
+                    <td align="right" style="padding: 12px 0 4px; font-size: 20px; font-weight: 900; color: #047857;">
+                        ${formatVND(order.tong_thanh_toan)}
+                    </td>
+                </tr>
+            </table>
+
+            <!-- Nút liên kết tra cứu đơn hàng -->
+            <div style="text-align: center; margin: 10px 0 15px;">
+                <a href="${baseUrl}/my-orders" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #059669 0%, #047857 100%); color: #ffffff; font-size: 14px; font-weight: 700; text-decoration: none; padding: 14px 32px; border-radius: 9999px; box-shadow: 0 4px 14px rgba(5, 150, 105, 0.4); text-transform: uppercase; letter-spacing: 0.5px;">
+                    🔍 Tra Cứu & Theo Dõi Đơn Hàng
+                </a>
+            </div>
+        `;
+
+        const htmlContent = renderEmailShell({
+            title: `Xác Nhận Đơn Hàng #${order.ma_donhang} — H-CAP`,
+            preheader: `Cảm ơn bạn đã đặt đơn hàng #${order.ma_donhang} tại H-CAP Studio`,
+            bannerTitle: 'H.CAP STUDIO',
+            bannerSub: 'Cảm ơn bạn đã tin chọn nón thời trang cao cấp độc bản',
+            contentHtml,
+            baseUrl
+        });
+
+        const mailOptions = {
+            from: `"H.CAP Luxury Headwear" <${senderUser}>`,
+            to: recipientEmail,
+            subject: `🧢 [H.CAP] Xác nhận đơn hàng thành công #${order.ma_donhang} - Cảm ơn quý khách!`,
+            html: htmlContent,
+            attachments: emailAttachments
+        };
+
+        return await sendMailWithQueue({
+            mailOptions,
+            taskName: `Xác Nhận Đơn Hàng #${order.ma_donhang}`,
+            priority: 'normal'
+        });
+    } catch (error) {
+        console.error(`[Mailer] Lỗi khi gửi mail đơn hàng #${order ? order.ma_donhang : 'N/A'}:`, error.message);
+        return { success: false, error: error.message };
+    }
+};
+
+/**
+ * 6. Gửi email cập nhật trạng thái đơn hàng (Đang xử lý, Đang giao hàng, Hoàn thành,...)
+ */
+export const sendOrderStatusUpdateEmail = async ({ order, newStatus, trackingNumber, carrier, note }) => {
+    try {
+        const recipientEmail = order ? order.email : null;
+        if (!recipientEmail || !recipientEmail.includes('@')) {
+            return { success: false, message: 'Email người nhận không hợp lệ' };
+        }
+
+        const transporter = createTransporter();
+        if (!transporter) return { success: false, message: 'Chưa cấu hình mailer' };
+
+        const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
+        const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
+
+        // Ánh xạ thông tin nhãn và màu sắc trạng thái
+        const statusMap = {
+            'cho_xu_ly': { label: 'Chờ Xử Lý', color: '#d97706', bg: '#fef3c7', icon: '⏳', desc: 'Đơn hàng của bạn đang được nhân viên chuẩn bị và đóng gói cẩn thận.' },
+            'dang_xu_ly': { label: 'Đang Xử Lý & Đóng Gói', color: '#2563eb', bg: '#dbeafe', icon: '📦', desc: 'Sản phẩm đã được chọn lọc và đang được đóng hộp cao cấp.' },
+            'dang_giao': { label: 'Đang Giao Hàng', color: '#0284c7', bg: '#e0f2fe', icon: '🚚', desc: 'Kiện hàng đã được giao cho đơn vị vận chuyển và đang trên đường tới bạn.' },
+            'hoan_thanh': { label: 'Giao Hàng Thành Công', color: '#059669', bg: '#ecfdf5', icon: '🎉', desc: 'Đơn hàng đã được giao thành công. Chúc bạn có trải nghiệm tuyệt vời cùng H-CAP!' },
+            'da_giao': { label: 'Giao Hàng Thành Công', color: '#059669', bg: '#ecfdf5', icon: '✅', desc: 'Đơn hàng đã được giao thành công.' },
+            'da_huy': { label: 'Đơn Hàng Đã Hủy', color: '#dc2626', bg: '#fee2e2', icon: '❌', desc: 'Đơn hàng đã được hủy trên hệ thống.' }
+        };
+
+        const currentStatus = statusMap[newStatus] || { label: newStatus, color: '#059669', bg: '#ecfdf5', icon: '📦', desc: 'Đơn hàng của bạn đã được cập nhật trạng thái mới.' };
+        const tracking = trackingNumber || order.ma_van_don || '';
+        const shippingCarrier = carrier || order.don_vi_vc || 'Đơn vị chuyển phát tiêu chuẩn';
+
+        const contentHtml = `
+            <div style="background-color: ${currentStatus.bg}; border: 1px solid ${currentStatus.color}; border-radius: 14px; padding: 20px; text-align: center; margin-bottom: 24px;">
+                <div style="font-size: 32px; margin-bottom: 6px;">${currentStatus.icon}</div>
+                <div style="font-size: 13px; font-weight: 800; color: ${currentStatus.color}; text-transform: uppercase; letter-spacing: 1px;">
+                    CẬP NHẬT TRẠNG THÁI ĐƠN HÀNG
+                </div>
+                <div style="font-size: 22px; font-weight: 900; color: #0f172a; margin: 6px 0;">
+                    ${currentStatus.label}
+                </div>
+                <div style="font-size: 13px; color: #475569; margin-top: 6px;">
+                    ${currentStatus.desc}
+                </div>
+            </div>
+
+            <!-- Bảng thông tin chi tiết đơn hàng -->
+            <table cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0; padding: 18px 20px; margin-bottom: 24px; font-size: 13px; line-height: 1.7; color: #334155;">
+                <tr>
+                    <td style="width: 140px; color: #64748b;">Mã đơn hàng:</td>
+                    <td style="font-weight: 800; color: #0f172a;">#${order.ma_donhang}</td>
+                </tr>
+                <tr>
+                    <td style="color: #64748b;">Người nhận:</td>
+                    <td style="font-weight: 700; color: #0f172a;">${order.nguoi_nhan} - ${order.dien_thoai}</td>
+                </tr>
+                <tr>
+                    <td style="color: #64748b;">Địa chỉ giao:</td>
+                    <td style="font-weight: 600; color: #0f172a;">${order.dia_chi}</td>
+                </tr>
+                ${tracking ? `
+                <tr>
+                    <td style="color: #64748b;">Mã vận đơn:</td>
+                    <td style="font-family: monospace; font-size: 14px; font-weight: 800; color: #0284c7;">${tracking} (${shippingCarrier})</td>
+                </tr>
+                ` : ''}
+                <tr>
+                    <td style="color: #64748b;">Tổng thanh toán:</td>
+                    <td style="font-weight: 800; color: #059669;">${formatVND(order.tong_thanh_toan)}</td>
+                </tr>
+                ${note ? `
+                <tr>
+                    <td style="color: #64748b; vertical-align: top;">Ghi chú cập nhật:</td>
+                    <td style="font-style: italic; color: #475569;">"${note}"</td>
+                </tr>
+                ` : ''}
+            </table>
+
+            <div style="text-align: center; margin: 20px 0 10px;">
+                <a href="${baseUrl}/my-orders" style="display: inline-block; background-color: #064e3b; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 800; padding: 13px 30px; border-radius: 9999px; box-shadow: 0 4px 12px rgba(6, 78, 59, 0.25);">
+                    🔍 Xem Chi Tiết Hành Trình Đơn Hàng
+                </a>
+            </div>
+        `;
+
+        const htmlContent = renderEmailShell({
+            title: `Cập Nhật Đơn Hàng #${order.ma_donhang}: ${currentStatus.label}`,
+            preheader: `Đơn hàng #${order.ma_donhang} của bạn đã chuyển sang trạng thái: ${currentStatus.label}`,
+            bannerTitle: 'THEO DÕI ĐƠN HÀNG',
+            bannerSub: `Cập nhật trạng thái mới nhất cho đơn #${order.ma_donhang}`,
+            contentHtml,
+            baseUrl
+        });
+
+        const mailOptions = {
+            from: `"H.CAP Logistics" <${senderUser}>`,
+            to: recipientEmail,
+            subject: `📦 [H.CAP] Đơn hàng #${order.ma_donhang} đã chuyển sang: ${currentStatus.label}`,
+            html: htmlContent
+        };
+
+        return await sendMailWithQueue({
+            mailOptions,
+            taskName: `Cập Nhật Đơn Hàng #${order.ma_donhang}`,
+            priority: 'normal'
+        });
+    } catch (error) {
+        console.error('[Mailer] Lỗi khi gửi cập nhật trạng thái đơn:', error.message);
+        return { success: false, error: error.message };
+    }
+};
+
+/**
+ * 7. Gửi email thông báo hủy đơn hàng
+ */
+export const sendOrderCancelledEmail = async ({ order, reason = 'Theo yêu cầu của khách hàng hoặc hết hàng', cancelledBy = 'Hệ thống' }) => {
+    try {
+        const recipientEmail = order ? order.email : null;
+        if (!recipientEmail || !recipientEmail.includes('@')) {
+            return { success: false, message: 'Email không hợp lệ' };
+        }
+
+        const transporter = createTransporter();
+        if (!transporter) return { success: false, message: 'Chưa cấu hình mailer' };
+
+        const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
+        const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
+
+        const contentHtml = `
+            <div style="background-color: #fef2f2; border: 1px dashed #ef4444; border-radius: 14px; padding: 20px; text-align: center; margin-bottom: 24px;">
+                <div style="font-size: 13px; font-weight: 800; color: #dc2626; text-transform: uppercase; letter-spacing: 1px;">
+                    THÔNG BÁO HỦY ĐƠN HÀNG
+                </div>
+                <div style="font-size: 20px; font-weight: 900; color: #0f172a; margin: 6px 0;">
+                    Đơn hàng #${order.ma_donhang} đã được hủy
+                </div>
+                <div style="font-size: 12px; color: #64748b;">
+                    Người thực hiện: <b>${cancelledBy}</b>
+                </div>
+            </div>
+
+            <div style="background-color: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0; padding: 18px 20px; margin-bottom: 24px; font-size: 13px; line-height: 1.7; color: #334155;">
+                <div><b>Lý do hủy đơn:</b> <span style="color: #b91c1c;">${reason}</span></div>
+                <div style="margin-top: 8px;"><b>Tổng giá trị đơn:</b> ${formatVND(order.tong_thanh_toan)}</div>
+                <div style="margin-top: 8px; font-size: 12px; color: #64748b;">
+                    Nếu bạn đã thanh toán trực tuyến qua PayOS hoặc chuyển khoản ngân hàng, bộ phận kế toán H-CAP sẽ liên hệ xác minh và tiến hành hoàn tiền cho bạn trong vòng 24 - 48 giờ làm việc.
+                </div>
+            </div>
+
+            <p style="font-size: 13px; color: #475569; line-height: 1.6;">
+                Rất tiếc vì sự bất tiện này. Bạn luôn có thể ghé thăm lại cửa hàng trực tuyến H-CAP để khám phá những mẫu nón mới nhất!
+            </p>
+
+            <div style="text-align: center; margin: 25px 0 10px;">
+                <a href="${baseUrl}/sanpham" style="display: inline-block; background-color: #064e3b; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 800; padding: 13px 30px; border-radius: 9999px;">
+                    🛒 Xem Thêm Sản Phẩm Khác
+                </a>
+            </div>
+        `;
+
+        const htmlContent = renderEmailShell({
+            title: `Thông Báo Hủy Đơn Hàng #${order.ma_donhang}`,
+            preheader: `Đơn hàng #${order.ma_donhang} của bạn đã được hủy trên hệ thống H-CAP`,
+            bannerTitle: 'THÔNG BÁO HỦY ĐƠN HÀNG',
+            bannerSub: `Chi tiết hủy đơn #${order.ma_donhang}`,
+            contentHtml,
+            baseUrl
+        });
+
+        const mailOptions = {
+            from: `"H.CAP Support" <${senderUser}>`,
+            to: recipientEmail,
+            subject: `❌ [H.CAP] Thông báo hủy đơn hàng #${order.ma_donhang}`,
+            html: htmlContent
+        };
+
+        return await sendMailWithQueue({
+            mailOptions,
+            taskName: `Hủy Đơn Hàng #${order.ma_donhang}`,
+            priority: 'normal'
+        });
+    } catch (error) {
+        console.error('[Mailer] Lỗi gửi thông báo hủy đơn:', error.message);
+        return { success: false, error: error.message };
+    }
+};
+
+/**
+ * 8. Gửi email cảm ơn tự động khi khách hàng gửi góp ý / liên hệ
+ */
+export const sendFeedbackThankYouEmail = async ({ feedback }) => {
+    try {
+        const recipientEmail = feedback ? (feedback.email || '').trim() : '';
+        if (!recipientEmail || !recipientEmail.includes('@')) {
+            return { success: false, message: 'Email không hợp lệ' };
+        }
+
+        const transporter = createTransporter();
+        if (!transporter) return { success: false, message: 'Chưa cấu hình mailer' };
+
+        const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
+        const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
+        const userName = feedback.ho_ten || 'Quý khách';
+
+        const contentHtml = `
+            <p style="margin: 0 0 14px; font-size: 15px; color: #0f172a;">Xin chào <b>${userName}</b>,</p>
+            <p style="margin: 0 0 16px; font-size: 13px; line-height: 1.6; color: #475569;">
+                H.CAP Studio đã nhận được ý kiến đóng góp của bạn. Chúng tôi chân thành cảm ơn bạn đã dành thời gian chia sẻ trải nghiệm để giúp H.CAP hoàn thiện chất lượng dịch vụ mỗi ngày!
+            </p>
+
+            <div style="background-color: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0; padding: 18px 20px; margin: 20px 0;">
+                <div style="font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase;">Nội dung bạn đã gửi:</div>
+                <div style="font-size: 13px; color: #1e293b; font-style: italic; margin-top: 6px; line-height: 1.6;">
+                    "${feedback.noi_dung}"
+                </div>
+                <div style="margin-top: 10px; font-size: 12px; color: #d97706; font-weight: 700;">
+                    Đánh giá: ${'★'.repeat(Number(feedback.so_sao) || 5)} (${feedback.so_sao || 5}/5 sao)
+                </div>
+            </div>
+
+            <p style="font-size: 13px; color: #475569; line-height: 1.6;">
+                Bộ phận chăm sóc khách hàng của H-CAP sẽ đọc kỹ và phản hồi sớm nhất nếu bạn cần giải đáp thắc mắc hoặc hỗ trợ xử lý đơn hàng.
+            </p>
+        `;
+
+        const htmlContent = renderEmailShell({
+            title: `H.CAP Cảm Ơn Đóng Góp Ý Kiến Của Bạn`,
+            preheader: `Cảm ơn bạn đã gửi phản hồi tới H.CAP Luxury Headwear`,
+            bannerTitle: 'TIẾP NHẬN PHẢN HỒI',
+            bannerSub: 'Chân thành cảm ơn ý kiến đóng góp của bạn',
+            contentHtml,
+            baseUrl
+        });
+
+        const mailOptions = {
+            from: `"H.CAP Care" <${senderUser}>`,
+            to: recipientEmail,
+            subject: `💌 [H.CAP] Cảm ơn bạn đã gửi ý kiến đóng góp cho chúng tôi!`,
+            html: htmlContent
+        };
+
+        return await sendMailWithQueue({
+            mailOptions,
+            taskName: 'Cảm Ơn Đóng Góp Ý Kiến',
+            priority: 'normal'
+        });
+    } catch (error) {
+        console.error('[Mailer] Lỗi gửi cảm ơn feedback:', error.message);
+        return { success: false, error: error.message };
+    }
+};
+
+/**
+ * 9. Gửi email phản hồi trực tiếp từ Quản trị viên tới ý kiến khách hàng
+ */
+export const sendFeedbackReplyEmail = async ({ feedback, replyContent, adminName = 'H.CAP Customer Care' }) => {
+    try {
+        const recipientEmail = feedback ? (feedback.email || '').trim() : '';
+        if (!recipientEmail || !recipientEmail.includes('@')) {
+            return { success: false, message: 'Khách hàng không để lại email hợp lệ để phản hồi' };
+        }
+
+        const transporter = createTransporter();
+        if (!transporter) return { success: false, message: 'Chưa cấu hình mailer' };
+
+        const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
+        const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
+        const userName = feedback.ho_ten || 'Quý khách';
+
+        const contentHtml = `
+            <p style="margin: 0 0 14px; font-size: 15px; color: #0f172a;">Xin chào <b>${userName}</b>,</p>
+            <p style="margin: 0 0 16px; font-size: 13px; line-height: 1.6; color: #475569;">
+                Liên quan đến ý kiến đóng góp của bạn gửi cho H-CAP vào ngày <b>${new Date(feedback.created_at || Date.now()).toLocaleDateString('vi-VN')}</b>, đại diện bộ phận Quản trị & CSKH H.CAP xin phép phản hồi như sau:
+            </p>
+
+            <!-- Hộp nội dung phản hồi từ ban quản trị -->
+            <div style="background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%); border-left: 4px solid #059669; border-radius: 12px; padding: 20px; margin: 20px 0;">
+                <div style="font-size: 12px; font-weight: 800; color: #047857; text-transform: uppercase; margin-bottom: 8px;">
+                    💬 PHẢN HỒI TỪ BAN QUẢN TRỊ H-CAP:
+                </div>
+                <div style="font-size: 14px; color: #0f172a; line-height: 1.7; white-space: pre-line;">
+${replyContent}
+                </div>
+                <div style="margin-top: 14px; font-size: 12px; color: #64748b; font-weight: 600;">
+                    — Phụ trách: <b>${adminName}</b>
+                </div>
+            </div>
+
+            <!-- Trích dẫn ý kiến ban đầu của khách hàng -->
+            <div style="background-color: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; padding: 14px 16px; margin: 18px 0; font-size: 12px; color: #64748b;">
+                <b>Ý kiến ban đầu của bạn:</b> <i>"${feedback.noi_dung}"</i>
+            </div>
+
+            <p style="font-size: 13px; color: #475569; line-height: 1.6;">
+                Nếu có thêm bất kỳ câu hỏi hoặc cần hỗ trợ thêm, bạn có thể trả lời trực tiếp email này hoặc gọi đến số hotline: <b style="color: #059669;">0354 717 445</b>.
+            </p>
+        `;
+
+        const htmlContent = renderEmailShell({
+            title: `Phản Hồi Từ H.CAP Tới ${userName}`,
+            preheader: `H.CAP xin gửi phản hồi về ý kiến đóng góp của bạn`,
+            bannerTitle: 'PHẢN HỒI Ý KIẾN KHÁCH HÀNG',
+            bannerSub: 'Chăm sóc & Lắng nghe khách hàng',
+            contentHtml,
+            baseUrl
+        });
+
+        const mailOptions = {
+            from: `"H.CAP Customer Care" <${senderUser}>`,
+            to: recipientEmail,
+            subject: `💬 [H.CAP] Phản hồi ý kiến đóng góp của bạn từ Ban Quản Trị`,
+            html: htmlContent
+        };
+
+        return await sendMailWithQueue({
+            mailOptions,
+            taskName: 'Phản Hồi Ý Kiến Khách Hàng',
+            priority: 'normal'
+        });
+    } catch (error) {
+        console.error('[Mailer] Lỗi khi gửi phản hồi góp ý:', error.message);
+        return { success: false, error: error.message };
+    }
+};
+
+/**
+ * 10. Gửi email kiểm tra hệ thống (Test Email Tool trong Admin Portal)
+ */
+export const sendSystemTestEmail = async (targetEmail) => {
+    try {
+        const recipientEmail = (targetEmail || process.env.SMTP_USER || '').trim();
+        if (!recipientEmail || !recipientEmail.includes('@')) {
+            return { success: false, message: 'Vui lòng cung cấp địa chỉ email hợp lệ để nhận mail thử nghiệm' };
+        }
+
+        const transporter = createTransporter();
+        if (!transporter) {
+            return { success: false, message: 'Chưa cấu hình thông số SMTP_USER và SMTP_PASS trong file .env' };
+        }
+
+        const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
+        const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
+        const currentTime = new Date().toLocaleString('vi-VN');
+
+        const contentHtml = `
+            <div style="background-color: #ecfdf5; border: 2px solid #059669; border-radius: 16px; padding: 24px; text-align: center; margin-bottom: 24px;">
+                <div style="font-size: 36px; margin-bottom: 8px;">🚀</div>
+                <div style="font-size: 13px; font-weight: 800; color: #047857; text-transform: uppercase; letter-spacing: 1.5px;">
+                    KIỂM TRA HỆ THỐNG EMAIL THÀNH CÔNG
+                </div>
+                <div style="font-size: 22px; font-weight: 900; color: #0f172a; margin: 8px 0;">
+                    Kết Nối SMTP Hoạt Động Hoàn Hảo!
+                </div>
+                <div style="font-size: 13px; color: #475569; max-width: 440px; margin: 0 auto;">
+                    Hệ thống gửi email tự động của <b>H.CAP Luxury Headwear</b> đã được kiểm tra và hoạt động chuẩn xác 100%.
+                </div>
+            </div>
+
+            <!-- Bảng thông tin chẩn đoán hệ thống -->
+            <table cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0; padding: 18px 20px; margin-bottom: 24px; font-size: 13px; line-height: 1.8; color: #334155;">
+                <tr>
+                    <td style="width: 160px; color: #64748b;">Thời gian gửi test:</td>
+                    <td style="font-weight: 700; color: #0f172a;">${currentTime}</td>
+                </tr>
+                <tr>
+                    <td style="color: #64748b;">Tài khoản gửi (Sender):</td>
+                    <td style="font-weight: 700; color: #047857; font-family: monospace;">${senderUser}</td>
+                </tr>
+                <tr>
+                    <td style="color: #64748b;">Máy chủ SMTP Host:</td>
+                    <td style="font-family: monospace; color: #0f172a;">${process.env.SMTP_HOST || 'smtp.gmail.com'} (Port: ${process.env.SMTP_PORT || 587})</td>
+                </tr>
+                <tr>
+                    <td style="color: #64748b;">Trạng thái Template:</td>
+                    <td style="font-weight: 700; color: #059669;">HTML Responsive Brand 2026 Ready ✓</td>
+                </tr>
+                <tr>
+                    <td style="color: #64748b;">Địa chỉ web gốc:</td>
+                    <td><a href="${baseUrl}" style="color: #0284c7; text-decoration: none;">${baseUrl}</a></td>
+                </tr>
+            </table>
+
+            <div style="font-size: 13px; color: #475569; line-height: 1.6;">
+                Hệ thống sẵn sàng gửi tự động cho tất cả các kịch bản:
+                <ul style="margin: 8px 0 0; padding-left: 20px;">
+                    <li>Mã OTP đăng ký tài khoản & Đặt lại mật khẩu</li>
+                    <li>Chào mừng thành viên mới & Tặng mã giảm giá</li>
+                    <li>Hóa đơn xác nhận đặt hàng thành công</li>
+                    <li>Cập nhật tiến trình đơn hàng & Vận chuyển</li>
+                    <li>Phản hồi ý kiến và góp ý khách hàng</li>
+                </ul>
+            </div>
+        `;
+
+        const htmlContent = renderEmailShell({
+            title: `[H.CAP TEST] Kiểm Tra Kết Nối Email Hệ Thống Hoàn Hảo`,
+            preheader: `Email thử nghiệm hệ thống H-CAP Luxury gửi thành công lúc ${currentTime}`,
+            bannerTitle: 'KIỂM TRA HỆ THỐNG GỬI MAIL',
+            bannerSub: 'H-CAP Luxury Mailer Diagnostic Tool',
+            contentHtml,
+            baseUrl
+        });
+
+        const mailOptions = {
+            from: `"H.CAP System Test" <${senderUser}>`,
+            to: recipientEmail,
+            subject: `✨ [H.CAP TEST] Kiểm tra hệ thống email hoàn chỉnh — ${currentTime}`,
+            html: htmlContent
+        };
+
+        return await sendMailWithQueue({
+            mailOptions,
+            taskName: 'Kiểm Tra Hệ Thống Email',
+            priority: 'high'
+        });
+    } catch (error) {
+        console.error('[Mailer] Lỗi khi gửi test email:', error.message);
+        return { success: false, error: error.message };
+    }
+};
+
+export default {
+    createTransporter,
+    sendMailWithQueue,
+    getEmailQueueStatus,
+    sendRegisterOtpEmail,
+    sendWelcomeEmail,
+    sendPasswordResetEmail,
+    sendPasswordChangedSuccessEmail,
+    sendOrderConfirmationEmail,
+    sendOrderStatusUpdateEmail,
+    sendOrderCancelledEmail,
+    sendFeedbackThankYouEmail,
+    sendFeedbackReplyEmail,
+    sendSystemTestEmail
+};

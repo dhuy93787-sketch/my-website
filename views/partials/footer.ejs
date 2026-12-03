@@ -1,0 +1,694 @@
+        </div><!-- /#main-content -->
+    </main>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="bg-brand-900 text-slate-300 border-t border-white/5">
+        
+        <!-- Phần trên chân trang -->
+        <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 pt-16 pb-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
+            
+            <!-- Giới thiệu thương hiệu -->
+            <div class="sm:col-span-2 lg:col-span-1 space-y-4">
+                <div class="flex items-center gap-2">
+                    <span class="font-serif font-black text-2xl text-white flex items-center">
+                        H<span class="w-2 h-2 bg-green-400 rounded-full mx-1.5 inline-block"></span>CAP
+                    </span>
+                </div>
+                <p class="text-xs text-slate-400 leading-relaxed max-w-xs">
+                    <%= t.hero_desc %>
+                </p>
+                <div class="flex items-center gap-2 pt-1">
+                    <a href="#" aria-label="Facebook" class="w-9 h-9 rounded-full bg-white/06 border border-white/10 hover:bg-green-600 hover:border-green-600 hover:text-white flex items-center justify-center transition text-xs">
+                        <i class="fa-brands fa-facebook-f"></i>
+                    </a>
+                    <a href="#" aria-label="Instagram" class="w-9 h-9 rounded-full bg-white/06 border border-white/10 hover:bg-green-600 hover:border-green-600 hover:text-white flex items-center justify-center transition text-xs">
+                        <i class="fa-brands fa-instagram"></i>
+                    </a>
+                    <a href="#" aria-label="TikTok" class="w-9 h-9 rounded-full bg-white/06 border border-white/10 hover:bg-green-600 hover:border-green-600 hover:text-white flex items-center justify-center transition text-xs">
+                        <i class="fa-brands fa-tiktok"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Khám phá danh mục -->
+            <div class="space-y-4">
+                <h4 class="text-[10px] font-bold text-white uppercase tracking-widest"><%= t.footer_explore %></h4>
+                <ul class="space-y-2.5 text-xs">
+                    <li><a href="/sanpham" class="text-slate-400 hover:text-green-300 transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-green-600"></i><%= t.products %></a></li>
+                    <li><a href="/sanpham?material=V%E1%BA%A3i" class="text-slate-400 hover:text-green-300 transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-green-600"></i><%= lang === 'en' ? 'Snapback & Fabric' : 'Nón Snapback & Vải' %></a></li>
+                    <li><a href="/sanpham?material=Da" class="text-slate-400 hover:text-green-300 transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-green-600"></i><%= lang === 'en' ? 'Premium Leather Hats' : 'Nón Da Cao Cấp' %></a></li>
+                    <li><a href="/sanpham?material=L%C6%B0%E1%BB%9Bi" class="text-slate-400 hover:text-green-300 transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-green-600"></i><%= lang === 'en' ? 'Sports Mesh Hats' : 'Nón Thể Thao Lưới' %></a></li>
+                    <li><a href="/feedback" class="text-slate-400 hover:text-green-300 transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-green-600"></i><%= t.feedback %></a></li>
+                </ul>
+            </div>
+
+            <!-- Hỗ trợ khách hàng -->
+            <div class="space-y-4">
+                <h4 class="text-[10px] font-bold text-white uppercase tracking-widest"><%= t.footer_support %></h4>
+                <ul class="space-y-2.5 text-xs">
+                    <li><a href="/policy" class="text-slate-400 hover:text-green-300 transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-green-600"></i><%= t.footer_return %></a></li>
+                    <li><a href="/policy" class="text-slate-400 hover:text-green-300 transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-green-600"></i><%= t.footer_warranty %></a></li>
+                    <li><a href="/policy" class="text-slate-400 hover:text-green-300 transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-green-600"></i><%= t.footer_shipping %></a></li>
+                    <li><a href="/gioithieu" class="text-slate-400 hover:text-green-300 transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-green-600"></i><%= t.about %></a></li>
+                </ul>
+            </div>
+
+            <!-- Thông tin liên hệ -->
+            <div class="space-y-4">
+                <h4 class="text-[10px] font-bold text-white uppercase tracking-widest"><%= t.footer_connect %></h4>
+                <ul class="space-y-3 text-xs text-slate-400">
+                    <li class="flex items-start gap-2.5">
+                        <i class="fa-solid fa-location-dot text-green-400 mt-0.5 w-4 text-center flex-shrink-0"></i>
+                        <span>TP. Hồ Chí Minh, Việt Nam</span>
+                    </li>
+                    <li class="flex items-center gap-2.5">
+                        <i class="fa-solid fa-phone text-green-400 w-4 text-center flex-shrink-0"></i>
+                        <a href="tel:0354717445" class="hover:text-green-300 transition">0354 717 445</a>
+                    </li>
+                    <li class="flex items-center gap-2.5">
+                        <i class="fa-solid fa-envelope text-green-400 w-4 text-center flex-shrink-0"></i>
+                        <a href="mailto:dhuy93788@gmail.com" class="hover:text-green-300 transition" title="Gửi email đến dhuy93788@gmail.com">dhuy93788@gmail.com</a>
+                    </li>
+                </ul>
+
+                <!-- Cam kết tin cậy -->
+                <div class="flex flex-wrap gap-2 pt-2">
+                    <span class="text-[10px] px-2.5 py-1 rounded-full bg-white/07 border border-white/10 text-slate-400">
+                        <i class="fa-solid fa-shield-check text-green-400 mr-1"></i><%= t.footer_quality %>
+                    </span>
+                    <span class="text-[10px] px-2.5 py-1 rounded-full bg-white/07 border border-white/10 text-slate-400">
+                        <i class="fa-solid fa-truck-fast text-green-400 mr-1"></i><%= t.footer_fast_ship %>
+                    </span>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Dải thông tin bản quyền cuối trang -->
+        <div class="border-t border-white/06">
+            <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500">
+                <p>© 2026 H-CAP Brand. All rights reserved.</p>
+                <div class="flex items-center gap-4">
+                    <a href="/policy" class="hover:text-slate-300 transition"><%= t.policy_privacy %></a>
+                    <span class="w-1 h-1 bg-slate-600 rounded-full"></span>
+                    <a href="/policy" class="hover:text-slate-300 transition"><%= t.policy_terms %></a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ===== THÔNG BÁO DẠNG TOAST NỔI ===== -->
+    <div id="toast" role="alert" aria-live="polite"
+         class="fixed top-24 right-5 sm:right-6 z-50 bg-brand-900/95 backdrop-blur-md text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-emerald-500/30 flex items-center gap-3 text-xs font-semibold transition-all duration-300 min-w-[220px] max-w-sm opacity-0 pointer-events-none -translate-y-2 [&.show]:opacity-100 [&.show]:pointer-events-auto [&.show]:translate-y-0">
+        <span class="w-7 h-7 rounded-full bg-emerald-500/20 flex items-center justify-center flex-shrink-0">
+            <i class="fa-solid fa-circle-check text-emerald-400 text-sm"></i>
+        </span>
+        <span id="toast-msg"><%= t.toast_added_cart %></span>
+        <button onclick="hideToast()" class="ml-auto text-white/50 hover:text-white transition p-1" aria-label="Đóng thông báo">
+            <i class="fa-solid fa-xmark text-xs"></i>
+        </button>
+    </div>
+
+    <!-- ===== CỤM TIỆN ÍCH NỔI GÓC DƯỚI (Lên đầu trang + AI Stylist + Vòng quay + Zalo + Hotline) ===== -->
+    <div class="fixed bottom-6 right-5 sm:right-6 z-40 flex flex-col items-end gap-2.5 select-none">
+        
+        <!-- Nút cuộn lên đầu trang -->
+        <button id="back-top" aria-label="Lên đầu trang" title="Lên đầu trang"
+                class="w-10 h-10 rounded-full bg-white/90 backdrop-blur-md border border-slate-200 shadow-xl text-brand-900 hover:bg-brand-900 hover:text-white hover:border-brand-900 flex items-center justify-center transition-all duration-300 opacity-0 pointer-events-none translate-y-4 hover:scale-110">
+            <i class="fa-solid fa-chevron-up text-xs"></i>
+        </button>
+
+        <!-- Nút mở Trợ lý AI Stylist thông minh -->
+        <button type="button" onclick="openFloatingAiModal()" title="H-CAP AI Fashion Stylist" aria-label="AI Gợi Ý Sản Phẩm"
+                class="group relative flex items-center gap-2 pl-3 pr-4 py-2.5 rounded-full bg-gradient-to-r from-emerald-500 via-teal-500 to-green-500 hover:from-emerald-400 hover:to-green-400 text-slate-950 text-xs font-black shadow-xl hover:shadow-emerald-500/40 hover:scale-105 active:scale-95 transition-all duration-300 border border-white/40">
+            <span class="relative flex h-2.5 w-2.5">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-white"></span>
+            </span>
+            <i class="fa-solid fa-wand-magic-sparkles text-xs group-hover:rotate-12 transition-transform"></i>
+            <span class="tracking-tight font-black whitespace-nowrap">AI Stylist</span>
+        </button>
+
+        <!-- Nút mở Vòng Quay May Mắn -->
+        <button type="button" onclick="openSpinModal()" title="Vòng Quay May Mắn Trúng Voucher" aria-label="Vòng Quay May Mắn"
+                class="group relative flex items-center gap-2 pl-3 pr-4 py-2.5 rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-amber-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 text-xs font-black shadow-xl hover:shadow-orange-500/40 hover:scale-105 active:scale-95 transition-all duration-300 border border-white/40">
+            <span class="text-sm leading-none group-hover:rotate-180 transition-transform duration-700">🎁</span>
+            <span class="tracking-tight font-black whitespace-nowrap">Vòng Quay</span>
+        </button>
+
+        <!-- Nút chat Zalo -->
+        <a href="https://zalo.me/0354717445" target="_blank" rel="noopener" title="Chat Zalo: 0354 717 445" aria-label="Chat Zalo"
+           class="group flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#0068ff] hover:bg-blue-600 text-white text-xs font-bold shadow-xl hover:shadow-blue-500/30 hover:scale-105 active:scale-95 transition-all duration-300 border border-white/20">
+            <span class="w-4 h-4 rounded-full bg-white text-[#0068ff] font-black text-[10px] flex items-center justify-center shadow-inner">Z</span>
+            <span class="tracking-tight font-black whitespace-nowrap">Zalo</span>
+        </a>
+
+        <!-- Nút gọi điện Hotline -->
+        <a href="tel:0354717445" title="Hotline tư vấn: 0354 717 445" aria-label="Gọi điện hỗ trợ 0354 717 445"
+           class="group flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-brand-900/95 hover:bg-emerald-700 text-white text-xs font-semibold backdrop-blur-md shadow-xl hover:shadow-emerald-900/40 hover:scale-105 active:scale-95 transition-all duration-300 border border-white/20">
+            <span class="w-4 h-4 rounded-full bg-emerald-500/30 flex items-center justify-center text-emerald-300 group-hover:animate-bounce">
+                <i class="fa-solid fa-phone text-[9px]"></i>
+            </span>
+            <span class="text-[11px] font-bold tracking-tight whitespace-nowrap">0354 717 445</span>
+        </a>
+    </div>
+
+    <!-- ===== CỬA SỔ TRỢ LÝ PHỐI ĐỒ AI THÔNG MINH TOÀN CỤC ===== -->
+    <div id="global-ai-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/70 backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300" role="dialog" aria-modal="true" aria-labelledby="ai-modal-title">
+        <div class="relative w-full max-w-2xl bg-white rounded-[2rem] shadow-2xl border border-white/80 overflow-hidden flex flex-col max-h-[90vh] transform scale-95 transition-all duration-300" id="global-ai-container">
+            
+            <!-- Tiêu đề cửa sổ AI Stylist -->
+            <div class="p-5 sm:p-6 bg-gradient-to-r from-brand-900 via-brand-800 to-slate-900 text-white relative flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-green-400 to-emerald-600 flex items-center justify-center text-slate-950 shadow-md">
+                        <i class="fa-solid fa-wand-magic-sparkles text-sm"></i>
+                    </div>
+                    <div>
+                        <h3 id="ai-modal-title" class="text-base sm:text-lg font-black tracking-tight text-white flex items-center gap-2">
+                            H-CAP AI Fashion Stylist
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-500/20 text-green-300 border border-green-500/30">Smart AI 3.0</span>
+                        </h3>
+                        <p class="text-xs text-slate-300"><%= t.ai_modal_sub %></p>
+                    </div>
+                </div>
+                <button onclick="closeFloatingAiModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white flex items-center justify-center transition" aria-label="Đóng">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <!-- Nội dung chính cửa sổ AI Stylist -->
+            <div class="p-5 sm:p-6 overflow-y-auto space-y-5">
+                
+                <!-- Ô nhập nội dung tư vấn -->
+                <div class="space-y-2">
+                    <div class="relative flex items-center">
+                        <i class="fa-solid fa-sparkles absolute left-4 text-emerald-600 text-sm pointer-events-none"></i>
+                        <input type="text" id="global-ai-input"
+                               placeholder="<%= t.ai_modal_input_placeholder %>"
+                               class="w-full pl-11 pr-24 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm focus:bg-white focus:border-green-600 focus:ring-2 focus:ring-green-500/20 outline-none transition text-slate-800 font-medium">
+                        <button onclick="runGlobalAiStylist()" id="global-ai-btn"
+                                class="absolute right-2 px-4 py-2 bg-brand-900 hover:bg-brand-800 text-white font-bold rounded-xl text-xs transition flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-arrow-right"></i>
+                            <span><%= t.ai_suggest_btn %></span>
+                        </button>
+                    </div>
+
+                    <!-- Các thẻ gợi ý phong cách nhanh -->
+                    <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                        <span class="text-[11px] font-semibold text-slate-400 mr-1"><i class="fa-solid fa-bolt text-amber-500 mr-1"></i><%= t.ai_suggest_quick %></span>
+                        <button onclick="setAiPromptAndRun('Minimalist tối giản basic màu đen')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-brand-50 hover:text-brand-900 hover:border-brand-200 border border-slate-200 text-slate-600 font-medium transition">🕶️ #Tối_Giản</button>
+                        <button onclick="setAiPromptAndRun('Streetwear hiphop ngầu cá tính')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-brand-50 hover:text-brand-900 hover:border-brand-200 border border-slate-200 text-slate-600 font-medium transition">🛹 #Streetwear</button>
+                        <button onclick="setAiPromptAndRun('Nón da cao cấp vintage sang trọng')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-brand-50 hover:text-brand-900 hover:border-brand-200 border border-slate-200 text-slate-600 font-medium transition">👑 #Nón_Da_Luxe</button>
+                        <button onclick="setAiPromptAndRun('Nón thể thao lưới thoáng khí chạy bộ')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-brand-50 hover:text-brand-900 hover:border-brand-200 border border-slate-200 text-slate-600 font-medium transition">⚡ #Thể_Thao_Lưới</button>
+                        <button onclick="setAiPromptAndRun('Nón đi biển du lịch che nắng mùa hè')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-brand-50 hover:text-brand-900 hover:border-brand-200 border border-slate-200 text-slate-600 font-medium transition">🌴 #Đi_Biển_Nắng</button>
+                        <button onclick="setAiPromptAndRun('Mặt tròn đội nón gì đẹp nhất')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-brand-50 hover:text-brand-900 hover:border-brand-200 border border-slate-200 text-slate-600 font-medium transition">🧢 #Mặt_Tròn</button>
+                        <button onclick="setAiPromptAndRun('Quà tặng bạn trai nón cao cấp')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-brand-50 hover:text-brand-900 hover:border-brand-200 border border-slate-200 text-slate-600 font-medium transition">🎁 #Quà_Tặng</button>
+                        <button onclick="setAiPromptAndRun('Nón giá rẻ dưới 200k')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-brand-50 hover:text-brand-900 hover:border-brand-200 border border-slate-200 text-slate-600 font-medium transition">💰 #Dưới_200k</button>
+                    </div>
+                </div>
+
+                <!-- Khung kết quả đề xuất AI -->
+                <div id="global-ai-result" class="space-y-4">
+                    <!-- Lời khuyên phối đồ từ Stylist AI -->
+                    <div id="global-ai-advice-card" class="p-4 sm:p-5 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span id="global-ai-tag" class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-600 text-white shadow-sm">
+                                <%= t.ai_ready_tag %>
+                            </span>
+                            <span class="text-[11px] text-emerald-700 font-bold flex items-center gap-1">
+                                <i class="fa-solid fa-shield-halved"></i> 100% Match Gu
+                            </span>
+                        </div>
+                        <p id="global-ai-text" class="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
+                            <%= t.ai_ready_text %>
+                        </p>
+                        <ul id="global-ai-tips" class="text-[11px] text-slate-600 space-y-1 list-disc list-inside pt-1 hidden"></ul>
+                    </div>
+
+                    <!-- Lưới sản phẩm được đề xuất -->
+                    <div>
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center justify-between">
+                            <span><%= t.ai_products_label %></span>
+                            <span id="global-ai-count" class="text-[11px] text-brand-900 font-semibold lowercase"></span>
+                        </h4>
+                        <div id="global-ai-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4"></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== TRÒ CHƠI TƯƠNG TÁC: CỬA SỔ VÒNG QUAY MAY MẮN ===== -->
+    <div id="gamification-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-950/70 backdrop-blur-md transition-opacity duration-300" onclick="closeSpinModal()"></div>
+        <div class="relative w-full max-w-md bg-gradient-to-b from-stone-900 via-[#0d2a21] to-stone-900 text-white rounded-3xl shadow-2xl p-6 border border-emerald-500/30 transform scale-95 opacity-0 transition-all duration-300 z-10" id="spin-modal-content">
+            <button onclick="closeSpinModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white flex items-center justify-center transition-colors text-sm" aria-label="Đóng">
+                &times;
+            </button>
+            
+            <div class="text-center mb-5">
+                <h3 class="text-2xl font-black text-white uppercase tracking-tight">
+                    Vòng Quay <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-orange-400">May Mắn</span>
+                </h3>
+                <p class="text-xs text-slate-300 mt-1">Quay thưởng nhận ngay Voucher tiền mặt áp dụng trực tiếp khi đặt nón</p>
+                <% if (typeof user !== 'undefined' && user) { %>
+                    <p class="text-[11px] text-slate-400 mt-1">Xin chào, <b class="text-emerald-300"><%= user.ho_ten || user.email %></b> • <span id="spin-spins-left-text" class="text-amber-300 font-bold">2 lượt hôm nay</span></p>
+                <% } %>
+            </div>
+
+            <!-- Vòng Quay Container -->
+            <div class="relative w-64 h-64 sm:w-72 sm:h-72 mx-auto my-3">
+                <!-- Kim Chỉ (Arrow Pointer) -->
+                <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-2 w-7 h-9 z-30 drop-shadow-[0_4px_8px_rgba(0,0,0,0.8)] pointer-events-none">
+                    <svg viewBox="0 0 24 32" class="w-full h-full fill-amber-400 stroke-amber-200 stroke-1">
+                        <polygon points="12,32 1,2 23,2"/>
+                    </svg>
+                </div>
+                
+                <!-- Viền sáng ngoài -->
+                <div class="absolute inset-0 rounded-full border-4 border-amber-400/80 shadow-[0_0_20px_rgba(245,158,11,0.35)] pointer-events-none z-20"></div>
+
+                <!-- Vòng quay CSS Conic-Gradient -->
+                <div id="spin-wheel" class="w-full h-full rounded-full overflow-hidden relative shadow-2xl transition-transform duration-[4000ms] ease-[cubic-bezier(0.15,0.85,0.15,1)]" style="background: conic-gradient(#059669 0deg 60deg, #d97706 60deg 120deg, #7c3aed 120deg 180deg, #e11d48 180deg 240deg, #334155 240deg 300deg, #0284c7 300deg 360deg);">
+                    
+                    <!-- Nhãn các phần thưởng hiển thị sắc nét -->
+                    <div class="absolute inset-0 select-none">
+                        <!-- 10k (0-60deg) -> center 30deg -->
+                        <span class="absolute top-0 left-1/2 -translate-x-1/2 origin-bottom h-1/2 flex flex-col items-center pt-2.5 text-white font-black text-xs drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style="transform: rotate(30deg);">
+                            <span>10K</span>
+                        </span>
+                        <!-- 20k (60-120deg) -> center 90deg -->
+                        <span class="absolute top-0 left-1/2 -translate-x-1/2 origin-bottom h-1/2 flex flex-col items-center pt-2.5 text-white font-black text-xs drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style="transform: rotate(90deg);">
+                            <span>20K</span>
+                        </span>
+                        <!-- 100k (120-180deg) -> center 150deg -->
+                        <span class="absolute top-0 left-1/2 -translate-x-1/2 origin-bottom h-1/2 flex flex-col items-center pt-2.5 text-white font-black text-xs drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style="transform: rotate(150deg);">
+                            <span>100K</span>
+                        </span>
+                        <!-- 200k (180-240deg) -> center 210deg -->
+                        <span class="absolute top-0 left-1/2 -translate-x-1/2 origin-bottom h-1/2 flex flex-col items-center pt-2.5 text-white font-black text-xs drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style="transform: rotate(210deg);">
+                            <span>200K</span>
+                        </span>
+                        <!-- Chúc may mắn (240-300deg) -> center 270deg -->
+                        <span class="absolute top-0 left-1/2 -translate-x-1/2 origin-bottom h-1/2 flex flex-col items-center pt-2.5 text-slate-200 font-bold text-[10px] drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style="transform: rotate(270deg);">
+                            <span>May mắn</span>
+                        </span>
+                        <!-- 50k (300-360deg) -> center 330deg -->
+                        <span class="absolute top-0 left-1/2 -translate-x-1/2 origin-bottom h-1/2 flex flex-col items-center pt-2.5 text-white font-black text-xs drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style="transform: rotate(330deg);">
+                            <span>50K</span>
+                        </span>
+                    </div>
+                </div>
+                
+                <!-- Nút Quay ở Tâm -->
+                <button id="spin-btn" onclick="handleSpinClick()" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 sm:w-18 sm:h-18 rounded-full bg-gradient-to-tr from-amber-400 via-yellow-300 to-amber-500 border-4 border-slate-900 text-slate-950 font-black shadow-[0_0_15px_rgba(245,158,11,0.6)] uppercase text-xs sm:text-sm tracking-wider hover:scale-105 active:scale-95 transition-all z-20 flex flex-col items-center justify-center cursor-pointer select-none">
+                    <span>QUAY</span>
+                    <span class="text-[9px] font-bold opacity-80 -mt-0.5">NGAY</span>
+                </button>
+            </div>
+
+            <!-- Khung Khi Chưa Đăng Nhập -->
+            <% if (typeof user === 'undefined' || !user) { %>
+                <div id="spin-login-required-box" class="mt-2 p-3.5 bg-gradient-to-r from-amber-950/40 via-stone-900/60 to-amber-950/40 border border-amber-500/30 rounded-2xl text-center space-y-2.5">
+                    <p class="text-xs text-amber-200/90 font-medium leading-relaxed">
+                        🎁 Đăng nhập tài khoản H-CAP để nhận ngay <b>2 lượt quay/ngày</b> và áp dụng giảm tiền mặt trực tiếp khi mua nón!
+                    </p>
+                    <a href="/login" class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg shadow-orange-950/50 transition active:scale-95 cursor-pointer">
+                        <span>🔑</span> Đăng Nhập Để Quay Thưởng
+                    </a>
+                </div>
+            <% } else { %>
+                <!-- Tóm Tắt Phần Thưởng Khi Đã Đăng Nhập -->
+                <div id="spin-summary-chips" class="mt-1 space-y-1.5 text-center">
+                    <p class="text-[11px] text-slate-400 font-medium">
+                        Mỗi tài khoản được <b>2 lượt/ngày</b> • Tiền giảm trừ trực tiếp ở đơn hàng
+                    </p>
+                    <div class="flex flex-wrap items-center justify-center gap-1.5 pt-0.5">
+                        <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[10px] font-bold border border-emerald-500/30">10k</span>
+                        <span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-[10px] font-bold border border-amber-500/30">20k</span>
+                        <span class="px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 text-[10px] font-bold border border-sky-500/30">50k</span>
+                        <span class="px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-300 text-[10px] font-bold border border-purple-500/30">100k</span>
+                        <span class="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 text-[10px] font-bold border border-rose-500/30">200k</span>
+                    </div>
+                </div>
+            <% } %>
+
+            <!-- Khung Kết Quả Trúng Thưởng (Dynamic) -->
+            <div id="spin-result" class="hidden mt-3 p-3.5 rounded-2xl bg-gradient-to-r from-emerald-950/80 via-stone-900 to-emerald-950/80 border border-emerald-500/40 shadow-xl text-center space-y-2">
+                <div id="spin-result-icon" class="text-2xl animate-bounce">🎉</div>
+                <div id="spin-result-text" class="text-xs font-bold text-emerald-200 leading-snug">...</div>
+                <div class="flex items-center justify-center gap-2 pt-1">
+                    <a href="/sanpham" id="spin-use-now-btn" class="px-4 py-2 bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 text-slate-950 font-black text-xs rounded-xl shadow-md transition active:scale-95">
+                        🛒 Dùng Ngay
+                    </a>
+                    <button type="button" onclick="closeSpinModal()" class="px-3.5 py-2 bg-white/10 hover:bg-white/20 text-white font-bold text-xs rounded-xl transition">
+                        Đóng
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // ===== BỘ ĐIỀU KHIỂN TRÒ CHƠI VÒNG QUAY MAY MẮN =====
+        const HCAP_IS_LOGGED = "<%= (typeof user !== 'undefined' && user) ? 'true' : 'false' %>" === 'true';
+        const HCAP_USER_ID = "<%= (typeof user !== 'undefined' && user) ? (user._id || user.id || 'usr') : 'guest' %>";
+
+        let isSpinning = false;
+        let spinWheelRotation = 0;
+
+        const spinRewards = [
+            { label: "Giảm 10.000đ", value: 10000, type: "discount", index: 0 }, // 30deg
+            { label: "Giảm 20.000đ", value: 20000, type: "discount", index: 1 }, // 90deg
+            { label: "Giảm 100.000đ", value: 100000, type: "discount", index: 2 }, // 150deg
+            { label: "Giảm 200.000đ", value: 200000, type: "discount", index: 3 }, // 210deg
+            { label: "Chúc bạn may mắn lần sau!", value: 0, type: "none", index: 4 }, // 270deg
+            { label: "Giảm 50.000đ", value: 50000, type: "discount", index: 5 } // 330deg
+        ];
+
+        function getSpinStorageKey() {
+            const today = new Date().toISOString().slice(0, 10);
+            return `hcap_spin_v2_${HCAP_USER_ID}_${today}`;
+        }
+
+        function getTodayUserSpinCount() {
+            if (!HCAP_IS_LOGGED) return 0;
+            return parseInt(localStorage.getItem(getSpinStorageKey())) || 0;
+        }
+
+        function updateSpinStatusBadge() {
+            if (!HCAP_IS_LOGGED) return;
+            const count = getTodayUserSpinCount();
+            const left = Math.max(0, 2 - count);
+            const badge = document.getElementById('spin-spins-left-text');
+            if (badge) {
+                badge.innerText = left > 0 ? `Còn ${left} lượt hôm nay` : 'Đã hết lượt hôm nay';
+                badge.className = left > 0 ? 'text-amber-300 font-bold' : 'text-rose-400 font-bold';
+            }
+        }
+
+        function openSpinModal() {
+            const modal = document.getElementById('gamification-modal');
+            const content = document.getElementById('spin-modal-content');
+            if (!modal || !content) return;
+
+            updateSpinStatusBadge();
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => {
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            }, 15);
+        }
+
+        function closeSpinModal() {
+            if (isSpinning) return;
+            const modal = document.getElementById('gamification-modal');
+            const content = document.getElementById('spin-modal-content');
+            if (!modal || !content) return;
+
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.remove('flex');
+                modal.classList.add('hidden');
+            }, 250);
+        }
+
+        function handleSpinClick() {
+            if (!HCAP_IS_LOGGED) {
+                if (confirm('🔒 Bạn cần đăng nhập tài khoản H-CAP để tham gia Vòng Quay May Mắn.\n\nChuyển đến trang Đăng nhập ngay bây giờ?')) {
+                    window.location.href = '/login';
+                }
+                return;
+            }
+            startSpinWheel();
+        }
+
+        function startSpinWheel() {
+            if (isSpinning) return;
+
+            const currentSpins = getTodayUserSpinCount();
+            if (currentSpins >= 2) {
+                alert('Bạn đã sử dụng hết 2 lượt quay may mắn trong ngày hôm nay. Hãy quay lại vào ngày mai nhé!');
+                return;
+            }
+
+            isSpinning = true;
+            const wheel = document.getElementById('spin-wheel');
+            const resultDiv = document.getElementById('spin-result');
+            const resultIcon = document.getElementById('spin-result-icon');
+            const resultText = document.getElementById('spin-result-text');
+            const chipsDiv = document.getElementById('spin-summary-chips');
+
+            if (resultDiv) resultDiv.classList.add('hidden');
+            if (chipsDiv) chipsDiv.classList.remove('hidden');
+
+            // TỶ LỆ XÁC SUẤT TRÚNG THƯỞNG:
+            // - Trượt (Chúc may mắn lần sau): 65%
+            // - Giảm 10k: 25%
+            // - Giảm 20k: 8%
+            // - Giảm 50k: 1.5%
+            // - Giảm 100k: 0.4%
+            // - Giảm 200k: 0.1%
+            const rand = Math.random() * 100;
+            let selectedReward = null;
+
+            if (rand < 65) selectedReward = spinRewards[4]; // Chúc may mắn lần sau (65% trượt)
+            else if (rand < 90) selectedReward = spinRewards[0]; // 10k (25%)
+            else if (rand < 98) selectedReward = spinRewards[1]; // 20k (8%)
+            else if (rand < 99.5) selectedReward = spinRewards[5]; // 50k (1.5%)
+            else if (rand < 99.9) selectedReward = spinRewards[2]; // 100k (0.4%)
+            else selectedReward = spinRewards[3]; // 200k (0.1%)
+
+            // Góc tâm của sector
+            const targetSectorAngle = (selectedReward.index * 60) + 30;
+            
+            // Quay ít nhất 5 vòng đầy đủ (1800 độ) + góc tới giải thưởng
+            const extraRounds = 5 * 360;
+            const stopAngle = (360 - targetSectorAngle);
+            spinWheelRotation += extraRounds + stopAngle;
+
+            wheel.style.transform = `rotate(${spinWheelRotation}deg)`;
+
+            setTimeout(() => {
+                isSpinning = false;
+
+                // Tăng số lượt quay trong ngày cho tài khoản
+                const newCount = currentSpins + 1;
+                localStorage.setItem(getSpinStorageKey(), newCount);
+                updateSpinStatusBadge();
+
+                const spinUseBtn = document.getElementById('spin-use-now-btn');
+
+                if (selectedReward.type === 'discount') {
+                    // Áp dụng voucher tiền mặt vào localStorage cho trang Đặt Hàng
+                    localStorage.setItem('hcap_active_discount', selectedReward.value);
+
+                    if (resultIcon) resultIcon.innerText = '🎉';
+                    if (resultText) {
+                        resultText.innerHTML = `Chúc mừng bạn đã trúng voucher giảm ngay <span class="text-emerald-400 font-black text-sm">${selectedReward.value.toLocaleString('vi-VN')}đ</span> tiền mặt cho đơn hàng!`;
+                    }
+                    // Hiển thị nút Dùng Ngay khi trúng voucher giảm giá
+                    if (spinUseBtn) spinUseBtn.style.display = 'inline-flex';
+                } else {
+                    if (resultIcon) resultIcon.innerText = '🍀';
+                    if (resultText) {
+                        resultText.innerText = selectedReward.label;
+                    }
+                    // Khi quay tới ô may mắn (chúc may mắn lần sau): KHÔNG hiển thị 'Dùng Ngay'
+                    if (spinUseBtn) spinUseBtn.style.display = 'none';
+                }
+
+                if (chipsDiv) chipsDiv.classList.add('hidden');
+                if (resultDiv) {
+                    resultDiv.classList.remove('hidden');
+                    resultDiv.classList.add('animate-bounce');
+                    setTimeout(() => resultDiv.classList.remove('animate-bounce'), 800);
+                }
+
+            }, 4100);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            updateSpinStatusBadge();
+        });
+
+        // ===== BỘ ĐIỀU KHIỂN CỬA SỔ TRỢ LÝ PHỐI ĐỒ AI =====
+        function openFloatingAiModal() {
+            const modal = document.getElementById('global-ai-modal');
+            const container = document.getElementById('global-ai-container');
+            const input = document.getElementById('global-ai-input');
+            if (!modal) return;
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            container?.classList.remove('scale-95');
+            container?.classList.add('scale-100');
+            setTimeout(() => input?.focus(), 150);
+
+            // Tự động tải danh sách đề xuất mặc định nếu khung hiển thị đang trống
+            const grid = document.getElementById('global-ai-grid');
+            if (grid && !grid.hasChildNodes()) {
+                runGlobalAiStylist('nón bán chạy nhất');
+            }
+        }
+
+        function closeFloatingAiModal() {
+            const modal = document.getElementById('global-ai-modal');
+            const container = document.getElementById('global-ai-container');
+            if (!modal) return;
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            container?.classList.remove('scale-100');
+            container?.classList.add('scale-95');
+        }
+
+        // Đóng cửa sổ khi click vào vùng mờ bên ngoài
+        document.getElementById('global-ai-modal')?.addEventListener('click', (e) => {
+            if (e.target.id === 'global-ai-modal') closeFloatingAiModal();
+        });
+
+        // Đóng cửa sổ khi nhấn phím Escape (ESC)
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeFloatingAiModal();
+        });
+
+        function setAiPromptAndRun(promptText) {
+            const input = document.getElementById('global-ai-input');
+            if (input) input.value = promptText;
+            runGlobalAiStylist(promptText);
+        }
+
+        async function runGlobalAiStylist(customQuery) {
+            const input = document.getElementById('global-ai-input');
+            const btn = document.getElementById('global-ai-btn');
+            const query = (customQuery || input?.value || '').trim();
+            if (!query) { input?.focus(); return; }
+
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
+            }
+
+            try {
+                const res = await fetch(`/api/ai-stylist?prompt=${encodeURIComponent(query)}`, {
+                    headers: { 'Accept': 'application/json' }
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    const tagEl = document.getElementById('global-ai-tag');
+                    const textEl = document.getElementById('global-ai-text');
+                    const tipsEl = document.getElementById('global-ai-tips');
+                    const countEl = document.getElementById('global-ai-count');
+                    const gridEl = document.getElementById('global-ai-grid');
+
+                    if (tagEl) tagEl.textContent = data.advice.tag || '<%= t.ai_ready_tag %>';
+                    if (textEl) textEl.textContent = data.advice.text || '';
+                    
+                    if (tipsEl && data.advice.tips && data.advice.tips.length > 0) {
+                        tipsEl.innerHTML = data.advice.tips.map(tip => `<li class="leading-relaxed">${tip}</li>`).join('');
+                        tipsEl.classList.remove('hidden');
+                    } else if (tipsEl) {
+                        tipsEl.classList.add('hidden');
+                    }
+
+                    if (countEl) countEl.textContent = `(${data.products.length} ${'<%= t.ai_compatible_count %>'})`;
+
+                    if (gridEl) {
+                        if (data.products.length === 0) {
+                            gridEl.innerHTML = `<p class="col-span-full text-center text-xs text-slate-500 py-6">${'<%= t.ai_no_product %>'}</p>`;
+                        } else {
+                            gridEl.innerHTML = data.products.map(p => {
+                                const priceNum = Number(p.gia) || 0;
+                                const match = p.match_rate || 95;
+                                const reason = p.ai_reason || 'Form nón chuẩn 6 múi, tone màu hài hòa tôn dáng';
+                                return `
+                                <a href="/sanphamchitiet/${p._id}" class="group p-3 bg-white hover:bg-emerald-50/40 rounded-2xl border border-slate-200/90 hover:border-emerald-300 hover:shadow-lg transition-all duration-300 flex flex-col">
+                                    <div class="aspect-square rounded-xl overflow-hidden bg-slate-100 mb-2.5 relative border border-slate-100">
+                                        <img src="/content/${p.hinh_anh || 'modern_black.jpg'}" 
+                                             onerror="this.onerror=null; this.src='/content/modern_black.jpg';"
+                                             class="w-full h-full object-cover group-hover:scale-105 transition duration-500" 
+                                             alt="${p.ten_sanpham}" loading="lazy">
+                                        
+                                        <!-- Huy hiệu mức độ phù hợp AI -->
+                                        <span class="absolute top-1.5 left-1.5 text-[9px] font-black px-2 py-0.5 rounded-full bg-emerald-600/95 text-white shadow-sm backdrop-blur-xs flex items-center gap-1">
+                                            <i class="fa-solid fa-sparkles text-[8px] text-amber-300"></i> ${match}% Match
+                                        </span>
+
+                                        <span class="absolute top-1.5 right-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/60 text-white backdrop-blur-xs">
+                                            ${p.chat_lieu || 'Kaki'}
+                                        </span>
+                                    </div>
+
+                                    <p class="text-xs font-black text-slate-900 line-clamp-1 group-hover:text-emerald-700 transition mb-1">${p.ten_sanpham}</p>
+                                    
+                                    <!-- Lý do AI gợi ý sản phẩm -->
+                                    <p class="text-[10px] text-slate-500 leading-snug line-clamp-2 bg-slate-50 group-hover:bg-emerald-50/70 p-1.5 rounded-lg border border-slate-100 mb-2 font-medium">
+                                        <span class="text-emerald-700 font-bold">💡</span> ${reason}
+                                    </p>
+
+                                    <div class="flex items-center justify-between mt-auto pt-1 border-t border-slate-100">
+                                        <span class="text-xs font-black text-emerald-800">${priceNum.toLocaleString('vi-VN')}₫</span>
+                                        <span class="text-[10px] font-extrabold text-white bg-slate-900 group-hover:bg-emerald-600 px-2 py-1 rounded-lg transition-colors flex items-center gap-1">
+                                            ${'<%= t.ai_view_btn %>'} <i class="fa-solid fa-arrow-right text-[8px]"></i>
+                                        </span>
+                                    </div>
+                                </a>
+                            `}).join('');
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error('Error in Global AI Stylist:', err);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = `<i class="fa-solid fa-arrow-right"></i> <span>${'<%= t.ai_suggest_btn %>'}</span>`;
+                }
+            }
+        }
+
+        document.getElementById('global-ai-input')?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') runGlobalAiStylist();
+        });
+
+        // ===== TOAST =====
+        let toastTimer;
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            if (!toast || !toastMsg) return;
+            toastMsg.textContent = msg;
+            toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(hideToast, 3500);
+        }
+        function hideToast() {
+            document.getElementById('toast')?.classList.remove('show');
+        }
+
+        // ===== XỬ LÝ NÚT CUỘN LÊN ĐẦU TRANG =====
+        const backTop = document.getElementById('back-top');
+        window.addEventListener('scroll', () => {
+            const show = window.scrollY > 300;
+            backTop?.classList.toggle('opacity-0', !show);
+            backTop?.classList.toggle('pointer-events-none', !show);
+            backTop?.classList.toggle('translate-y-4', !show);
+        }, { passive: true });
+        backTop?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+        // ===== BỘ THEO DÕI CUỘN TRANG (INTERSECTION OBSERVER) CHO HIỆU ỨNG ĐỘNG =====
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('animate-fade-in-up');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.12 });
+        document.querySelectorAll('.observe-me').forEach(el => observer.observe(el));
+    </script>
+</body>
+</html>

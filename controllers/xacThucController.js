@@ -1,0 +1,686 @@
+import User from '../models/nguoiDung.js';
+import crypto from 'crypto';
+import { sendPasswordResetEmail, sendRegisterOtpEmail, sendWelcomeEmail, sendPasswordChangedSuccessEmail } from '../utils/sendEmail.js';
+import { SERVER_BOOT_ID } from '../middlewares/authMiddleware.js';
+import { restoreAndMergeCart, syncCartToDb } from './gioHangController.js';
+
+/**
+ * Hiển thị trang đăng nhập tài khoản người dùng
+ */
+export const getLogin = (req, res) => {
+    // Lưu returnTo vào session nếu được truyền qua query (?returnTo=...)
+    if (req.query.returnTo) {
+        req.session.returnTo = req.query.returnTo;
+    }
+
+    const error = req.session.login_error || req.session.auth_error || null;
+    const success = req.session.login_success || req.session.auth_success || null;
+
+    delete req.session.login_error;
+    delete req.session.auth_error;
+    delete req.session.login_success;
+    delete req.session.auth_success;
+    delete req.session.register_error;
+
+    req.session.save(() => {
+        res.render('dangNhap', {
+            title: 'Đăng Nhập — H-CAP',
+            error,
+            success,
+            page: 'login'
+        });
+    });
+};
+
+/**
+ * Xử lý đăng nhập khách hàng & tài khoản quản trị
+ */
+export const postLogin = async (req, res) => {
+    try {
+        const { email, password } = req.body;
+
+        if (!email || !password) {
+            req.session.login_error = 'Vui lòng nhập đầy đủ Email/Tên đăng nhập và Mật khẩu!';
+            return req.session.save(() => res.redirect('/login'));
+        }
+
+        const trimmedInput = email.trim();
+        const lowerInput = trimmedInput.toLowerCase();
+
+        // 1. Đặc quyền Admin mặc định: Tên đăng nhập "admin" / Mật khẩu "admin123"
+        if ((lowerInput === 'admin' || lowerInput === 'admin@hcap.vn') && password === 'admin123') {
+            let adminUser = await User.findOne({
+                $or: [{ email: 'admin' }, { email: 'admin@hcap.vn' }, { role: 'admin' }]
+            });
+
+            if (!adminUser) {
+                adminUser = await User.create({
+                    _id: 1,
+                    email: 'admin',
+                    ho_ten: 'Administrator',
+                    password_hash: User.hashPassword('admin123'),
+                    role: 'admin',
+                    trang_thai: 1,
+                    created_at: new Date()
+                });
+            } else {
+                if (adminUser.role !== 'admin' || !adminUser.comparePassword('admin123')) {
+                    adminUser.role = 'admin';
+                    adminUser.password_hash = User.hashPassword('admin123');
+                    adminUser.trang_thai = 1;
+                    await adminUser.save();
+                }
+            }
+
+            const adminData = {
+                _id: adminUser._id,
+                id: adminUser._id,
+                email: adminUser.email,
+                ho_ten: adminUser.ho_ten || 'Administrator',
+                dien_thoai: adminUser.dien_thoai || '',
+                role: 'admin'
+            };
+
+            // Thiết lập session riêng cho tài khoản người dùng tại giao diện khách hàng
+            req.session.user = adminData;
+            req.session.cart = await restoreAndMergeCart(adminUser._id, req.session.cart || []);
+
+            return req.session.save((err) => {
+                res.redirect('/');
+            });
+        }
+
+        // 2. Kiểm tra tài khoản thông thường trong Database
+        const user = await User.findOne({
+            $or: [
+                { email: trimmedInput },
+                { email: lowerInput },
+                { ho_ten: trimmedInput }
+            ]
+        });
+
+        if (!user) {
+            req.session.login_error = 'Tài khoản không tồn tại hoặc đã bị xóa khỏi hệ thống!';
+            return req.session.save(() => res.redirect('/login'));
+        }
+
+        if (!user.comparePassword(password)) {
+            req.session.login_error = 'Mật khẩu không chính xác!';
+            return req.session.save(() => res.redirect('/login'));
+        }
+
+        if (user.trang_thai === 0) {
+            req.session.login_error = 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên!';
+            return req.session.save(() => res.redirect('/login'));
+        }
+
+        // Thiết lập session đăng nhập người dùng (hoàn toàn độc lập với quản trị viên)
+        req.session.user = {
+            _id: user._id,
+            id: user._id,
+            email: user.email,
+            ho_ten: user.ho_ten,
+            dien_thoai: user.dien_thoai,
+            role: user.role
+        };
+
+        // Khôi phục giỏ hàng đã lưu trước đó của tài khoản từ Database (hợp nhất với giỏ hiện tại)
+        req.session.cart = await restoreAndMergeCart(user._id, req.session.cart || []);
+
+        const returnUrl = req.session.returnTo || req.query.returnTo || '/';
+        delete req.session.returnTo;
+
+        req.session.save((err) => {
+            res.redirect(returnUrl);
+        });
+    } catch (error) {
+        console.error('Lỗi khi đăng nhập:', error);
+        req.session.auth_error = 'Đã có lỗi xảy ra trong quá trình đăng nhập. Vui lòng thử lại!';
+        res.redirect('/login');
+    }
+};
+
+/**
+ * Xử lý đăng nhập riêng biệt cho Cổng Quản trị (Admin Portal Login)
+ */
+export const postAdminLogin = async (req, res) => {
+    try {
+        const { email, password } = req.body;
+
+        if (!email || !password) {
+            req.session.admin_auth_error = 'Vui lòng nhập đầy đủ Tên đăng nhập và Mật khẩu!';
+            return res.redirect('/admin/login');
+        }
+
+        const trimmedInput = email.trim();
+        const lowerInput = trimmedInput.toLowerCase();
+
+        // 1. Kiểm tra tài khoản admin mặc định
+        if ((lowerInput === 'admin' || lowerInput === 'admin@hcap.vn') && password === 'admin123') {
+            let adminUser = await User.findOne({
+                $or: [{ email: 'admin' }, { email: 'admin@hcap.vn' }, { role: 'admin' }]
+            });
+
+            if (!adminUser) {
+                adminUser = await User.create({
+                    _id: 1,
+                    email: 'admin',
+                    ho_ten: 'Administrator',
+                    password_hash: User.hashPassword('admin123'),
+                    role: 'admin',
+                    trang_thai: 1,
+                    created_at: new Date()
+                });
+            }
+
+            req.session.adminUser = {
+                _id: adminUser._id,
+                id: adminUser._id,
+                email: adminUser.email,
+                ho_ten: adminUser.ho_ten || 'Administrator',
+                dien_thoai: adminUser.dien_thoai || '',
+                role: 'admin'
+            };
+            req.session.adminBootId = SERVER_BOOT_ID;
+
+            const redirectUrl = req.session.adminReturnTo || '/admin';
+            delete req.session.adminReturnTo;
+            return res.redirect(redirectUrl);
+        }
+
+        // 2. Kiểm tra tài khoản admin/nhân viên trong Database
+        const user = await User.findOne({
+            $or: [
+                { email: trimmedInput },
+                { email: lowerInput },
+                { ho_ten: trimmedInput }
+            ]
+        });
+
+        if (!user || !user.comparePassword(password)) {
+            req.session.admin_auth_error = 'Tài khoản quản trị hoặc mật khẩu không chính xác!';
+            return res.redirect('/admin/login');
+        }
+
+        if (user.trang_thai === 0) {
+            req.session.admin_auth_error = 'Tài khoản quản trị này đã bị khóa!';
+            return res.redirect('/admin/login');
+        }
+
+        if (user.role !== 'admin' && user.role !== 'staff') {
+            req.session.admin_auth_error = 'Tài khoản của bạn là tài khoản Khách hàng và chưa được Admin cấp quyền Nhân viên để truy cập trang quản trị!';
+            return res.redirect('/admin/login');
+        }
+
+        req.session.adminUser = {
+            _id: user._id,
+            id: user._id,
+            email: user.email,
+            ho_ten: user.ho_ten || user.email,
+            dien_thoai: user.dien_thoai || '',
+            role: user.role
+        };
+        req.session.adminBootId = SERVER_BOOT_ID;
+
+        const redirectUrl = req.session.adminReturnTo || '/admin';
+        delete req.session.adminReturnTo;
+        res.redirect(redirectUrl);
+    } catch (error) {
+        console.error('Lỗi khi đăng nhập admin:', error);
+        req.session.admin_auth_error = 'Đã có lỗi xảy ra. Vui lòng thử lại!';
+        res.redirect('/admin/login');
+    }
+};
+
+/**
+ * Hiển thị trang đăng ký tài khoản khách hàng mới
+ */
+export const getRegister = (req, res) => {
+    // Chỉ hiển thị lỗi nếu người dùng vừa thực hiện thao tác đăng ký nhưng gặp lỗi
+    const error = req.session.register_error || null;
+    const success = req.session.register_success || null;
+    const old = req.session.register_old || {};
+
+    // Dọn dẹp sạch thông báo để không bị lưu hoặc rò rỉ sang các lần tải trang sau
+    delete req.session.register_error;
+    delete req.session.register_success;
+    delete req.session.register_old;
+    delete req.session.auth_error; // Xóa dứt điểm lỗi login cũ nếu có
+
+    req.session.save(() => {
+        res.render('dangKy', {
+            title: 'Đăng Ký Tài Khoản — H-CAP',
+            error,
+            success,
+            old,
+            page: 'registration'
+        });
+    });
+};
+
+/**
+ * Xử lý đăng ký tài khoản khách hàng mới (Bước 1: Kiểm tra thông tin & Gửi mã OTP xác thực email)
+ */
+export const postRegister = async (req, res) => {
+    try {
+        const ho_ten = (req.body.ho_ten || req.body.fullname || '').trim();
+        const email = (req.body.email || '').trim().toLowerCase();
+        const password = req.body.password || '';
+        const confirm_password = req.body.confirm_password || '';
+        const dien_thoai = (req.body.dien_thoai || req.body.phone || '').trim();
+
+        if (!ho_ten || !email || !password) {
+            req.session.register_old = { ho_ten, email, dien_thoai };
+            req.session.register_error = 'Vui lòng điền đầy đủ các thông tin bắt buộc!';
+            return req.session.save(() => res.redirect('/registration'));
+        }
+
+        if (password.length < 6) {
+            req.session.register_old = { ho_ten, email, dien_thoai };
+            req.session.register_error = 'Mật khẩu phải có ít nhất 6 ký tự!';
+            return req.session.save(() => res.redirect('/registration'));
+        }
+
+        if (password !== confirm_password) {
+            req.session.register_old = { ho_ten, email, dien_thoai };
+            req.session.register_error = 'Mật khẩu xác nhận không khớp!';
+            return req.session.save(() => res.redirect('/registration'));
+        }
+
+        const existingUser = await User.findOne({ email });
+        if (existingUser) {
+            req.session.register_old = { ho_ten, email, dien_thoai };
+            req.session.register_error = 'Email này đã được đăng ký trên hệ thống!';
+            return req.session.save(() => res.redirect('/registration'));
+        }
+
+        // Chống gửi trùng lặp OTP (Debounce lock): Nếu vừa gửi OTP cho cùng email trong vòng 15 giây
+        if (
+            req.session.pending_registration &&
+            req.session.pending_registration.email === email &&
+            req.session.last_otp_sent_at &&
+            Date.now() - req.session.last_otp_sent_at < 15000
+        ) {
+            console.log(`[Register] Bỏ qua yêu cầu gửi đúp OTP cho email: ${email}`);
+            return res.redirect('/verify-otp');
+        }
+
+        req.session.last_otp_sent_at = Date.now();
+
+        // Tạo mã OTP ngẫu nhiên 6 chữ số và gửi qua email xác thực
+        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+
+        const mailResult = await sendRegisterOtpEmail({ email, ho_ten, otp });
+        if (!mailResult.success) {
+            console.error('[Register] Gửi mã xác thực thất bại:', mailResult.error || mailResult.message);
+            req.session.register_old = { ho_ten, email, dien_thoai };
+            req.session.register_error = 'Không thể gửi email xác thực. Vui lòng kiểm tra lại địa chỉ email hoặc thử lại sau ít phút!';
+            return req.session.save(() => res.redirect('/registration'));
+        }
+
+        // Lưu thông tin đăng ký tạm vào session, chờ người dùng xác thực mã OTP (hiệu lực 5 phút theo chuẩn TMĐT lớn)
+        req.session.pending_registration = {
+            ho_ten,
+            email,
+            dien_thoai,
+            password_hash: User.hashPassword(password),
+            otp,
+            otp_expires: Date.now() + 5 * 60 * 1000, // 5 phút
+            attempts: 0,
+            max_attempts: 5
+        };
+
+        req.session.auth_info = `Mã xác thực OTP 6 số đã được gửi tới ${email}. Mã có hiệu lực trong vòng 5 phút!`;
+        return req.session.save(() => res.redirect('/verify-otp'));
+    } catch (error) {
+        console.error('Lỗi khi gửi yêu cầu đăng ký:', error);
+        req.session.register_error = 'Đăng ký thất bại. Vui lòng thử lại!';
+        req.session.save(() => res.redirect('/registration'));
+    }
+};
+
+/**
+ * Hiển thị trang nhập mã xác thực OTP đăng ký tài khoản
+ */
+export const getVerifyOtp = (req, res) => {
+    if (!req.session.pending_registration) {
+        return res.redirect('/registration');
+    }
+
+    const pending = req.session.pending_registration;
+    const remainingAttempts = Math.max(0, (pending.max_attempts || 5) - (pending.attempts || 0));
+
+    res.render('xacThucOtp', {
+        title: 'Xác Thực Tài Khoản — H-CAP',
+        email: pending.email,
+        expiresAt: pending.otp_expires,
+        remainingAttempts,
+        maxAttempts: pending.max_attempts || 5,
+        error: req.session.auth_error || null,
+        success: req.session.auth_success || null,
+        info: req.session.auth_info || null,
+        page: 'verify-otp'
+    });
+    delete req.session.auth_error;
+    delete req.session.auth_success;
+    delete req.session.auth_info;
+};
+
+/**
+ * Xử lý kiểm tra mã OTP & Lưu thành viên mới vào hệ thống (database)
+ * Áp dụng cơ chế bảo mật chuẩn website lớn: giới hạn 5 lần thử, khóa phiên nếu nhập sai quá mức
+ */
+export const postVerifyOtp = async (req, res) => {
+    try {
+        const pending = req.session.pending_registration;
+        if (!pending) {
+            req.session.register_error = 'Phiên xác thực đã hết hạn hoặc không tồn tại. Vui lòng đăng ký lại!';
+            return req.session.save(() => res.redirect('/registration'));
+        }
+
+        const otpInput = (req.body.otp || '').toString().trim().replace(/\s+/g, '');
+
+        if (!otpInput) {
+            req.session.auth_error = 'Vui lòng nhập đầy đủ mã xác thực OTP 6 số!';
+            return res.redirect('/verify-otp');
+        }
+
+        // Kiểm tra thời hạn hiệu lực OTP (5 phút)
+        if (Date.now() > pending.otp_expires) {
+            req.session.auth_error = 'Mã xác thực OTP đã hết hạn (5 phút). Vui lòng nhấn "Gửi lại mã OTP" để nhận mã mới!';
+            return res.redirect('/verify-otp');
+        }
+
+        // Kiểm tra tính chính xác của OTP & Đếm số lần nhập sai
+        if (otpInput !== pending.otp.toString()) {
+            pending.attempts = (pending.attempts || 0) + 1;
+            const remaining = (pending.max_attempts || 5) - pending.attempts;
+
+            if (remaining <= 0) {
+                // Nhập sai quá 5 lần -> Hủy phiên vì lý do an toàn bảo mật
+                delete req.session.pending_registration;
+                req.session.register_error = 'Bạn đã nhập sai mã OTP quá 5 lần. Phiên xác thực bị hủy vì lý do bảo mật. Vui lòng đăng ký lại!';
+                return req.session.save(() => res.redirect('/registration'));
+            }
+
+            req.session.auth_error = `Mã xác thực OTP không chính xác. Bạn còn lại ${remaining} lần thử!`;
+            return req.session.save(() => res.redirect('/verify-otp'));
+        }
+
+        // Kiểm tra lại lần cuối xem email đã bị người khác đăng ký trong lúc chờ không
+        const existingUser = await User.findOne({ email: pending.email });
+        if (existingUser) {
+            delete req.session.pending_registration;
+            req.session.register_error = 'Email này vừa được đăng ký trên hệ thống!';
+            return req.session.save(() => res.redirect('/registration'));
+        }
+
+        // TẠO THÀNH VIÊN MỚI VÀO DATABASE (Hiển thị ngay trong Admin)
+        const newUser = await User.create({
+            _id: Date.now(),
+            email: pending.email,
+            password_hash: pending.password_hash,
+            ho_ten: pending.ho_ten,
+            dien_thoai: pending.dien_thoai,
+            role: 'customer',
+            trang_thai: 1,
+            created_at: new Date()
+        });
+
+        // Gửi email chào mừng thành viên mới (chạy nền)
+        sendWelcomeEmail(newUser).catch(err => console.error('[Mailer] Lỗi gửi email chào mừng:', err));
+
+        // Tự động đăng nhập cho khách hàng sau khi kích hoạt thành công
+        req.session.user = {
+            _id: newUser._id,
+            id: newUser._id,
+            email: newUser.email,
+            ho_ten: newUser.ho_ten,
+            dien_thoai: newUser.dien_thoai,
+            role: newUser.role
+        };
+
+        // Dọn sạch dữ liệu tạm đăng ký
+        delete req.session.pending_registration;
+
+        req.session.save((err) => {
+            res.redirect('/');
+        });
+    } catch (error) {
+        console.error('Lỗi khi xác thực OTP đăng ký:', error);
+        req.session.auth_error = 'Có lỗi xảy ra trong quá trình xác thực. Vui lòng thử lại!';
+        res.redirect('/verify-otp');
+    }
+};
+
+/**
+ * Gửi lại mã OTP xác thực email (Reset lại thời hạn 5 phút và số lần thử)
+ */
+export const resendOtp = async (req, res) => {
+    try {
+        const pending = req.session.pending_registration;
+        if (!pending) {
+            req.session.register_error = 'Phiên đăng ký đã kết thúc. Vui lòng đăng ký lại!';
+            return req.session.save(() => res.redirect('/registration'));
+        }
+
+        // Chống spam: tối thiểu 15 giây giữa các lần gọi backend
+        if (req.session.last_otp_sent_at && Date.now() - req.session.last_otp_sent_at < 15000) {
+            req.session.auth_error = 'Vui lòng chờ ít nhất 60 giây trước khi yêu cầu gửi lại mã mới!';
+            return res.redirect('/verify-otp');
+        }
+
+        req.session.last_otp_sent_at = Date.now();
+
+        const newOtp = Math.floor(100000 + Math.random() * 900000).toString();
+        pending.otp = newOtp;
+        pending.otp_expires = Date.now() + 5 * 60 * 1000; // Gia hạn 5 phút mới
+        pending.attempts = 0; // Đặt lại số lần thử
+
+        const mailResult = await sendRegisterOtpEmail({
+            email: pending.email,
+            ho_ten: pending.ho_ten,
+            otp: newOtp
+        });
+
+        if (!mailResult.success) {
+            req.session.auth_error = 'Không thể gửi lại email. Vui lòng thử lại sau ít phút!';
+            return res.redirect('/verify-otp');
+        }
+
+        req.session.auth_info = `Đã gửi lại mã OTP mới tới email ${pending.email}. Mã có hiệu lực trong 5 phút!`;
+        req.session.save(() => res.redirect('/verify-otp'));
+    } catch (error) {
+        console.error('Lỗi gửi lại mã OTP:', error);
+        req.session.auth_error = 'Không thể gửi lại mã OTP. Vui lòng thử lại!';
+        res.redirect('/verify-otp');
+    }
+};
+
+/**
+ * Đăng xuất tài khoản khách hàng
+ * Lưu lại giỏ hàng vào Database cho tài khoản và dọn sạch giỏ trên máy hiện tại
+ */
+export const logout = async (req, res) => {
+    try {
+        if (req.session.user && req.session.cart && req.session.cart.length > 0) {
+            await syncCartToDb(req.session.user._id, req.session.cart);
+        }
+    } catch (err) {
+        console.error('Lỗi lưu giỏ hàng khi đăng xuất:', err);
+    }
+
+    delete req.session.user;
+    req.session.cart = [];
+    delete req.session.coupon;
+    delete req.session.discount;
+    delete req.session.returnTo;
+
+    req.session.save((err) => {
+        res.redirect('/login');
+    });
+};
+
+/**
+ * Đăng xuất tài khoản Quản trị viên
+ */
+export const adminLogout = (req, res) => {
+    delete req.session.adminUser;
+    delete req.session.adminBootId;
+    delete req.session.adminReturnTo;
+    res.redirect('/admin/login');
+};
+
+/**
+ * Hiển thị trang yêu cầu Quên mật khẩu
+ */
+export const getForgotPassword = (req, res) => {
+    res.render('quenMatKhau', {
+        title: 'Quên Mật Khẩu — H-CAP',
+        error: req.session.auth_error || null,
+        success: req.session.auth_success || null,
+        page: 'forgetpassword'
+    });
+    delete req.session.auth_error;
+    delete req.session.auth_success;
+};
+
+/**
+ * Xử lý gửi mã OTP 6 số qua email khi quên mật khẩu
+ */
+export const postForgotPassword = async (req, res) => {
+    try {
+        const { email } = req.body;
+        if (!email) {
+            req.session.auth_error = 'Vui lòng nhập địa chỉ email của bạn!';
+            return res.redirect('/forgetpassword');
+        }
+
+        const cleanEmail = email.trim().toLowerCase();
+        const user = await User.findOne({ email: cleanEmail });
+
+        if (!user) {
+            req.session.auth_error = 'Không tìm thấy tài khoản với email này!';
+            return res.redirect('/forgetpassword');
+        }
+
+        // Tạo mã PIN ngẫu nhiên 6 chữ số (OTP) có hiệu lực trong 15 phút
+        const pin = Math.floor(100000 + Math.random() * 900000).toString();
+        user.reset_token = pin;
+        user.reset_token_expires = new Date(Date.now() + 15 * 60 * 1000);
+        await user.save();
+
+        // Gửi email chứa mã PIN 6 số thực tế qua Gmail SMTP
+        sendPasswordResetEmail(user.email, pin, user.ho_ten).catch(err => {
+            console.error('Lỗi khi gửi mã PIN reset password:', err.message);
+        });
+
+        req.session.reset_email = user.email;
+        req.session.auth_success = `Mã PIN 6 số đã được gửi tới ${user.email}. Vui lòng kiểm tra hộp thư!`;
+        res.redirect(`/resetpassword?email=${encodeURIComponent(user.email)}`);
+    } catch (error) {
+        console.error('Lỗi khi xử lý quên mật khẩu:', error);
+        req.session.auth_error = 'Đã có lỗi xảy ra. Vui lòng thử lại!';
+        res.redirect('/forgetpassword');
+    }
+};
+
+/**
+ * Hiển thị màn hình nhập mã PIN và mật khẩu mới
+ */
+export const getResetPassword = async (req, res) => {
+    try {
+        const email = req.query.email || req.session.reset_email || '';
+
+        res.render('datLaiMatKhau', {
+            title: 'Nhập Mã PIN & Đặt Lại Mật Khẩu — H-CAP',
+            email,
+            error: req.session.auth_error || null,
+            success: req.session.auth_success || null,
+            page: 'resetpassword'
+        });
+        delete req.session.auth_error;
+        delete req.session.auth_success;
+    } catch (error) {
+        res.redirect('/login');
+    }
+};
+
+/**
+ * Xác thực mã PIN OTP 6 số và lưu mật khẩu mới
+ */
+export const postResetPassword = async (req, res) => {
+    try {
+        const { email, pin, password, confirm_password } = req.body;
+        const cleanEmail = (email || req.session.reset_email || '').trim().toLowerCase();
+        const cleanPin = (pin || '').trim().replace(/\s+/g, '');
+
+        if (!cleanEmail) {
+            req.session.auth_error = 'Thiếu thông tin email. Vui lòng thử lại từ đầu!';
+            return res.redirect('/forgetpassword');
+        }
+
+        if (!cleanPin || cleanPin.length !== 6 || isNaN(cleanPin)) {
+            return res.render('datLaiMatKhau', {
+                title: 'Nhập Mã PIN & Đặt Lại Mật Khẩu — H-CAP',
+                email: cleanEmail,
+                error: 'Vui lòng nhập chính xác Mã PIN gồm 6 chữ số!',
+                success: null,
+                page: 'resetpassword'
+            });
+        }
+
+        if (!password || password.length < 6) {
+            return res.render('datLaiMatKhau', {
+                title: 'Nhập Mã PIN & Đặt Lại Mật Khẩu — H-CAP',
+                email: cleanEmail,
+                error: 'Mật khẩu mới phải có ít nhất 6 ký tự!',
+                success: null,
+                page: 'resetpassword'
+            });
+        }
+
+        if (password !== confirm_password) {
+            return res.render('datLaiMatKhau', {
+                title: 'Nhập Mã PIN & Đặt Lại Mật Khẩu — H-CAP',
+                email: cleanEmail,
+                error: 'Mật khẩu xác nhận không trùng khớp!',
+                success: null,
+                page: 'resetpassword'
+            });
+        }
+
+        // Tìm user theo email, mã PIN và kiểm tra thời hạn (15 phút)
+        const user = await User.findOne({
+            email: cleanEmail,
+            reset_token: cleanPin,
+            reset_token_expires: { $gt: new Date() }
+        });
+
+        if (!user) {
+            return res.render('datLaiMatKhau', {
+                title: 'Nhập Mã PIN & Đặt Lại Mật Khẩu — H-CAP',
+                email: cleanEmail,
+                error: 'Mã PIN 6 số không chính xác hoặc đã hết hạn (15 phút)!',
+                success: null,
+                page: 'resetpassword'
+            });
+        }
+
+        // Cập nhật mật khẩu mới và hủy mã PIN
+        user.password_hash = User.hashPassword(password);
+        user.reset_token = null;
+        user.reset_token_expires = null;
+        await user.save();
+
+        // Gửi email thông báo đổi mật khẩu thành công (chạy ngầm)
+        sendPasswordChangedSuccessEmail(user).catch(err => console.error('[Mailer] Lỗi gửi thông báo đổi mật khẩu:', err));
+
+        delete req.session.reset_email;
+        req.session.auth_success = '🎉 Đổi mật khẩu thành công! Vui lòng đăng nhập với mật khẩu mới.';
+        res.redirect('/login');
+    } catch (error) {
+        console.error('Lỗi khi đặt lại mật khẩu:', error);
+        res.redirect('/login');
+    }
+};

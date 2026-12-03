@@ -1,0 +1,90 @@
+<%- include('partials/header') %>
+
+<div class="space-y-8 max-w-7xl mx-auto pb-12">
+    
+    <!-- TIÊU ĐỀ TRANG -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-panel p-6">
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 text-[11px] font-black uppercase tracking-wider border border-emerald-500/20">Collections</span>
+                <span class="text-xs text-slate-500 font-semibold">Phân Loại Bộ Sưu Tập Nón</span>
+            </div>
+            <h2 class="text-2xl font-black text-slate-900 tracking-tight mt-1">Quản Lý Danh Mục</h2>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <!-- BIỂU MẪU THÊM DANH MỤC MỚI -->
+        <div class="glass-panel p-6 space-y-4 h-fit">
+            <h3 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-3">Thêm Danh Mục Mới</h3>
+            
+            <form method="POST" action="/admin/categories/add" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-700 mb-1">Tên Danh Mục <span class="text-red-500">*</span></label>
+                    <input type="text" name="ten_danhmuc" required placeholder="Ví dụ: Nón Bucket, Nón Snapback..." class="w-full text-xs font-bold bg-white text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-700 mb-1">Mô Tả Danh Mục</label>
+                    <textarea name="mo_ta" rows="3" placeholder="Mô tả đặc trưng dòng nón..." class="w-full text-xs font-semibold bg-white text-slate-800 rounded-xl p-3 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                </div>
+
+                <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black shadow-lg shadow-emerald-600/20 transition">
+                    <i class="fa-solid fa-plus mr-1"></i> Tạo Danh Mục
+                </button>
+            </form>
+        </div>
+
+        <!-- BẢNG DANH SÁCH DANH MỤC -->
+        <div class="lg:col-span-2 glass-panel overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-base font-extrabold text-slate-900">Danh Sách Danh Mục Hiện Có</h3>
+                <span class="text-xs font-bold text-slate-500">Tổng: <%= categories ? categories.length : 0 %> danh mục</span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-200/80 text-slate-400 font-extrabold uppercase tracking-wider bg-slate-50/50">
+                            <th class="py-3 px-4">Tên Danh Mục</th>
+                            <th class="py-3 px-4">Slug Đường Dẫn</th>
+                            <th class="py-3 px-4">Mô Tả</th>
+                            <th class="py-3 px-4 text-center">Thao Tác</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 font-semibold text-slate-700">
+                        <% if (categories && categories.length > 0) { %>
+                            <% categories.forEach(c => { %>
+                                <tr class="hover:bg-slate-50/80 transition">
+                                    <td class="py-3.5 px-4 font-black text-slate-900 text-sm">
+                                        <%= c.ten_danhmuc %>
+                                    </td>
+                                    <td class="py-3.5 px-4 font-mono text-slate-500">
+                                        <%= c.slug %>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-slate-500 max-w-[200px] truncate">
+                                        <%= c.mo_ta || '—' %>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-center">
+                                        <a href="/admin/categories/delete/<%= c._id %>" onclick="return confirm('Bạn có chắc chắn muốn xóa danh mục này?')" class="p-2 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 rounded-xl transition inline-block">
+                                            <i class="fa-solid fa-trash text-xs"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr>
+                                <td colspan="4" class="py-8 text-center text-slate-400">Chưa có danh mục nào.</td>
+                            </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<%- include('partials/footer') %>

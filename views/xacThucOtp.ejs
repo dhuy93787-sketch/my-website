@@ -1,0 +1,260 @@
+<%- include('partials/header') %>
+
+<div class="min-h-[calc(100vh-62px)] flex items-center justify-center py-12 px-4 bg-slate-50/60">
+
+    <div class="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-2 gap-0 rounded-[2rem] overflow-hidden shadow-2xl bg-white border border-slate-100">
+
+        <!-- CỘT TRÁI: Thương hiệu & Bảng thông tin bảo mật -->
+        <div class="hero-bg hidden lg:flex flex-col items-start justify-between p-10 text-white relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-950">
+            <div class="absolute inset-0 opacity-10"
+                 style="background-image: radial-gradient(circle, #ffffff 1.5px, transparent 1.5px); background-size: 20px 20px;">
+            </div>
+            
+            <div class="relative z-10">
+                <span class="font-serif font-black text-3xl flex items-center">
+                    H<span class="w-2.5 h-2.5 bg-emerald-400 rounded-full mx-1.5 inline-block"></span>CAP
+                </span>
+                <span class="text-[10px] uppercase font-bold tracking-widest text-emerald-300 mt-1 block">Luxury Headwear</span>
+            </div>
+
+            <div class="relative z-10 space-y-4">
+                <div class="w-16 h-16 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-3xl text-emerald-300 shadow-inner">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <div class="space-y-2">
+                    <p class="text-[11px] text-emerald-300 font-bold uppercase tracking-widest">Bảo Mật Tài Khoản 2 Lớp</p>
+                    <h2 class="font-serif font-black text-3xl leading-tight">Xác thực Email<br>Chính chủ</h2>
+                    <p class="text-sm text-slate-300 leading-relaxed">Chúng tôi gửi mã xác nhận một lần (OTP) để đảm bảo an toàn tuyệt đối cho tài khoản và quyền lợi của bạn.</p>
+                </div>
+
+                <div class="p-4 rounded-xl bg-white/05 border border-white/10 space-y-2">
+                    <div class="flex items-center gap-2 text-xs text-emerald-200 font-semibold">
+                        <i class="fa-solid fa-clock"></i> Hiệu lực mã: 5 phút
+                    </div>
+                    <div class="flex items-center gap-2 text-xs text-slate-300">
+                        <i class="fa-solid fa-shield-halved"></i> Tối đa 5 lần thử nhập sai mã.
+                    </div>
+                    <div class="flex items-center gap-2 text-xs text-slate-300">
+                        <i class="fa-solid fa-envelope-circle-check"></i> Kiểm tra cả hộp thư Spam / Rác nếu không thấy.
+                    </div>
+                </div>
+            </div>
+
+            <div class="relative z-10 text-[11px] text-slate-400">© 2026 H-CAP Brand. Bảo mật tuyệt đối.</div>
+        </div>
+
+        <!-- CỘT PHẢI: Biểu mẫu xác thực OTP -->
+        <div class="bg-white flex flex-col justify-center p-8 sm:p-12 space-y-6">
+
+            <!-- Logo trên giao diện di động -->
+            <div class="lg:hidden flex items-center gap-2">
+                <span class="font-serif font-black text-2xl text-brand-900 flex items-center">
+                    H<span class="w-2 h-2 bg-emerald-600 rounded-full mx-1 inline-block"></span>CAP
+                </span>
+            </div>
+
+            <div class="space-y-2">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-black uppercase tracking-wider border border-emerald-200">
+                    <i class="fa-solid fa-key"></i> Bước Cuối Cùng
+                </div>
+                <h1 class="text-2xl font-serif font-black text-slate-900">Nhập Mã Xác Thực</h1>
+                <p class="text-xs text-slate-500 leading-relaxed">
+                    Mã kích hoạt OTP 6 số đã được gửi tới email: <br>
+                    <strong class="text-slate-800 font-mono text-sm bg-slate-100 px-2 py-0.5 rounded-md inline-block mt-1">
+                        <%= typeof email !== 'undefined' ? email : 'hộp thư của bạn' %>
+                    </strong>
+                </p>
+            </div>
+
+            <!-- Thanh đếm ngược thời hạn OTP & Số lần thử (Chuẩn Shopee / Tiki) -->
+            <div id="otpStatusBox" data-expires="<%= typeof expiresAt !== 'undefined' && expiresAt ? expiresAt : '' %>" class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs transition-all">
+                <div class="flex items-center gap-2 text-slate-600">
+                    <i class="fa-regular fa-clock text-emerald-600" id="timerIcon"></i>
+                    <span>Mã hết hạn trong:</span>
+                    <span id="otpCountdown" class="font-mono font-black text-emerald-700 text-sm">05:00</span>
+                </div>
+                <div class="text-[11px] text-slate-500 font-medium">
+                    Còn lại: <strong class="text-emerald-700 font-bold" id="remainingAttemptsText"><%= typeof remainingAttempts !== 'undefined' ? remainingAttempts : 5 %>/<%= typeof maxAttempts !== 'undefined' ? maxAttempts : 5 %></strong> lần thử
+                </div>
+            </div>
+
+            <!-- Thông báo trạng thái -->
+            <% if (typeof error !== 'undefined' && error) { %>
+            <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-600 font-semibold flex items-center gap-2.5">
+                <i class="fa-solid fa-circle-exclamation flex-shrink-0 text-base"></i>
+                <div><%= error %></div>
+            </div>
+            <% } %>
+
+            <% if (typeof info !== 'undefined' && info) { %>
+            <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-semibold flex items-center gap-2.5">
+                <i class="fa-solid fa-paper-plane flex-shrink-0 text-base text-emerald-600"></i>
+                <div><%= info %></div>
+            </div>
+            <% } %>
+
+            <!-- Biểu mẫu nhập mã OTP -->
+            <form action="/verify-otp" method="POST" class="space-y-5" id="otpForm">
+                
+                <div class="space-y-2">
+                    <label class="text-xs font-bold text-slate-700 flex items-center justify-between" for="otpInput">
+                        <span>Mã Xác Thực OTP (6 Chữ Số) *</span>
+                        <span class="text-[11px] text-slate-400 font-normal">Chỉ gồm chữ số 0-9</span>
+                    </label>
+                    <div class="relative">
+                        <input type="text" 
+                               id="otpInput" 
+                               name="otp" 
+                               maxlength="6" 
+                               inputmode="numeric" 
+                               pattern="[0-9]{6}" 
+                               required 
+                               autocomplete="one-time-code"
+                               placeholder="------" 
+                               autofocus
+                               class="w-full text-center tracking-[12px] text-3xl font-mono font-black py-4 px-4 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:bg-white focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 focus:outline-none transition text-slate-800 placeholder:text-slate-300">
+                    </div>
+                </div>
+
+                <button type="submit" id="submitOtpBtn" class="w-full py-3.5 px-4 rounded-xl bg-emerald-800 hover:bg-emerald-900 active:scale-[0.99] text-white text-sm font-extrabold flex items-center justify-center gap-2 shadow-lg shadow-emerald-900/20 transition cursor-pointer">
+                    <i class="fa-solid fa-circle-check"></i> Xác Nhận & Hoàn Tất Đăng Ký
+                </button>
+            </form>
+
+            <!-- Thao tác: Gửi lại mã & Đổi thông tin -->
+            <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                
+                <!-- Gửi lại mã -->
+                <form action="/resend-otp" method="POST" class="inline">
+                    <button type="submit" id="resendBtn" class="font-bold text-emerald-700 hover:text-emerald-800 hover:underline flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-rotate-right"></i> <span id="resendText">Gửi lại mã OTP</span>
+                    </button>
+                </form>
+
+                <!-- Đổi thông tin đăng ký -->
+                <a href="/registration" class="text-slate-500 hover:text-slate-800 flex items-center gap-1 transition font-medium">
+                    <i class="fa-solid fa-arrow-left"></i> Nhập lại thông tin khác
+                </a>
+            </div>
+
+            <div class="text-center pt-2 text-[11px] text-slate-400">
+                Bạn chưa nhận được email? Hãy kiểm tra thêm thư mục <b>Spam (Thư rác)</b> hoặc <b>Quảng cáo</b>.
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // Format OTP input: chỉ cho phép nhập số
+    const otpInput = document.getElementById('otpInput');
+    const otpForm = document.getElementById('otpForm');
+    const submitOtpBtn = document.getElementById('submitOtpBtn');
+    const otpStatusBox = document.getElementById('otpStatusBox');
+    const otpCountdown = document.getElementById('otpCountdown');
+    const timerIcon = document.getElementById('timerIcon');
+
+    if (otpInput) {
+        otpInput.addEventListener('input', function (e) {
+            this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6);
+        });
+
+        // Tự động dán và submit nếu đủ 6 số
+        otpInput.addEventListener('paste', function (e) {
+            e.preventDefault();
+            const text = (e.clipboardData || window.clipboardData).getData('text');
+            const clean = text.replace(/[^0-9]/g, '').slice(0, 6);
+            this.value = clean;
+            if (clean.length === 6) {
+                setTimeout(() => submitOtpBtn && submitOtpBtn.click(), 200);
+            }
+        });
+    }
+
+    // 1. Đồng hồ đếm ngược 5 phút hiệu lực của mã OTP
+    const expiresAt = Number(otpStatusBox?.dataset?.expires) || (Date.now() + 5 * 60 * 1000);
+    
+    function updateOtpCountdown() {
+        if (!otpCountdown) return;
+        const now = Date.now();
+        const diff = Math.max(0, Math.floor((expiresAt - now) / 1000));
+
+        const minutes = Math.floor(diff / 60).toString().padStart(2, '0');
+        const seconds = (diff % 60).toString().padStart(2, '0');
+        otpCountdown.textContent = `${minutes}:${seconds}`;
+
+        // Khi còn dưới 60 giây: Đổi màu cảnh báo vàng
+        if (diff > 0 && diff <= 60) {
+            otpCountdown.classList.remove('text-emerald-700');
+            otpCountdown.classList.add('text-amber-600');
+        }
+
+        // Khi hết hạn (00:00): Khóa form và báo lỗi trực tiếp
+        if (diff <= 0) {
+            otpCountdown.textContent = '00:00 (Đã hết hạn)';
+            otpCountdown.classList.remove('text-emerald-700', 'text-amber-600');
+            otpCountdown.classList.add('text-rose-600', 'font-bold');
+
+            if (timerIcon) {
+                timerIcon.classList.remove('text-emerald-600');
+                timerIcon.classList.add('text-rose-600');
+            }
+
+            if (otpStatusBox) {
+                otpStatusBox.classList.remove('bg-slate-50', 'border-slate-200');
+                otpStatusBox.classList.add('bg-rose-50', 'border-rose-200');
+            }
+
+            if (otpInput) {
+                otpInput.disabled = true;
+                otpInput.placeholder = 'HẾT HẠN';
+                otpInput.classList.add('bg-slate-100', 'cursor-not-allowed', 'opacity-60');
+            }
+
+            if (submitOtpBtn) {
+                submitOtpBtn.disabled = true;
+                submitOtpBtn.classList.remove('bg-emerald-800', 'hover:bg-emerald-900', 'cursor-pointer');
+                submitOtpBtn.classList.add('bg-slate-300', 'cursor-not-allowed', 'opacity-60');
+                submitOtpBtn.innerHTML = '<i class="fa-solid fa-ban"></i> Mã OTP đã hết hạn';
+            }
+
+            // Nhấp nháy nút gửi lại mã
+            const resendBtn = document.getElementById('resendBtn');
+            if (resendBtn && !resendBtn.disabled) {
+                resendBtn.classList.add('animate-pulse');
+            }
+            return false;
+        }
+        return true;
+    }
+
+    updateOtpCountdown();
+    const otpTimerInterval = setInterval(() => {
+        if (!updateOtpCountdown()) {
+            clearInterval(otpTimerInterval);
+        }
+    }, 1000);
+
+    // 2. Đếm ngược 60 giây trước khi cho gửi lại mã (Rate Limiting Cooldown)
+    const resendBtn = document.getElementById('resendBtn');
+    const resendText = document.getElementById('resendText');
+    if (resendBtn && resendText) {
+        let countdown = 60;
+        resendBtn.disabled = true;
+        resendBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+        const timer = setInterval(() => {
+            countdown--;
+            resendText.textContent = `Gửi lại mã (${countdown}s)`;
+            if (countdown <= 0) {
+                clearInterval(timer);
+                resendBtn.disabled = false;
+                resendBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                resendText.textContent = 'Gửi lại mã OTP';
+            }
+        }, 1000);
+    }
+</script>
+
+<%- include('partials/footer') %>

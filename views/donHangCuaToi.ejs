@@ -1,0 +1,323 @@
+<%- include('partials/header') %>
+
+<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+
+    <div class="border-b border-slate-200 pb-4">
+        <h1 class="text-2xl sm:text-3xl font-serif font-black text-[#0D3B2C]"><%= t.my_orders %></h1>
+        <p class="text-xs text-slate-500 mt-1">Theo dõi quá trình vận chuyển và lịch sử mua sắm của bạn tại H-CAP.</p>
+    </div>
+
+    <!-- Thông báo trạng thái đơn hàng -->
+    <% if (typeof successMessage !== 'undefined' && successMessage) { %>
+        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-300 text-xs text-emerald-800 font-semibold flex items-center gap-2">
+            <i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>
+            <span><%= successMessage %></span>
+        </div>
+    <% } %>
+
+    <% if (typeof errorMessage !== 'undefined' && errorMessage) { %>
+        <div class="p-4 rounded-2xl bg-rose-50 border border-rose-300 text-xs text-rose-800 font-semibold flex items-center gap-2">
+            <i class="fa-solid fa-circle-exclamation text-rose-600 text-base"></i>
+            <span><%= errorMessage %></span>
+        </div>
+    <% } %>
+
+    <% if (typeof infoMessage !== 'undefined' && infoMessage) { %>
+        <div class="p-4 rounded-2xl bg-blue-50 border border-blue-300 text-xs text-blue-900 font-semibold flex items-center gap-2 shadow-xs">
+            <i class="fa-solid fa-circle-info text-blue-600 text-base flex-shrink-0"></i>
+            <span><%= infoMessage %></span>
+        </div>
+    <% } %>
+
+    <% if (orders.length === 0) { %>
+        <div class="glass-card rounded-3xl p-16 text-center space-y-4 bg-white/90">
+            <i class="fa-solid fa-receipt text-5xl text-slate-300"></i>
+            <h3 class="text-base font-bold text-slate-700"><%= t.no_orders %></h3>
+            <p class="text-xs text-slate-400">Bạn chưa thực hiện đơn hàng nào trên hệ thống.</p>
+            <a href="/sanpham" class="inline-block px-6 py-2.5 bg-[#0D3B2C] text-white text-xs font-bold rounded-full hover:bg-emerald-800 transition">Mua sắm ngay</a>
+        </div>
+    <% } else { %>
+        <div class="space-y-6">
+            <% 
+            const shippingMap = {
+                'cho_lay_hang': { label: 'Chờ lấy hàng', color: 'bg-amber-100 text-amber-800 border-amber-300', icon: '📦', step: 1 },
+                'da_lay_hang': { label: 'Đã lấy hàng', color: 'bg-blue-100 text-blue-800 border-blue-300', icon: '🚚', step: 2 },
+                'dang_van_chuyen': { label: 'Đang vận chuyển', color: 'bg-indigo-100 text-indigo-800 border-indigo-300', icon: '🛣️', step: 2 },
+                'dang_phan_cong': { label: 'Đang phân công GH', color: 'bg-cyan-100 text-cyan-800 border-cyan-300', icon: '🗺️', step: 3 },
+                'dang_giao': { label: 'Shipper đang giao', color: 'bg-orange-100 text-orange-800 border-orange-300', icon: '🏃', step: 3 },
+                'da_giao': { label: 'Giao thành công', color: 'bg-emerald-100 text-emerald-800 border-emerald-300', icon: '✅', step: 4 },
+                'that_bai': { label: 'Giao thất bại', color: 'bg-rose-100 text-rose-800 border-rose-300', icon: '❌', step: 0 },
+                'hoan_hang': { label: 'Hoàn hàng', color: 'bg-purple-100 text-purple-800 border-purple-300', icon: '↩️', step: 0 }
+            };
+            %>
+
+            <% orders.forEach(order => { %>
+                <% 
+                    const nonCancellableStatuses = ['da_lay_hang', 'dang_van_chuyen', 'dang_phan_cong', 'dang_giao', 'da_giao', 'hoan_hang'];
+                    const currentVc = order.trang_thai_van_chuyen || '';
+                    const isPrePickup = !currentVc || currentVc === 'cho_lay_hang';
+                    const canCancel = (order.trang_thai_donhang === 'cho_xu_ly' || order.trang_thai_donhang === 'da_xac_nhan') && isPrePickup;
+
+                    const vcKey = order.trang_thai_van_chuyen || (order.trang_thai_donhang === 'hoan_thanh' ? 'da_giao' : (order.trang_thai_donhang === 'dang_giao' ? 'dang_giao' : 'cho_lay_hang'));
+                    const vcInfo = shippingMap[vcKey] || shippingMap['cho_lay_hang'];
+                    let currentStep = vcInfo.step;
+                    if (order.trang_thai_donhang === 'hoan_thanh') currentStep = 4;
+                    if (order.trang_thai_donhang === 'da_huy') currentStep = -1;
+                %>
+                <div class="glass-card rounded-3xl p-6 sm:p-7 bg-white border border-slate-200/80 shadow-sm hover:shadow-md transition space-y-5">
+                    
+                    <!-- Hàng tiêu đề đơn hàng -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono font-black text-[#0D3B2C] text-base">#<%= order.ma_donhang %></span>
+                                <span class="text-slate-300">•</span>
+                                <span class="text-xs text-slate-500 font-semibold"><%= new Date(order.created_at).toLocaleDateString('vi-VN') %></span>
+                            </div>
+                            <% if (order.ma_van_don) { %>
+                                <div class="flex items-center gap-2 text-[11px] text-slate-500">
+                                    <span class="font-bold"><%= order.don_vi_vc || 'GHN Express' %>:</span>
+                                    <span class="font-mono font-bold bg-slate-100 text-slate-800 px-2 py-0.5 rounded border border-slate-200"><%= order.ma_van_don %></span>
+                                </div>
+                            <% } %>
+                        </div>
+
+                        <!-- Nhóm huy hiệu trạng thái -->
+                        <div class="flex flex-wrap items-center gap-2">
+                            <!-- Huy hiệu trạng thái vận chuyển thời gian thực -->
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold border <%= vcInfo.color %> shadow-xs">
+                                <span><%= vcInfo.icon %></span>
+                                <span><%= vcInfo.label %></span>
+                            </span>
+
+                            <!-- Huy hiệu trạng thái xử lý đơn hàng chính -->
+                            <% if (order.trang_thai_donhang === 'cho_xu_ly') { %>
+                                <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-bold text-[11px] border border-slate-200">Đang chuẩn bị</span>
+                            <% } else if (order.trang_thai_donhang === 'da_xac_nhan') { %>
+                                <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-bold text-[11px] border border-blue-200">Đã xác nhận</span>
+                            <% } else if (order.trang_thai_donhang === 'dang_giao') { %>
+                                <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[11px] border border-emerald-200">Đang luân chuyển</span>
+                            <% } else if (order.trang_thai_donhang === 'hoan_thanh') { %>
+                                <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px] border border-emerald-300">Hoàn tất</span>
+                            <% } else { %>
+                                <span class="px-3 py-1 rounded-full bg-rose-100 text-rose-800 font-bold text-[11px] border border-rose-300">Đã hủy</span>
+                            <% } %>
+                        </div>
+                    </div>
+
+                    <!-- Thanh tiến trình vận chuyển trực quan -->
+                    <% if (order.trang_thai_donhang !== 'da_huy') { %>
+                    <div class="bg-slate-50/80 rounded-2xl p-4 border border-slate-100">
+                        <div class="relative flex items-center justify-between max-w-2xl mx-auto px-4 sm:px-8">
+                            
+                            <!-- Đường nối các bước vận chuyển -->
+                            <div class="absolute left-8 right-8 top-1/2 -translate-y-1/2 h-1 bg-slate-200 rounded-full z-0 overflow-hidden">
+                                <div class="h-full bg-emerald-500 rounded-full transition-all duration-500 <%= currentStep === 1 ? 'w-0' : (currentStep === 2 ? 'w-1/3' : (currentStep === 3 ? 'w-2/3' : (currentStep >= 4 ? 'w-full' : 'w-0'))) %>"></div>
+                            </div>
+
+                            <!-- Bước 1: Đặt đơn -->
+                            <div class="relative z-10 flex flex-col items-center gap-1.5">
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-black transition <%= currentStep >= 1 ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-200 text-slate-500' %>">
+                                    <i class="fa-solid fa-receipt text-[11px]"></i>
+                                </div>
+                                <span class="text-[10px] sm:text-[11px] font-bold <%= currentStep >= 1 ? 'text-slate-800' : 'text-slate-400' %>">Đặt đơn</span>
+                            </div>
+
+                            <!-- Bước 2: Đã lấy hàng -->
+                            <div class="relative z-10 flex flex-col items-center gap-1.5">
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-black transition <%= currentStep >= 2 ? 'bg-emerald-600 text-white shadow-sm ring-4 ring-emerald-100' : 'bg-slate-200 text-slate-500' %>">
+                                    <i class="fa-solid fa-box text-[11px]"></i>
+                                </div>
+                                <span class="text-[10px] sm:text-[11px] font-bold <%= currentStep >= 2 ? 'text-emerald-700' : 'text-slate-400' %>">Đã lấy hàng</span>
+                            </div>
+
+                            <!-- Bước 3: Đang giao -->
+                            <div class="relative z-10 flex flex-col items-center gap-1.5">
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-black transition <%= currentStep >= 3 ? 'bg-emerald-600 text-white shadow-sm ring-4 ring-emerald-100' : 'bg-slate-200 text-slate-500' %>">
+                                    <i class="fa-solid fa-truck-fast text-[11px]"></i>
+                                </div>
+                                <span class="text-[10px] sm:text-[11px] font-bold <%= currentStep >= 3 ? 'text-emerald-700' : 'text-slate-400' %>">Đang giao</span>
+                            </div>
+
+                            <!-- Bước 4: Đã nhận hàng -->
+                            <div class="relative z-10 flex flex-col items-center gap-1.5">
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-black transition <%= currentStep >= 4 ? 'bg-emerald-600 text-white shadow-sm ring-4 ring-emerald-100' : 'bg-slate-200 text-slate-500' %>">
+                                    <i class="fa-solid fa-circle-check text-[11px]"></i>
+                                </div>
+                                <span class="text-[10px] sm:text-[11px] font-bold <%= currentStep >= 4 ? 'text-emerald-700' : 'text-slate-400' %>">Đã nhận hàng</span>
+                            </div>
+
+                        </div>
+                    </div>
+                    <% } %>
+
+                    <!-- Danh sách sản phẩm trong đơn -->
+                    <div class="space-y-3 pt-1">
+                        <% order.san_pham.forEach(item => { %>
+                            <div class="flex items-center gap-3.5 text-xs p-2 rounded-2xl hover:bg-slate-50/80 transition">
+                                <img src="/content/<%= item.hinh_anh || 'modern_black.jpg' %>" 
+                                     onerror="this.onerror=null; this.src='/content/modern_black.jpg';"
+                                     class="w-14 h-14 rounded-xl object-cover bg-white border border-slate-100 shadow-xs flex-shrink-0"
+                                     alt="<%= item.ten_sanpham %>">
+                                <div class="flex-1 min-w-0">
+                                    <h4 class="font-bold text-slate-800 text-xs truncate"><%= item.ten_sanpham %></h4>
+                                    <div class="flex items-center gap-2 text-slate-500 text-[11px] mt-0.5">
+                                        <span>Số lượng: <strong class="text-slate-800"><%= item.so_luong %></strong></span>
+                                        <span>•</span>
+                                        <span><%= formatMoney(item.don_gia) %></span>
+                                    </div>
+                                </div>
+                                <span class="font-extrabold text-slate-900 text-sm whitespace-nowrap"><%= formatMoney(item.thanh_tien) %></span>
+                            </div>
+                        <% }) %>
+                    </div>
+
+                    <!-- Lịch sử các mốc vận trình chi tiết (nếu có) -->
+                    <% if (order.shipping_logs && order.shipping_logs.length > 0) { %>
+                    <div class="pt-2 border-t border-slate-100">
+                        <details class="group">
+                            <summary class="flex items-center justify-between text-xs font-bold text-emerald-700 hover:text-emerald-800 cursor-pointer list-none py-1">
+                                <span class="flex items-center gap-1.5">
+                                    <i class="fa-solid fa-clock-rotate-left"></i>
+                                    <span>Lịch sử vận trình chi tiết (<%= order.shipping_logs.length %> mốc cập nhật)</span>
+                                </span>
+                                <i class="fa-solid fa-chevron-down text-[10px] transition-transform group-open:rotate-180"></i>
+                            </summary>
+                            <div class="mt-3 pl-4 border-l-2 border-emerald-400 space-y-3 py-2 bg-emerald-50/40 rounded-r-2xl p-3">
+                                <% order.shipping_logs.slice().reverse().forEach(log => { %>
+                                    <div class="relative text-xs space-y-0.5">
+                                        <div class="flex items-center justify-between text-[10px] font-bold text-slate-400">
+                                            <span><%= new Date(log.created_at).toLocaleString('vi-VN') %></span>
+                                            <span class="text-emerald-700 bg-white px-2 py-0.5 rounded border border-emerald-100 font-semibold"><%= log.dia_diem || 'H-CAP Center' %></span>
+                                        </div>
+                                        <p class="font-extrabold text-slate-800"><%= (log.mo_ta || '').replace(/\s*,?\s*198\s+Tr(?:an|ần|an|ân)\s+Quang\s+Kh(?:ai|ải)[^)]*/gi, '') %></p>
+                                    </div>
+                                <% }) %>
+                            </div>
+                        </details>
+                    </div>
+                    <% } %>
+
+                    <!-- Chân đơn hàng: Tổng tiền & Các nút thao tác -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs">
+                        <div class="flex flex-wrap items-center gap-2 text-slate-500">
+                            <span>Thanh toán:</span>
+                            <span class="font-bold text-slate-700 uppercase px-2 py-0.5 rounded bg-slate-100 border border-slate-200"><%= order.phuong_thuc_tt %></span>
+                            <% if (order.trang_thai_tt === 'da_hoan_tien') { %>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
+                                    <i class="fa-solid fa-arrow-rotate-left text-[9px]"></i> Đã hoàn tiền
+                                </span>
+                            <% } else if (order.trang_thai_tt === 'cho_hoan_tien') { %>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                                    <i class="fa-solid fa-clock-rotate-left text-[9px]"></i> Chờ hoàn tiền
+                                </span>
+                            <% } else if (order.trang_thai_tt === 'da_thanh_toan') { %>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                    <i class="fa-solid fa-circle-check text-[9px]"></i> Đã thanh toán
+                                </span>
+                            <% } else { %>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                                    Chưa thanh toán
+                                </span>
+                            <% } %>
+                        </div>
+
+                        <div class="flex items-center gap-3 ml-auto flex-wrap justify-end">
+                            <div class="flex items-center gap-1.5 mr-1">
+                                <span class="text-slate-500 font-medium">Tổng thanh toán:</span>
+                                <span class="font-black text-lg text-[#0D3B2C]"><%= formatMoney(order.tong_thanh_toan) %></span>
+                            </div>
+
+                            <!-- Nút Tiếp Tục Thanh Toán PayOS (khi đơn chưa thanh toán & chưa hủy) -->
+                            <% if (order.trang_thai_tt !== 'da_thanh_toan' && order.trang_thai_tt !== 'da_hoan_tien' && order.trang_thai_donhang !== 'da_huy') { %>
+                                <a href="/payos/pay/<%= order.ma_donhang %>" 
+                                   class="px-3.5 py-1.5 bg-gradient-to-r from-emerald-600 via-teal-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white font-black rounded-xl shadow-sm hover:shadow-emerald-500/30 hover:scale-105 active:scale-95 text-xs transition-all duration-200 flex items-center gap-1.5 cursor-pointer"
+                                   title="Kết nối thanh toán trực tuyến qua cổng PayOS (VietQR)">
+                                    <i class="fa-solid fa-qrcode text-xs"></i>
+                                    <span>Thanh Toán PayOS</span>
+                                </a>
+                            <% } %>
+
+                            <!-- Nút hủy đơn (Chỉ hiển thị trước khi shipper lấy hàng) -->
+                            <% if (canCancel) { %>
+                                <button type="button" onclick="openCancelModal('<%= order.ma_donhang %>')" class="px-3.5 py-1.5 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white font-bold rounded-xl border border-rose-200 text-xs transition duration-200 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-ban text-[11px]"></i>
+                                    <span>Hủy đơn hàng</span>
+                                </button>
+                            <% } else if (order.trang_thai_donhang === 'da_huy') { %>
+                                <span class="text-[11px] text-rose-500 font-semibold italic flex items-center gap-1">
+                                    <i class="fa-solid fa-circle-xmark"></i> Đơn đã hủy
+                                </span>
+                            <% } else if (!isPrePickup) { %>
+                                <span class="text-[11px] text-slate-400 font-medium italic flex items-center gap-1" title="Đơn hàng đã được lấy/đang giao nên không thể tự hủy">
+                                    <i class="fa-solid fa-lock text-[10px]"></i> Không thể hủy (Đã lấy hàng)
+                                </span>
+                            <% } %>
+                        </div>
+                    </div>
+
+                </div>
+            <% }) %>
+        </div>
+    <% } %>
+
+</div>
+
+<!-- Modal xác nhận hủy đơn hàng -->
+<div id="cancelOrderModal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in duration-200">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-triangle-exclamation text-rose-600"></i>
+                <span>Xác nhận Hủy Đơn Hàng</span>
+            </h3>
+            <button onclick="closeCancelModal()" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+        </div>
+
+        <form id="cancelOrderForm" method="POST" action="" class="space-y-4">
+            <p class="text-xs text-slate-600 leading-relaxed">
+                Bạn có chắc chắn muốn hủy đơn hàng <strong id="modalOrderCode" class="text-rose-700 font-bold">#...</strong>? Số lượng sản phẩm sẽ được hoàn lại kho ngay lập tức.
+            </p>
+
+            <div class="space-y-1.5">
+                <label class="text-xs font-bold text-slate-700 block">Lý do hủy đơn *</label>
+                <select name="reason" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-rose-500/20 font-medium">
+                    <option value="Muốn thay đổi địa chỉ / số điện thoại">Muốn thay đổi địa chỉ / số điện thoại</option>
+                    <option value="Muốn đổi sang mẫu mã / kích thước khác">Muốn đổi sang mẫu mã / kích thước khác</option>
+                    <option value="Thay đổi ý định mua hàng">Thay đổi ý định mua hàng</option>
+                    <option value="Tìm thấy giá tốt hơn ở nơi khác">Tìm thấy giá tốt hơn ở nơi khác</option>
+                    <option value="Thời gian giao hàng không phù hợp">Thời gian giao hàng không phù hợp</option>
+                    <option value="Lý do khác">Lý do khác</option>
+                </select>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-2">
+                <button type="button" onclick="closeCancelModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition">
+                    Đóng
+                </button>
+                <button type="submit" class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs transition shadow-md shadow-rose-600/20">
+                    Xác nhận hủy
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openCancelModal(orderCode) {
+    const modal = document.getElementById('cancelOrderModal');
+    const form = document.getElementById('cancelOrderForm');
+    const codeDisplay = document.getElementById('modalOrderCode');
+    
+    codeDisplay.innerText = '#' + orderCode;
+    form.action = '/my-orders/cancel/' + orderCode;
+    modal.classList.remove('hidden');
+}
+
+function closeCancelModal() {
+    const modal = document.getElementById('cancelOrderModal');
+    modal.classList.add('hidden');
+}
+</script>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,54 @@
+<%- include('partials/header') %>
+
+<div class="min-h-[70vh] flex items-center justify-center py-16 px-4">
+    <div class="max-w-xl w-full text-center space-y-8 animate-fade-in-up">
+        
+        <!-- BIỂU TƯỢNG VÀ SỐ 404 NGHỆ THUẬT -->
+        <div class="relative flex items-center justify-center">
+            <span class="font-serif font-black text-8xl sm:text-9xl text-stone-200 select-none tracking-tight">404</span>
+            <div class="absolute inset-0 flex items-center justify-center">
+                <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-emerald-900/10 border border-emerald-900/20 backdrop-blur-md flex items-center justify-center text-3xl sm:text-4xl text-[#0D3B2C] shadow-xl shadow-emerald-950/10 animate-bounce duration-1000">
+                    <i class="fa-solid fa-compass"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- THÔNG ĐIỆP LỖI -->
+        <div class="space-y-3">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold uppercase tracking-widest border border-emerald-200">
+                <i class="fa-solid fa-circle-exclamation text-emerald-600"></i> Không tìm thấy trang
+            </span>
+            <h1 class="font-serif font-black text-2xl sm:text-3xl text-slate-900 leading-snug">
+                Đường dẫn bạn truy cập hiện không khả dụng
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
+                <%= typeof error !== 'undefined' && error ? error : 'Trang bạn đang tìm kiếm có thể đã bị đổi tên, tạm khóa hoặc không tồn tại trên hệ thống H-CAP Luxury.' %>
+            </p>
+        </div>
+
+        <!-- CÁC NÚT ĐIỀU HƯỚNG NHANH -->
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <a href="/" class="btn-primary text-xs sm:text-sm px-6 py-3 shadow-lg shadow-emerald-950/15">
+                <i class="fa-solid fa-house"></i> Về Trang Chủ
+            </a>
+            <a href="/sanpham" class="btn-ghost text-xs sm:text-sm px-6 py-3">
+                <i class="fa-solid fa-store"></i> Bộ Sưu Tập Nón
+            </a>
+        </div>
+
+        <!-- GỢI Ý THÊM CHO KHÁCH HÀNG -->
+        <div class="pt-6 border-t border-slate-100 text-[11px] text-slate-400 flex flex-wrap items-center justify-center gap-4">
+            <span>Cần hỗ trợ trực tiếp?</span>
+            <a href="tel:0354717445" class="text-emerald-700 font-bold hover:underline flex items-center gap-1">
+                <i class="fa-solid fa-phone text-[9px]"></i> 0354 717 445
+            </a>
+            <span>•</span>
+            <a href="https://zalo.me/0354717445" target="_blank" rel="noopener" class="text-blue-600 font-bold hover:underline flex items-center gap-1">
+                <i class="fa-solid fa-comment-dots text-[9px]"></i> Chat Zalo
+            </a>
+        </div>
+
+    </div>
+</div>
+
+<%- include('partials/footer') %>

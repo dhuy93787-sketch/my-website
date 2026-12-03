@@ -1,0 +1,277 @@
+<%- include('partials/header') %>
+
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6 sm:space-y-8">
+
+    <!-- Tiêu đề đặt hàng thành công -->
+    <div class="glass-card rounded-3xl p-6 sm:p-8 md:p-10 text-center space-y-4 bg-white/95 shadow-sm border border-emerald-100/70">
+        <div class="w-14 h-14 sm:w-16 sm:h-16 <%= (typeof payosCancel !== 'undefined' && payosCancel) ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-700' %> rounded-full flex items-center justify-center mx-auto text-xl sm:text-2xl shadow-inner">
+            <i class="fa-solid <%= (typeof payosCancel !== 'undefined' && payosCancel) ? 'fa-xmark' : 'fa-check' %>"></i>
+        </div>
+
+        <h1 class="text-xl sm:text-2xl md:text-3xl font-serif font-black <%= (typeof payosCancel !== 'undefined' && payosCancel) ? 'text-rose-900' : 'text-[#0D3B2C]' %> tracking-tight">
+            <%= (typeof payosCancel !== 'undefined' && payosCancel) ? 'Thanh Toán Đã Bị Hủy' : t.order_success_title %>
+        </h1>
+
+        <% if (order) { %>
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-600">
+                <span><%= t.order_id_is %></span>
+                <span class="font-extrabold <%= (typeof payosCancel !== 'undefined' && payosCancel) ? 'text-rose-800' : 'text-emerald-800' %> text-sm sm:text-base">#<%= order.ma_donhang %></span>
+            </div>
+        <% } %>
+
+        <% if (typeof payosPaid !== 'undefined' && payosPaid) { %>
+            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-300 text-xs text-emerald-800 font-semibold flex items-center justify-center gap-2 max-w-md mx-auto text-center sm:text-left">
+                <i class="fa-solid fa-circle-check text-emerald-600 text-base flex-shrink-0"></i>
+                <span>Thanh toán PayOS thành công! Hệ thống đã tự động ghi nhận thanh toán.</span>
+            </div>
+        <% } else if (typeof payosCancel !== 'undefined' && payosCancel) { %>
+            <div class="p-4 rounded-2xl bg-rose-50 border border-rose-300 text-xs text-rose-900 font-semibold flex items-start gap-3 max-w-lg mx-auto text-left shadow-xs">
+                <i class="fa-solid fa-circle-xmark text-rose-600 text-lg flex-shrink-0 mt-0.5"></i>
+                <div class="space-y-0.5">
+                    <span class="font-bold block">Giao dịch thanh toán PayOS đã bị hủy.</span>
+                    <span class="font-normal text-[11px] text-rose-700 block leading-relaxed">Đơn hàng của bạn đã tự động chuyển sang trạng thái <b>Đã hủy</b> và hoàn trả số lượng vào kho. Bạn có thể chọn sản phẩm và đặt lại đơn mới bất kỳ lúc nào.</span>
+                </div>
+            </div>
+        <% } else if (typeof payosMissingKey !== 'undefined' && payosMissingKey) { %>
+            <div class="p-4 rounded-2xl bg-sky-50 border border-sky-300 text-xs text-sky-900 font-semibold flex items-start sm:items-center gap-3 max-w-lg mx-auto text-left">
+                <i class="fa-solid fa-circle-info text-sky-600 text-lg flex-shrink-0 mt-0.5 sm:mt-0"></i>
+                <div class="space-y-0.5">
+                    <span class="font-bold block">Chưa cấu hình API Key PayOS trong file .env:</span>
+                    <span class="font-normal text-[11px] text-sky-700 block leading-relaxed">Đơn hàng đã được lưu. Quý khách có thể quét mã VietQR ngân hàng bên dưới để thanh toán.</span>
+                </div>
+            </div>
+        <% } else if (typeof payosError !== 'undefined' && payosError) { %>
+            <div class="p-5 rounded-2xl bg-amber-50 border border-amber-300 text-xs text-amber-900 font-semibold max-w-lg mx-auto text-left shadow-xs space-y-3">
+                <div class="flex items-start sm:items-center gap-3">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-600 text-lg flex-shrink-0 mt-0.5 sm:mt-0"></i>
+                    <div class="space-y-0.5">
+                        <span class="font-bold block">Chưa hoàn tất kết nối cổng PayOS lúc tạo đơn:</span>
+                        <span class="font-normal text-[11px] text-amber-700 block leading-relaxed">Bạn có thể bấm nút bên dưới để kết nối thanh toán ngay qua PayOS hoặc quét mã QR ngân hàng bên dưới.</span>
+                    </div>
+                </div>
+                <% if (order && order.trang_thai_tt !== 'da_thanh_toan' && order.trang_thai_donhang !== 'da_huy') { %>
+                    <div class="pt-1 text-center sm:text-left">
+                        <a href="/payos/pay/<%= order.ma_donhang %>" 
+                           class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-emerald-600 via-teal-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white font-black text-xs shadow-md hover:shadow-emerald-600/30 transition transform hover:scale-105 active:scale-95 cursor-pointer">
+                            <i class="fa-solid fa-qrcode text-sm"></i>
+                            <span>Kết Nối Thanh Toán Lại Bằng PayOS</span>
+                        </a>
+                    </div>
+                <% } %>
+            </div>
+        <% } %>
+
+        <p class="text-xs text-slate-500 max-w-md mx-auto leading-relaxed pt-1">
+            <%= t.thanks_for_shopping %>
+        </p>
+    </div>
+
+    <!-- BANK TRANSFER VIETQR SECTION (chỉ hiện cho bank_transfer và momo, KHÔNG hiện cho payos) -->
+    <% if (order && (order.phuong_thuc_tt === 'bank_transfer' || order.phuong_thuc_tt === 'momo')) { %>
+        <div class="glass-card rounded-3xl p-5 sm:p-7 md:p-8 bg-white/95 space-y-6 border-2 border-emerald-500/30 shadow-sm">
+            <div class="text-center space-y-1.5">
+                <h3 class="text-sm sm:text-base font-bold text-[#0D3B2C] uppercase tracking-wider flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-qrcode text-emerald-700"></i> <%= t.bank_transfer_info %>
+                </h3>
+                <p class="text-xs text-slate-500 max-w-md mx-auto"><%= t.bank_transfer_note %></p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 items-stretch">
+                <!-- QR Image Column -->
+                <div class="flex flex-col items-center justify-center p-5 bg-emerald-50/60 rounded-2xl border border-emerald-100 text-center">
+                    <div class="bg-white p-3 rounded-2xl shadow-sm border border-emerald-100 inline-block">
+                        <img src="<%= vietQrUrl %>" alt="VietQR Thanh Toán" class="w-48 sm:w-52 max-w-full aspect-square object-contain mx-auto rounded-lg">
+                    </div>
+                    <span class="inline-flex items-center gap-1.5 text-[11px] text-emerald-800 font-semibold mt-3 bg-white px-3 py-1 rounded-full border border-emerald-200">
+                        <i class="fa-solid fa-mobile-screen-button"></i> Mở App Ngân Hàng để Quét Mã QR
+                    </span>
+                </div>
+
+                <!-- Cột thông tin số tài khoản & ngân hàng -->
+                <div class="space-y-2.5 text-xs flex flex-col justify-center">
+                    <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                        <span class="text-slate-400 block text-[11px]"><%= t.bank_name %></span>
+                        <span class="font-bold text-slate-800 text-xs sm:text-sm">MB Bank (Ngân hàng Quân Đội)</span>
+                    </div>
+
+                    <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <span class="text-slate-400 block text-[11px]"><%= t.account_number %></span>
+                            <span class="font-extrabold text-emerald-800 text-sm sm:text-base tracking-wider truncate block" id="bankAccNo"><%= bankInfo.accountNo %></span>
+                        </div>
+                        <button type="button" onclick="copyToClipboard('<%= bankInfo.accountNo %>', this)" class="px-2.5 py-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition flex items-center gap-1 flex-shrink-0">
+                            <i class="fa-regular fa-copy"></i> <span>Sao chép</span>
+                        </button>
+                    </div>
+
+                    <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                        <span class="text-slate-400 block text-[11px]"><%= t.account_holder %></span>
+                        <span class="font-bold text-slate-800 uppercase text-xs sm:text-sm"><%= bankInfo.accountName %></span>
+                    </div>
+
+                    <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between gap-2">
+                        <div>
+                            <span class="text-slate-400 block text-[11px]"><%= t.amount %></span>
+                            <span class="font-black text-emerald-900 text-sm sm:text-base"><%= formatMoney(order.tong_thanh_toan) %></span>
+                        </div>
+                        <button type="button" onclick="copyToClipboard('<%= order.tong_thanh_toan %>', this)" class="px-2.5 py-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition flex items-center gap-1 flex-shrink-0">
+                            <i class="fa-regular fa-copy"></i> <span>Sao chép</span>
+                        </button>
+                    </div>
+
+                    <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <span class="text-slate-400 block text-[11px]"><%= t.content %></span>
+                            <span class="font-bold text-slate-800 text-xs sm:text-sm truncate block"><%= order.ma_donhang %></span>
+                        </div>
+                        <button type="button" onclick="copyToClipboard('<%= order.ma_donhang %>', this)" class="px-2.5 py-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition flex items-center gap-1 flex-shrink-0">
+                            <i class="fa-regular fa-copy"></i> <span>Sao chép</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tải lên bằng chứng chuyển khoản -->
+            <div class="border-t border-slate-100 pt-5">
+                <form action="/upload-payment" method="POST" enctype="multipart/form-data" class="space-y-3 p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200/80">
+                    <input type="hidden" name="order_id" value="<%= order.ma_donhang %>">
+                    
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <h4 class="text-xs font-bold text-slate-800 uppercase flex items-center gap-1.5">
+                            <i class="fa-solid fa-receipt text-emerald-700"></i> <%= t.send_payment_proof %>
+                        </h4>
+                        <% if (order.bang_chung_tt) { %>
+                            <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-100/80 px-2.5 py-1 rounded-full border border-emerald-200">
+                                <i class="fa-solid fa-circle-check text-emerald-600"></i> <%= t.payment_proof_sent %>
+                            </span>
+                        <% } %>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                        <input type="file" name="payment_proof" accept="image/*" required class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#0D3B2C] file:text-white hover:file:bg-emerald-800 cursor-pointer">
+                        
+                        <button type="submit" class="w-full sm:w-auto flex-shrink-0 px-5 py-2.5 bg-slate-800 hover:bg-black text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                            <span><%= t.upload_photo %></span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    <% } %>
+
+    <!-- Tóm tắt thông tin đơn hàng & Khách hàng -->
+    <% if (order) { %>
+    <div class="glass-card rounded-3xl p-5 sm:p-7 md:p-8 bg-white/95 space-y-5 shadow-sm border border-slate-100">
+        <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider border-b border-slate-100 pb-3 flex items-center gap-2">
+            <i class="fa-solid fa-clipboard-list text-emerald-700"></i>
+            <span>Thông Tin Đơn Hàng Chi Tiết</span>
+        </h3>
+
+        <!-- Bố cục lưới đối xứng 2 cột trên Máy tính/Tablet, 1 cột trên Điện thoại -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 text-xs">
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                <span class="text-slate-400 block text-[11px] mb-0.5">Người nhận:</span>
+                <span class="font-bold text-slate-800 text-xs sm:text-sm block"><%= order.nguoi_nhan %> - <%= order.dien_thoai %></span>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                <span class="text-slate-400 block text-[11px] mb-0.5">Địa chỉ giao hàng:</span>
+                <span class="font-bold text-slate-800 text-xs sm:text-sm block break-words"><%= order.dia_chi %></span>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                <span class="text-slate-400 block text-[11px] mb-0.5">Phương thức thanh toán:</span>
+                <span class="font-bold text-slate-800 uppercase text-xs sm:text-sm block"><%= order.phuong_thuc_tt %></span>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col justify-center">
+                <span class="text-slate-400 block text-[11px] mb-1">Trạng thái:</span>
+                <div>
+                    <% if (order.trang_thai_donhang === 'da_huy') { %>
+                        <span class="inline-flex items-center gap-1 font-bold text-rose-700 bg-rose-100 px-2.5 py-1 rounded-full text-[11px]">
+                            <i class="fa-solid fa-ban"></i> Đã hủy
+                        </span>
+                    <% } else if (order.trang_thai_tt === 'da_thanh_toan') { %>
+                        <span class="inline-flex items-center gap-1 font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full text-[11px]">
+                            <i class="fa-solid fa-circle-check"></i> Đã thanh toán
+                        </span>
+                    <% } else if (order.trang_thai_tt === 'cho_xac_nhan') { %>
+                        <span class="inline-flex items-center gap-1 font-bold text-amber-700 bg-amber-100 px-2.5 py-1 rounded-full text-[11px]">
+                            <i class="fa-solid fa-clock"></i> Chờ xác nhận
+                        </span>
+                    <% } else { %>
+                        <span class="inline-flex items-center gap-1 font-bold text-slate-700 bg-slate-200/80 px-2.5 py-1 rounded-full text-[11px]">
+                            <i class="fa-solid fa-hourglass-half"></i> Chưa thanh toán
+                        </span>
+                    <% } %>
+                </div>
+            </div>
+
+            <div class="sm:col-span-2 p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-100 flex items-center justify-between">
+                <span class="text-slate-600 font-semibold text-xs">Tổng thanh toán:</span>
+                <span class="font-black text-base sm:text-lg text-[#0D3B2C]"><%= formatMoney(order.tong_thanh_toan) %></span>
+            </div>
+        </div>
+
+        <!-- Danh sách sản phẩm tối ưu co giãn trên màn hình -->
+        <div class="pt-4 border-t border-slate-100 space-y-2.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">Danh sách sản phẩm</span>
+            <% order.san_pham.forEach(it => { %>
+                <div class="flex items-center justify-between text-xs py-1.5 px-3 rounded-xl bg-slate-50/60 hover:bg-slate-50 border border-transparent hover:border-slate-100 transition gap-3">
+                    <div class="min-w-0 flex-1">
+                        <span class="text-slate-800 font-medium line-clamp-1"><%= it.ten_sanpham %></span>
+                        <span class="text-slate-400 text-[11px]">(Số lượng: <%= it.so_luong %>)</span>
+                    </div>
+                    <span class="font-bold text-slate-800 flex-shrink-0 text-right"><%= formatMoney(it.thanh_tien) %></span>
+                </div>
+            <% }) %>
+        </div>
+    </div>
+    <% } %>
+
+    <!-- Nút điều hướng: hiển thị linh hoạt dạng cột trên Điện thoại và hàng trên Máy tính -->
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-4 pt-2">
+        <a href="/" class="w-full sm:w-auto text-center px-6 py-3 bg-[#0D3B2C] text-white text-xs font-bold rounded-full uppercase tracking-wider hover:bg-emerald-900 shadow-md shadow-emerald-950/10 transition">
+            <%= t.back_to_home %>
+        </a>
+        <a href="/my-orders" class="w-full sm:w-auto text-center px-6 py-3 bg-white border border-slate-200 text-slate-800 text-xs font-bold rounded-full uppercase tracking-wider hover:bg-slate-100 shadow-xs transition">
+            <%= t.my_orders %>
+        </a>
+    </div>
+
+</div>
+
+<!-- Kịch bản hỗ trợ sao chép nội dung vào bộ nhớ tạm -->
+<script>
+function copyToClipboard(text, btn) {
+    if (!navigator.clipboard) {
+        const textArea = document.createElement("textarea");
+        textArea.value = text;
+        document.body.appendChild(textArea);
+        textArea.select();
+        try {
+            document.execCommand('copy');
+            showCopied(btn);
+        } catch (err) {}
+        document.body.removeChild(textArea);
+        return;
+    }
+    navigator.clipboard.writeText(text).then(() => {
+        showCopied(btn);
+    });
+}
+
+function showCopied(btn) {
+    const originalHtml = btn.innerHTML;
+    btn.innerHTML = '<i class="fa-solid fa-check text-emerald-600"></i> <span class="text-emerald-700">Đã chép!</span>';
+    btn.classList.add('bg-emerald-100');
+    setTimeout(() => {
+        btn.innerHTML = originalHtml;
+        btn.classList.remove('bg-emerald-100');
+    }, 1500);
+}
+</script>
+
+<%- include('partials/footer') %>
+

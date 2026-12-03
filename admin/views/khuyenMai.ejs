@@ -1,0 +1,115 @@
+<%- include('partials/header') %>
+
+<div class="space-y-8 max-w-7xl mx-auto pb-12">
+    
+    <!-- TIÊU ĐỀ TRANG -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-panel p-6">
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 text-[11px] font-black uppercase tracking-wider border border-emerald-500/20">Vouchers & Coupons</span>
+                <span class="text-xs text-slate-500 font-semibold">Chương Trình Khuyến Mãi H-CAP</span>
+            </div>
+            <h2 class="text-2xl font-black text-slate-900 tracking-tight mt-1">Quản Lý Mã Giảm Giá</h2>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <!-- BIỂU MẪU TẠO MÃ GIẢM GIÁ MỚI -->
+        <div class="glass-panel p-6 space-y-4 h-fit">
+            <h3 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-3">Tạo Mã Giảm Giá Mới</h3>
+            
+            <form method="POST" action="/admin/coupons/add" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-700 mb-1">Mã Giảm Giá (Code) <span class="text-red-500">*</span></label>
+                    <input type="text" name="ma_giam_gia" required placeholder="Ví dụ: HCAPSUMMER, VIP20..." class="w-full text-xs font-black uppercase bg-white text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-700 mb-1">Mức Giảm <span class="text-red-500">*</span></label>
+                        <input type="number" name="muc_giam" required min="1" placeholder="20 hoặc 50000" class="w-full text-xs font-black bg-white text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-700 mb-1">Loại Giảm</label>
+                        <select name="loai" class="w-full text-xs font-bold bg-white text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:outline-none">
+                            <option value="phan_tram">Phần trăm (%)</option>
+                            <option value="so_tien">Số tiền cố định (₫)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-700 mb-1">Giá Trị Đơn Tối Thiểu (VNĐ)</label>
+                    <input type="number" name="gia_tri_toi_thieu" value="0" min="0" step="10000" class="w-full text-xs font-bold bg-white text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-700 mb-1">Ngày Hết Hạn <span class="text-red-500">*</span></label>
+                    <input type="date" name="ngay_ket_thuc" required class="w-full text-xs font-bold bg-white text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+
+                <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black shadow-lg shadow-emerald-600/20 transition">
+                    <i class="fa-solid fa-plus mr-1"></i> Phát Hành Mã
+                </button>
+            </form>
+        </div>
+
+        <!-- BẢNG DANH SÁCH MÃ GIẢM GIÁ -->
+        <div class="lg:col-span-2 glass-panel overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-base font-extrabold text-slate-900">Danh Sách Mã Giảm Giá Đang Hoạt Động</h3>
+                <span class="text-xs font-bold text-slate-500">Tổng: <%= coupons ? coupons.length : 0 %> mã</span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-200/80 text-slate-400 font-extrabold uppercase tracking-wider bg-slate-50/50">
+                            <th class="py-3 px-4">Mã Code</th>
+                            <th class="py-3 px-4">Mức Giảm</th>
+                            <th class="py-3 px-4">Đơn Tối Thiểu</th>
+                            <th class="py-3 px-4">Hạn Sử Dụng</th>
+                            <th class="py-3 px-4 text-center">Thao Tác</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 font-semibold text-slate-700">
+                        <% if (coupons && coupons.length > 0) { %>
+                            <% coupons.forEach(c => { %>
+                                <tr class="hover:bg-slate-50/80 transition">
+                                    <td class="py-3.5 px-4">
+                                        <span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-mono font-black text-xs">
+                                            <%= c.ma_giam_gia %>
+                                        </span>
+                                    </td>
+                                    <td class="py-3.5 px-4 font-black text-slate-900">
+                                        <%= c.loai === 'phan_tram' ? c.muc_giam + '%' : (c.muc_giam || 0).toLocaleString('vi-VN') + ' ₫' %>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-slate-600">
+                                        <%= (c.gia_tri_toi_thieu || 0).toLocaleString('vi-VN') %> ₫
+                                    </td>
+                                    <td class="py-3.5 px-4 text-slate-500">
+                                        <%= new Date(c.ngay_ket_thuc).toLocaleDateString('vi-VN') %>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-center">
+                                        <a href="/admin/coupons/delete/<%= c._id %>" onclick="return confirm('Bạn có chắc muốn xóa mã giảm giá này?')" class="p-2 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 rounded-xl transition inline-block">
+                                            <i class="fa-solid fa-trash text-xs"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr>
+                                <td colspan="5" class="py-8 text-center text-slate-400">Chưa có mã giảm giá nào.</td>
+                            </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<%- include('partials/footer') %>

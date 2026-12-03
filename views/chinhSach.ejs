@@ -1,0 +1,51 @@
+<%- include('partials/header') %>
+
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+
+    <div class="text-center space-y-2 py-4">
+        <span class="text-xs font-bold text-emerald-700 uppercase tracking-widest"><%= t.policy_header_badge %></span>
+        <h1 class="text-3xl sm:text-4xl font-serif font-black text-[#0D3B2C]"><%= t.policy_header_title %></h1>
+        <p class="text-xs sm:text-sm text-slate-500 max-w-lg mx-auto"><%= t.policy_header_desc %></p>
+    </div>
+
+    <div class="glass-card rounded-3xl p-8 sm:p-12 space-y-8 bg-white/95 text-slate-700 text-sm leading-relaxed">
+        
+        <!-- 1. Chính sách đổi trả -->
+        <section class="space-y-3">
+            <h2 class="text-lg font-bold text-[#0D3B2C] flex items-center gap-2">
+                <i class="fa-solid fa-rotate-left text-emerald-700"></i> <%= t.policy_sec1_title %>
+            </h2>
+            <p><%- t.policy_sec1_intro %></p>
+            <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm text-slate-600">
+                <li><%= t.policy_sec1_li1 %></li>
+                <li><%= t.policy_sec1_li2 %></li>
+                <li><%= t.policy_sec1_li3 %></li>
+            </ul>
+        </section>
+
+        <!-- 2. Chính sách vận chuyển -->
+        <section class="space-y-3 border-t border-slate-100 pt-6">
+            <h2 class="text-lg font-bold text-[#0D3B2C] flex items-center gap-2">
+                <i class="fa-solid fa-truck-fast text-emerald-700"></i> <%= t.policy_sec2_title %>
+            </h2>
+            <p><%- t.policy_sec2_intro %></p>
+            <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm text-slate-600">
+                <li><%= t.policy_sec2_li1 %></li>
+                <li><%= t.policy_sec2_li2 %></li>
+                <li><%- t.policy_sec2_li3 %></li>
+            </ul>
+        </section>
+
+        <!-- 3. Chính sách bảo mật -->
+        <section class="space-y-3 border-t border-slate-100 pt-6">
+            <h2 class="text-lg font-bold text-[#0D3B2C] flex items-center gap-2">
+                <i class="fa-solid fa-user-shield text-emerald-700"></i> <%= t.policy_sec3_title %>
+            </h2>
+            <p><%= t.policy_sec3_desc %></p>
+        </section>
+
+    </div>
+
+</div>
+
+<%- include('partials/footer') %>

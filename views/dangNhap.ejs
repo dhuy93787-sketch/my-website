@@ -1,0 +1,125 @@
+<%- include('partials/header') %>
+
+<!-- BỐ CỤC TRANG XÁC THỰC HAI CỘT -->
+<div class="min-h-[calc(100vh-62px)] flex items-center justify-center py-10 px-4">
+
+    <div class="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-2 gap-0 rounded-[2rem] overflow-hidden shadow-2xl">
+
+        <!-- CỘT TRÁI: Bảng thương hiệu H-CAP -->
+        <div class="hero-bg hidden lg:flex flex-col items-start justify-between p-10 text-white relative overflow-hidden">
+            <div class="absolute inset-0 opacity-10"
+                 style="background-image: radial-gradient(circle, #ffffff 1.5px, transparent 1.5px); background-size: 20px 20px;">
+            </div>
+            <div class="relative z-10">
+                <span class="font-serif font-black text-3xl flex items-center">
+                    H<span class="w-2.5 h-2.5 bg-green-400 rounded-full mx-1.5 inline-block"></span>CAP
+                </span>
+            </div>
+            <div class="relative z-10 space-y-4">
+                <div class="space-y-2">
+                    <p class="text-[10px] text-green-300 font-bold uppercase tracking-widest">Chào mừng trở lại</p>
+                    <h2 class="font-serif font-black text-3xl leading-tight">Đăng nhập để<br>tiếp tục mua sắm</h2>
+                    <p class="text-sm text-slate-300 leading-relaxed">Quản lý đơn hàng, theo dõi vận chuyển và nhận ưu đãi độc quyền từ H-CAP.</p>
+                </div>
+                <div class="flex flex-col gap-2 pt-2">
+                    <div class="flex items-center gap-2 text-xs text-slate-300">
+                        <i class="fa-solid fa-check-circle text-green-400"></i> Đổi trả trong 7 ngày
+                    </div>
+                    <div class="flex items-center gap-2 text-xs text-slate-300">
+                        <i class="fa-solid fa-check-circle text-green-400"></i> Giao hàng toàn quốc
+                    </div>
+                    <div class="flex items-center gap-2 text-xs text-slate-300">
+                        <i class="fa-solid fa-check-circle text-green-400"></i> Ưu đãi thành viên độc quyền
+                    </div>
+                </div>
+            </div>
+            <div class="relative z-10 text-[10px] text-slate-500">© 2026 H-CAP Brand</div>
+        </div>
+
+        <!-- CỘT PHẢI: Biểu mẫu đăng nhập -->
+        <div class="bg-white flex flex-col justify-center p-8 sm:p-12 space-y-7">
+            
+            <!-- Logo trên giao diện di động -->
+            <div class="lg:hidden flex items-center gap-2 mb-2">
+                <span class="font-serif font-black text-2xl text-brand-900 flex items-center">
+                    H<span class="w-2 h-2 bg-brand-900 rounded-full mx-1 inline-block"></span>CAP
+                </span>
+            </div>
+
+            <div class="space-y-1">
+                <h1 class="text-2xl font-serif font-black text-brand-900"><%= t.login %></h1>
+                <p class="text-xs text-slate-500">Đăng nhập để quản lý đơn hàng và nhận ưu đãi.</p>
+            </div>
+
+            <!-- Thông báo trạng thái -->
+            <% if (typeof error !== 'undefined' && error) { %>
+            <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-600 font-semibold flex items-center gap-2">
+                <i class="fa-solid fa-triangle-exclamation flex-shrink-0"></i> <%= error %>
+            </div>
+            <% } %>
+            <% if (typeof success !== 'undefined' && success) { %>
+            <div class="p-3.5 rounded-xl bg-green-50 border border-green-200 text-xs text-green-800 font-semibold flex items-center gap-2">
+                <i class="fa-solid fa-circle-check flex-shrink-0"></i> <%= success %>
+            </div>
+            <% } %>
+
+            <!-- Biểu mẫu đăng nhập -->
+            <form action="/login" method="POST" class="space-y-4">
+
+                <div class="space-y-1">
+                    <label class="text-xs font-semibold text-slate-700 block" for="login-email"><%= t.email_label %></label>
+                    <div class="relative">
+                        <i class="fa-regular fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none"></i>
+                        <input type="text" id="login-email" name="email" required
+                               placeholder="<%= t.email_placeholder %>"
+                               class="form-input pl-10 text-sm">
+                    </div>
+                </div>
+
+                <div class="space-y-1">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-semibold text-slate-700" for="login-password"><%= t.password %></label>
+                        <a href="/forgetpassword" class="text-[11px] text-brand-700 hover:underline font-semibold"><%= t.forgot_password %></a>
+                    </div>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none"></i>
+                        <input type="password" id="login-password" name="password" required
+                               placeholder="<%= t.password_placeholder %>"
+                               class="form-input pl-10 pr-10 text-sm">
+                        <button type="button" onclick="togglePass('login-password', this)"
+                                class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition p-1"
+                                aria-label="Hiện/ẩn mật khẩu">
+                            <i class="fa-regular fa-eye text-sm" id="pw-icon"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary w-full justify-center text-sm py-3.5">
+                    <i class="fa-solid fa-arrow-right-to-bracket"></i> <%= t.login %>
+                </button>
+            </form>
+
+            <div class="text-center pt-2 border-t border-slate-100 text-xs text-slate-500">
+                <%= t.no_account %>
+                <a href="/registration" class="font-bold text-brand-800 hover:underline ml-1"><%= t.register_now %></a>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+function togglePass(inputId, btn) {
+    const input = document.getElementById(inputId);
+    const icon  = btn.querySelector('i');
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.className = 'fa-regular fa-eye-slash text-sm';
+    } else {
+        input.type = 'password';
+        icon.className = 'fa-regular fa-eye text-sm';
+    }
+}
+</script>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,252 @@
+<%- include('partials/header') %>
+
+<div class="space-y-8 max-w-7xl mx-auto pb-12">
+    
+    <!-- TIÊU ĐỀ TRANG -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-panel p-6">
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 text-[11px] font-black uppercase tracking-wider border border-emerald-500/20">Customer Voice & Reviews</span>
+                <span class="text-xs text-slate-500 font-semibold">Trung Tâm Tiếp Nhận Góp Ý & Đánh Giá</span>
+            </div>
+            <h2 class="text-2xl font-black text-slate-900 tracking-tight mt-1">Đánh Giá & Ý Kiến Khách Hàng</h2>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <span class="px-4 py-2 rounded-2xl bg-white border border-slate-200 text-slate-700 text-xs font-black shadow-sm flex items-center gap-2">
+                <i class="fa-solid fa-comments text-emerald-600"></i>
+                <span>Góp ý: <strong class="text-slate-900"><%= feedbacks ? feedbacks.length : 0 %></strong></span>
+            </span>
+            <span class="px-4 py-2 rounded-2xl bg-white border border-slate-200 text-slate-700 text-xs font-black shadow-sm flex items-center gap-2">
+                <i class="fa-solid fa-star text-amber-500"></i>
+                <span>Bình luận SP: <strong class="text-slate-900"><%= typeof comments !== 'undefined' && comments ? comments.length : 0 %></strong></span>
+            </span>
+        </div>
+    </div>
+
+    <!-- CHUYỂN ĐỔI TAB NỘI DUNG -->
+    <div class="flex items-center gap-2 border-b border-slate-200 pb-3">
+        <button onclick="switchTab('feedbacks-section', this)" class="tab-btn px-4 py-2 rounded-xl text-xs font-black bg-slate-900 text-white shadow-sm transition">
+            <i class="fa-solid fa-envelope-open-text mr-1.5"></i> Ý Kiến & Khiếu Nại Dịch Vụ (<%= feedbacks ? feedbacks.length : 0 %>)
+        </button>
+        <button onclick="switchTab('comments-section', this)" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
+            <i class="fa-solid fa-star-half-stroke mr-1.5 text-amber-500"></i> Đánh Giá Sản Phẩm (<%= typeof comments !== 'undefined' && comments ? comments.length : 0 %>)
+        </button>
+    </div>
+
+    <!-- PHẦN 1: Ý KIẾN GÓP Ý TỪ KHÁCH HÀNG -->
+    <div id="feedbacks-section" class="glass-panel overflow-hidden">
+        <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+            <h3 class="text-xs font-black uppercase tracking-wider text-slate-700">Danh Sách Ý Kiến Góp Ý Từ Khách Hàng</h3>
+            <span class="text-[11px] text-slate-400 font-semibold">Tự động đánh dấu đã xem khi truy cập</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-slate-200/80 text-slate-400 font-extrabold uppercase tracking-wider bg-slate-50/30">
+                        <th class="py-3.5 px-4">Tài Khoản Gửi</th>
+                        <th class="py-3.5 px-4 text-center">Đánh Giá</th>
+                        <th class="py-3.5 px-4">Chủ Đề & Nội Dung Chi Tiết</th>
+                        <th class="py-3.5 px-4">Ảnh Đính Kèm</th>
+                        <th class="py-3.5 px-4">Thời Gian</th>
+                        <th class="py-3.5 px-4 text-center">Thao Tác</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 font-semibold text-slate-700">
+                    <% if (feedbacks && feedbacks.length > 0) { %>
+                        <% feedbacks.forEach(fb => { %>
+                            <tr class="hover:bg-slate-50/80 transition">
+                                <td class="py-4 px-4 font-extrabold text-slate-900 min-w-[200px]">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-800 font-black flex items-center justify-center text-xs shrink-0">
+                                            <%= (fb.ho_ten || fb.name || 'U').charAt(0).toUpperCase() %>
+                                        </div>
+                                        <div>
+                                            <div class="text-slate-900 font-black flex items-center gap-1.5">
+                                                <span><%= fb.ho_ten || fb.name || 'Khách hàng' %></span>
+                                                <% if (!fb.is_read) { %>
+                                                    <span class="px-1.5 py-0.5 rounded-md bg-emerald-500 text-white text-[9px] font-black uppercase tracking-wider animate-pulse">Mới</span>
+                                                <% } %>
+                                            </div>
+                                            <% if (fb.email) { %>
+                                                <a href="mailto:<%= fb.email %>" class="text-[11px] text-slate-500 hover:text-emerald-700 font-normal block font-mono">
+                                                    <%= fb.email %>
+                                                </a>
+                                            <% } %>
+                                            <% if (fb.dien_thoai) { %>
+                                                <div class="text-[10px] text-slate-400"><i class="fa-solid fa-phone text-[9px] mr-1"></i><%= fb.dien_thoai %></div>
+                                            <% } %>
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <td class="py-4 px-4 text-center min-w-[110px]">
+                                    <div class="text-amber-400 text-xs tracking-widest">
+                                        <% const stars = Number(fb.so_sao) || 5; %>
+                                        <% for(let i = 1; i <= 5; i++) { %>
+                                            <i class="fa-solid fa-star <%= i <= stars ? 'text-amber-400' : 'text-slate-200' %>"></i>
+                                        <% } %>
+                                    </div>
+                                    <span class="text-[10px] font-bold text-slate-400 mt-0.5 block"><%= stars %>/5 sao</span>
+                                </td>
+
+                                <td class="py-4 px-4 max-w-[420px]">
+                                    <% if (fb.chu_de || fb.tieude) { %>
+                                        <div class="font-extrabold text-slate-900 text-xs mb-1 text-emerald-950 flex items-center gap-1.5">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
+                                            <%= fb.chu_de || fb.tieude %>
+                                        </div>
+                                    <% } %>
+                                    <div class="text-slate-700 text-xs leading-relaxed p-2.5 rounded-xl bg-slate-50 border border-slate-100 font-normal">
+                                        <%= fb.noi_dung || fb.noidung || 'Không có nội dung' %>
+                                    </div>
+                                </td>
+
+                                <td class="py-4 px-4 min-w-[100px]">
+                                    <% if (fb.hinh_anh || fb.feedback_image) { %>
+                                        <a href="/content/feedback/<%= fb.hinh_anh || fb.feedback_image %>" target="_blank" class="block group relative w-12 h-12">
+                                            <img src="/content/feedback/<%= fb.hinh_anh || fb.feedback_image %>" alt="Ảnh đính kèm" class="w-12 h-12 object-cover rounded-xl border border-slate-200 shadow-xs group-hover:scale-110 transition-transform">
+                                            <div class="absolute inset-0 bg-black/40 rounded-xl opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-[10px]">
+                                                <i class="fa-solid fa-magnifying-glass"></i>
+                                            </div>
+                                        </a>
+                                    <% } else { %>
+                                        <span class="text-slate-400 text-xs">— Không có ảnh —</span>
+                                    <% } %>
+                                </td>
+
+                                <td class="py-4 px-4 text-slate-500 whitespace-nowrap text-[11px]">
+                                    <i class="fa-regular fa-clock mr-1 text-slate-400"></i>
+                                    <%= fb.created_at ? new Date(fb.created_at).toLocaleString('vi-VN') : '—' %>
+                                </td>
+
+                                <td class="py-4 px-4 text-center whitespace-nowrap">
+                                    <a href="/admin/feedback/delete/<%= fb._id %>" 
+                                       onclick="return confirm('Bạn có chắc muốn xóa ý kiến góp ý này khỏi hệ thống?')" 
+                                       class="p-2 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 rounded-xl transition inline-flex items-center justify-center shadow-xs" title="Xóa góp ý">
+                                        <i class="fa-solid fa-trash text-xs"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } else { %>
+                        <tr>
+                            <td colspan="6" class="py-12 text-center text-slate-400">
+                                <i class="fa-regular fa-comments text-3xl mb-2 block text-slate-300"></i>
+                                Chưa có ý kiến đóng góp nào từ khách hàng.
+                            </td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- PHẦN 2: BÌNH LUẬN VÀ ĐÁNH GIÁ SẢN PHẨM -->
+    <div id="comments-section" class="glass-panel overflow-hidden hidden">
+        <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+            <h3 class="text-xs font-black uppercase tracking-wider text-slate-700">Đánh Giá & Bình Luận Trên Trang Chi Tiết Sản Phẩm</h3>
+            <span class="text-[11px] text-slate-400 font-semibold">Quản lý phản hồi trực tiếp của từng nón</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-slate-200/80 text-slate-400 font-extrabold uppercase tracking-wider bg-slate-50/30">
+                        <th class="py-3.5 px-4">Khách Hàng</th>
+                        <th class="py-3.5 px-4">Mã Sản Phẩm</th>
+                        <th class="py-3.5 px-4 text-center">Số Sao</th>
+                        <th class="py-3.5 px-4">Nội Dung Đánh Giá</th>
+                        <th class="py-3.5 px-4">Thời Gian</th>
+                        <th class="py-3.5 px-4 text-center">Thao Tác</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 font-semibold text-slate-700">
+                    <% if (typeof comments !== 'undefined' && comments && comments.length > 0) { %>
+                        <% comments.forEach(c => { %>
+                            <tr class="hover:bg-slate-50/80 transition">
+                                <td class="py-4 px-4 font-extrabold text-slate-900 min-w-[180px]">
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-800 font-black flex items-center justify-center text-xs shrink-0">
+                                            <%= (c.ho_ten || 'U').charAt(0).toUpperCase() %>
+                                        </div>
+                                        <div>
+                                            <div class="text-slate-900 font-black flex items-center gap-1.5">
+                                                <span><%= c.ho_ten || 'Khách hàng' %></span>
+                                                <% if (!c.is_read) { %>
+                                                    <span class="px-1.5 py-0.5 rounded-md bg-emerald-500 text-white text-[9px] font-black uppercase tracking-wider animate-pulse">Mới</span>
+                                                <% } %>
+                                            </div>
+                                            <div class="text-[10px] text-slate-400">User ID: <%= c.user_id || 'Khách' %></div>
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <td class="py-4 px-4 min-w-[130px]">
+                                    <a href="/sanphamchitiet/<%= c.sanpham_id %>" target="_blank" class="text-emerald-700 hover:text-emerald-900 font-black flex items-center gap-1">
+                                        <span>#SP-<%= c.sanpham_id %></span>
+                                        <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                                    </a>
+                                </td>
+
+                                <td class="py-4 px-4 text-center min-w-[100px]">
+                                    <div class="text-amber-400 text-xs">
+                                        <% const cStars = Number(c.so_sao) || 5; %>
+                                        <% for(let i = 1; i <= 5; i++) { %>
+                                            <i class="fa-solid fa-star <%= i <= cStars ? 'text-amber-400' : 'text-slate-200' %>"></i>
+                                        <% } %>
+                                    </div>
+                                    <span class="text-[10px] font-bold text-slate-400 block"><%= cStars %>/5</span>
+                                </td>
+
+                                <td class="py-4 px-4 max-w-[400px]">
+                                    <div class="text-slate-700 text-xs leading-relaxed p-2.5 rounded-xl bg-slate-50 border border-slate-100 font-normal">
+                                        <%= c.noi_dung || 'Không có nội dung' %>
+                                    </div>
+                                </td>
+
+                                <td class="py-4 px-4 text-slate-500 whitespace-nowrap text-[11px]">
+                                    <i class="fa-regular fa-clock mr-1 text-slate-400"></i>
+                                    <%= c.created_at ? new Date(c.created_at).toLocaleString('vi-VN') : '—' %>
+                                </td>
+
+                                <td class="py-4 px-4 text-center whitespace-nowrap">
+                                    <a href="/admin/feedback/comment/delete/<%= c._id %>" 
+                                       onclick="return confirm('Bạn có chắc muốn xóa bình luận này?')" 
+                                       class="p-2 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 rounded-xl transition inline-flex items-center justify-center shadow-xs" title="Xóa bình luận">
+                                        <i class="fa-solid fa-trash text-xs"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } else { %>
+                        <tr>
+                            <td colspan="6" class="py-12 text-center text-slate-400">
+                                <i class="fa-regular fa-star text-3xl mb-2 block text-slate-300"></i>
+                                Chưa có đánh giá bình luận sản phẩm nào.
+                            </td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    function switchTab(sectionId, btn) {
+        document.getElementById('feedbacks-section').classList.add('hidden');
+        document.getElementById('comments-section').classList.add('hidden');
+        document.getElementById(sectionId).classList.remove('hidden');
+
+        document.querySelectorAll('.tab-btn').forEach(b => {
+            b.classList.remove('bg-slate-900', 'text-white', 'shadow-sm', 'font-black');
+            b.classList.add('text-slate-600', 'hover:text-slate-900', 'hover:bg-slate-100', 'font-bold');
+        });
+
+        btn.classList.add('bg-slate-900', 'text-white', 'shadow-sm', 'font-black');
+        btn.classList.remove('text-slate-600', 'hover:text-slate-900', 'hover:bg-slate-100');
+    }
+</script>
+
+<%- include('partials/footer') %>

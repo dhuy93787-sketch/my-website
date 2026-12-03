@@ -1,0 +1,172 @@
+<%- include('partials/header') %>
+
+<div class="space-y-8 max-w-7xl mx-auto pb-12">
+    
+    <!-- TIÊU ĐỀ TRANG -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-panel p-6">
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 text-[11px] font-black uppercase tracking-wider border border-emerald-500/20">Orders Control</span>
+                <span class="text-xs text-slate-500 font-semibold">Theo Dõi & Xử Lý Đơn Hàng</span>
+            </div>
+            <h2 class="text-2xl font-black text-slate-900 tracking-tight mt-1">Danh Sách Đơn Đặt Hàng</h2>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <a href="/admin/orders/sync-payos" class="px-3.5 py-2 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-black shadow-sm flex items-center gap-1.5 transition cursor-pointer" title="Kiểm tra và đồng bộ trạng thái thanh toán từ PayOS cho tất cả đơn hàng">
+                <i class="fa-solid fa-arrows-rotate text-emerald-600"></i>
+                <span>Đồng Bộ PayOS</span>
+            </a>
+            <span class="px-3.5 py-2 rounded-2xl bg-white border border-slate-200 text-slate-700 text-xs font-black shadow-sm">
+                Tổng cộng: <strong class="text-slate-900"><%= totalOrders %></strong> đơn
+            </span>
+        </div>
+    </div>
+
+    <% if (typeof syncedMsg !== 'undefined' && syncedMsg) { %>
+        <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-900 text-xs font-bold flex items-center gap-2.5 shadow-sm">
+            <i class="fa-solid fa-circle-check text-emerald-600 text-sm"></i>
+            <span><%= syncedMsg %></span>
+        </div>
+    <% } %>
+
+    <!-- BỘ LỌC TÌM KIẾM VÀ TRẠNG THÁI -->
+    <div class="glass-panel p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <form method="GET" action="/admin/orders" class="flex-1 flex flex-wrap items-center gap-2">
+            <div class="relative min-w-[220px]">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input type="text" name="search" value="<%= searchQuery || '' %>" placeholder="Mã đơn / Tên khách / SĐT..." 
+                    class="w-full pl-9 pr-4 py-2 bg-white text-xs font-bold text-slate-800 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+
+            <select name="status" onchange="this.form.submit()" class="text-xs font-bold bg-white text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:outline-none">
+                <option value="">-- Tất cả trạng thái --</option>
+                <option value="cho_xu_ly" <%= statusFilter === 'cho_xu_ly' ? 'selected' : '' %>>Chờ xử lý</option>
+                <option value="da_xac_nhan" <%= statusFilter === 'da_xac_nhan' ? 'selected' : '' %>>Đã xác nhận</option>
+                <option value="dang_giao" <%= statusFilter === 'dang_giao' ? 'selected' : '' %>>Đang giao hàng</option>
+                <option value="hoan_thanh" <%= statusFilter === 'hoan_thanh' ? 'selected' : '' %>>Hoàn thành</option>
+                <option value="da_huy" <%= statusFilter === 'da_huy' ? 'selected' : '' %>>Đã hủy</option>
+            </select>
+
+            <button type="submit" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold rounded-xl transition">
+                Lọc
+            </button>
+            <% if (searchQuery || statusFilter) { %>
+                <a href="/admin/orders" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs" title="Xóa lọc">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </a>
+            <% } %>
+        </form>
+    </div>
+
+    <!-- BẢNG DANH SÁCH ĐƠN HÀNG -->
+    <div class="glass-panel overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-slate-200/80 text-slate-400 font-extrabold uppercase tracking-wider bg-slate-50/50">
+                        <th class="py-3.5 px-4">Mã Đơn</th>
+                        <th class="py-3.5 px-4">Khách Hàng</th>
+                        <th class="py-3.5 px-4">Ngày Tạo</th>
+                        <th class="py-3.5 px-4 text-center">Thanh Toán</th>
+                        <th class="py-3.5 px-4 text-center">Trạng Thái</th>
+                        <th class="py-3.5 px-4 text-right">Tổng Tiền</th>
+                        <th class="py-3.5 px-4 text-center">Thao Tác</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 font-semibold text-slate-700">
+                    <% if (orders && orders.length > 0) { %>
+                        <% orders.forEach(ord => { %>
+                            <tr class="hover:bg-slate-50/80 transition <%= !ord.is_admin_seen ? 'bg-emerald-50/40 font-bold' : '' %>">
+                                <td class="py-4 px-4 font-mono font-black text-slate-900">
+                                    <div class="flex items-center gap-1.5">
+                                        <% if (!ord.is_admin_seen) { %>
+                                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                                        <% } %>
+                                        <a href="/admin/orders/<%= ord._id || ord.ma_donhang %>" class="hover:text-emerald-600 transition">
+                                            #<%= ord.ma_donhang %>
+                                        </a>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-4">
+                                    <div class="font-extrabold text-slate-900"><%= ord.nguoi_nhan %></div>
+                                    <div class="text-[11px] text-slate-400"><%= ord.dien_thoai %></div>
+                                </td>
+                                <td class="py-4 px-4 text-slate-500">
+                                    <%= new Date(ord.created_at).toLocaleString('vi-VN') %>
+                                </td>
+                                <td class="py-4 px-4 text-center">
+                                    <div class="inline-flex flex-col items-center gap-1">
+                                        <span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase
+                                            <%= ord.trang_thai_tt === 'da_thanh_toan' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : (ord.trang_thai_tt === 'cho_xac_nhan' ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-slate-100 text-slate-700') %>">
+                                            <%= ord.trang_thai_tt === 'da_thanh_toan' ? '✓ Đã TT' : (ord.trang_thai_tt === 'cho_xac_nhan' ? 'Chờ xác nhận' : 'Chưa TT') %>
+                                        </span>
+                                        <% if (ord.phuong_thuc_tt === 'payos') { %>
+                                            <span class="text-[9px] font-extrabold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200" title="Thanh toán qua PayOS VietQR">
+                                                <i class="fa-solid fa-qrcode text-[8px]"></i> PayOS
+                                            </span>
+                                        <% } else if (ord.phuong_thuc_tt === 'bank_transfer') { %>
+                                            <span class="text-[9px] font-extrabold text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200">
+                                                Chuyển khoản
+                                            </span>
+                                        <% } else { %>
+                                            <span class="text-[9px] font-bold text-slate-500">
+                                                COD
+                                            </span>
+                                        <% } %>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-4 text-center">
+                                    <span class="px-3 py-1 rounded-full text-xs font-black
+                                        <%= ord.trang_thai_donhang === 'hoan_thanh' ? 'bg-emerald-100 text-emerald-800' : (ord.trang_thai_donhang === 'dang_giao' ? 'bg-blue-100 text-blue-800' : (ord.trang_thai_donhang === 'da_huy' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800')) %>">
+                                        <%= ord.trang_thai_donhang === 'hoan_thanh' ? 'Hoàn thành' : (ord.trang_thai_donhang === 'dang_giao' ? 'Đang giao' : (ord.trang_thai_donhang === 'da_huy' ? 'Đã hủy' : (ord.trang_thai_donhang === 'da_xac_nhan' ? 'Đã xác nhận' : 'Chờ xử lý'))) %>
+                                    </span>
+                                </td>
+                                <td class="py-4 px-4 text-right font-black text-slate-900 text-sm">
+                                    <%= (ord.tong_thanh_toan || 0).toLocaleString('vi-VN') %> ₫
+                                </td>
+                                <td class="py-4 px-4 text-center">
+                                    <div class="flex items-center justify-center gap-1.5">
+                                        <a href="/admin/orders/<%= ord._id || ord.ma_donhang %>" class="p-2 bg-slate-100 hover:bg-emerald-600 hover:text-white text-slate-700 rounded-xl transition" title="Xem chi tiết đơn">
+                                            <i class="fa-solid fa-eye text-xs"></i>
+                                        </a>
+                                        <a href="/admin/orders/<%= ord._id || ord.ma_donhang %>/invoice" target="_blank" class="p-2 bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 rounded-xl transition" title="In hóa đơn">
+                                            <i class="fa-solid fa-print text-xs"></i>
+                                        </a>
+                                        <% if (ord.trang_thai_donhang !== 'da_huy') { %>
+                                            <a href="/admin/orders/<%= ord._id || ord.ma_donhang %>/delete" onclick="return confirm('Bạn có chắc muốn hủy đơn hàng này và hoàn lại số lượng vào kho?')" class="p-2 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 rounded-xl transition" title="Hủy đơn & Hoàn kho">
+                                                <i class="fa-solid fa-ban text-xs"></i>
+                                            </a>
+                                        <% } %>
+                                    </div>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } else { %>
+                        <tr>
+                            <td colspan="7" class="py-8 text-center text-slate-400">Không có đơn hàng nào phù hợp.</td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- PHÂN TRANG DANH SÁCH -->
+        <% if (totalPages > 1) { %>
+            <div class="p-4 border-t border-slate-100 flex items-center justify-between">
+                <span class="text-xs text-slate-500 font-semibold">Trang <%= currentPage %> / <%= totalPages %></span>
+                <div class="flex items-center gap-1">
+                    <% for(let i = 1; i <= totalPages; i++) { %>
+                        <a href="/admin/orders?p=<%= i %>&search=<%= searchQuery || '' %>&status=<%= statusFilter || '' %>" 
+                            class="w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center transition <%= currentPage === i ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' %>">
+                            <%= i %>
+                        </a>
+                    <% } %>
+                </div>
+            </div>
+        <% } %>
+    </div>
+
+</div>
+
+<%- include('partials/footer') %>

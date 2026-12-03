@@ -1,0 +1,218 @@
+<%- include('partials/header') %>
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-8">
+
+    <!-- ===== TIÊU ĐỀ TRANG ===== -->
+    <div class="text-center space-y-2 py-4 mb-8">
+        <span class="text-xs font-bold text-emerald-700 uppercase tracking-widest"><%= t.cart_tag || (lang === 'en' ? 'Shopping' : 'Mua Sắm') %></span>
+        <h1 class="text-3xl sm:text-4xl font-serif font-black text-[#0D3B2C]"><%= t.your_cart || (lang === 'en' ? 'Your Shopping Cart' : 'Giỏ Hàng Của Bạn') %></h1>
+        <p class="text-xs sm:text-sm text-slate-500"><%= t.cart_subtitle || (lang === 'en' ? 'Review your selected items before checkout.' : 'Kiểm tra lại sản phẩm trước khi thanh toán.') %></p>
+    </div>
+
+    <% if (cart && cart.length > 0) { %>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+        <!-- ===== DANH SÁCH SẢN PHẨM TRONG GIỎ ===== -->
+        <div class="lg:col-span-2 space-y-4">
+            <% cart.forEach(function(item, index) { %>
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-3.5 sm:p-4 flex items-center gap-3 sm:gap-4">
+                <img src="/content/<%= item.hinh_anh %>" alt="<%= (lang === 'en' && item.ten_sanpham_en) ? item.ten_sanpham_en : item.ten_sanpham %>"
+                    class="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-xl border border-slate-200 flex-shrink-0" />
+                <div class="flex-1 min-w-0 space-y-0.5 sm:space-y-1">
+                    <h3 class="font-bold text-[#0D3B2C] text-xs sm:text-sm truncate"><%= (lang === 'en' && item.ten_sanpham_en) ? item.ten_sanpham_en : item.ten_sanpham %></h3>
+                    <p class="text-[11px] sm:text-xs text-slate-500"><%= t.color_label || (lang === 'en' ? 'Color' : 'Màu') %>: <%= translateColor(item.mau_sac) %> | <%= t.size_label || 'Size' %>: <%= translateSize(item.kich_thuoc) %></p>
+                    <p class="text-emerald-700 font-bold text-xs sm:text-sm">
+                        <%= formatMoney(item.gia) %>
+                    </p>
+                </div>
+                <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0 pl-1">
+                    <span class="text-xs sm:text-sm text-slate-600"><%= t.cart_qty_short || (lang === 'en' ? 'Qty' : 'SL') %>: <strong><%= item.so_luong %></strong></span>
+                    <a href="/cart/remove/<%= index %>" title="<%= t.cart_remove_item || (lang === 'en' ? 'Remove from cart' : 'Xóa khỏi giỏ') %>"
+                        class="w-7 h-7 flex items-center justify-center rounded-lg bg-slate-50 hover:bg-red-50 text-slate-400 hover:text-red-600 text-xs transition border border-slate-100 hover:border-red-200">✕</a>
+                </div>
+            </div>
+            <% }) %>
+        </div>
+
+        <!-- ===== TÓM TẮT ĐƠN HÀNG ===== -->
+        <div class="space-y-4">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 sm:p-6 space-y-4 sticky top-24">
+                <h2 class="font-bold text-[#0D3B2C] text-base sm:text-lg"><%= t.order_summary || (lang === 'en' ? 'Order Summary' : 'Tóm Tắt Đơn Hàng') %></h2>
+                <div class="flex justify-between text-xs sm:text-sm text-slate-600">
+                    <span><%= t.subtotal || (lang === 'en' ? 'Subtotal:' : 'Tạm tính:') %></span>
+                    <span class="font-semibold">
+                        <%= formatMoney(subtotal) %>
+                    </span>
+                </div>
+                <% if (discount > 0) { %>
+                <div class="flex justify-between text-xs sm:text-sm text-red-500">
+                    <span><%= t.cart_discount || (lang === 'en' ? 'Discount:' : 'Giảm giá:') %></span>
+                    <span>- <%= formatMoney(discount) %></span>
+                </div>
+                <% } %>
+                <div class="flex justify-between font-bold text-[#0D3B2C] border-t pt-3 text-sm sm:text-base">
+                    <span><%= t.total || (lang === 'en' ? 'Total:' : 'Tổng cộng:') %></span>
+                    <span class="text-emerald-700 text-base sm:text-lg">
+                        <%= formatMoney(total) %>
+                    </span>
+                </div>
+
+                <!-- Thông báo lỗi hoặc thành công khi áp dụng mã giảm giá -->
+                <% if (typeof couponError !== 'undefined' && couponError) { %>
+                <div class="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-600 font-semibold flex items-center gap-2">
+                    <i class="fa-solid fa-circle-exclamation flex-shrink-0 text-sm"></i>
+                    <span><%= couponError %></span>
+                </div>
+                <% } %>
+
+                <% if (typeof couponSuccess !== 'undefined' && couponSuccess) { %>
+                <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-semibold flex items-center gap-2">
+                    <i class="fa-solid fa-circle-check flex-shrink-0 text-sm text-emerald-600"></i>
+                    <span><%= couponSuccess %></span>
+                </div>
+                <% } %>
+
+                <!-- Nhập mã giảm giá -->
+                <% if (appliedCoupon && discount > 0) { %>
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs">
+                    <div class="flex items-center gap-2 text-emerald-900 font-bold">
+                        <i class="fa-solid fa-ticket-simple text-emerald-600"></i>
+                        <span><%= appliedCoupon.ma_giam_gia %></span>
+                        <span class="text-[10px] bg-emerald-200/80 text-emerald-800 px-1.5 py-0.5 rounded font-normal">-<%= formatMoney(discount) %></span>
+                    </div>
+                    <form action="/cart/coupon" method="POST" class="inline">
+                        <input type="hidden" name="action" value="remove">
+                        <button type="submit" class="text-rose-600 hover:text-rose-800 font-bold hover:underline cursor-pointer text-[11px]">
+                            <%= t.cart_coupon_remove || (lang === 'en' ? 'Remove' : 'Gỡ bỏ') %>
+                        </button>
+                    </form>
+                </div>
+                <% } else { %>
+                <div class="relative">
+                    <form action="/cart/coupon" method="POST" class="flex gap-2" id="cartCouponForm">
+                        <input type="text" 
+                               id="cartCouponInput"
+                               name="coupon_code" 
+                               autocomplete="off"
+                               placeholder="<%= t.cart_coupon_placeholder || (lang === 'en' ? 'Enter or click to choose voucher...' : 'Nhập hoặc click để chọn voucher...') %>"
+                               class="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm uppercase font-bold tracking-wider placeholder:normal-case placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer" />
+                        <button type="submit"
+                            class="bg-emerald-700 text-white px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold hover:bg-emerald-800 transition flex-shrink-0 cursor-pointer"><%= t.cart_apply_btn || (lang === 'en' ? 'Apply' : 'Áp dụng') %></button>
+                    </form>
+
+                    <!-- Dropdown gợi ý voucher (Chỉ hiển thị khi đơn hàng hợp lệ & đủ điều kiện) -->
+                    <div id="cartVoucherDropdown" class="hidden absolute left-0 right-0 top-full mt-2 z-40 bg-white rounded-2xl shadow-2xl border border-emerald-100 overflow-hidden divide-y divide-slate-100">
+                        <div class="p-2.5 bg-gradient-to-r from-emerald-50 to-teal-50/50 flex items-center justify-between border-b border-emerald-100/60">
+                            <span class="text-[11px] font-bold text-emerald-950 flex items-center gap-1.5">
+                                <i class="fa-solid fa-gift text-emerald-600"></i> <%= t.cart_voucher_box_title || (lang === 'en' ? 'Available Vouchers For Your Order' : 'Voucher Áp Dụng Cho Đơn Của Bạn') %>
+                            </span>
+                            <span class="text-[10px] text-emerald-700 font-bold bg-emerald-100/80 px-2 py-0.5 rounded-full">
+                                <%= typeof eligibleCoupons !== 'undefined' ? eligibleCoupons.length : 0 %> <%= t.cart_valid_vouchers || (lang === 'en' ? 'valid codes' : 'mã hợp lệ') %>
+                            </span>
+                        </div>
+                        <div class="max-h-56 overflow-y-auto p-2 space-y-2">
+                            <% if (typeof eligibleCoupons !== 'undefined' && eligibleCoupons && eligibleCoupons.length > 0) { %>
+                                <% eligibleCoupons.forEach(coupon => { %>
+                                    <div class="cart-voucher-item p-2.5 rounded-xl border border-slate-100 hover:border-emerald-500 hover:bg-emerald-50/40 transition cursor-pointer flex items-center justify-between gap-2.5 group"
+                                         data-code="<%= coupon.ma_giam_gia %>">
+                                        <div class="space-y-0.5 min-w-0">
+                                            <div class="flex items-center gap-2">
+                                                <span class="px-2 py-0.5 bg-emerald-700 text-white font-mono font-black rounded text-[11px] tracking-wider group-hover:bg-emerald-800">
+                                                    <%= coupon.ma_giam_gia %>
+                                                </span>
+                                                <span class="text-xs font-bold text-emerald-900">
+                                                    <% if (coupon.loai === 'phan_tram') { %>
+                                                        <%= lang === 'en' ? ('Discount ' + coupon.muc_giam + '%') : ('Giảm ' + coupon.muc_giam + '%') %>
+                                                    <% } else { %>
+                                                        <%= lang === 'en' ? ('Discount ' + formatMoney(coupon.muc_giam)) : ('Giảm ' + formatMoney(coupon.muc_giam)) %>
+                                                    <% } %>
+                                                </span>
+                                            </div>
+                                            <p class="text-[10px] text-slate-500 truncate">
+                                                <%= t.cart_min_order || (lang === 'en' ? 'Min. order:' : 'Đơn tối thiểu:') %> <b><%= formatMoney(coupon.gia_tri_toi_thieu) %></b> <span class="text-emerald-600 font-semibold"><%= t.cart_eligible || (lang === 'en' ? '(Eligible ✓)' : '(Đủ điều kiện ✓)') %></span>
+                                            </p>
+                                        </div>
+                                        <button type="button" class="text-[11px] font-bold text-emerald-700 group-hover:text-emerald-900 px-2.5 py-1 rounded-lg bg-emerald-50 group-hover:bg-emerald-200/60 transition flex-shrink-0">
+                                            <%= t.cart_use_now || (lang === 'en' ? 'Apply' : 'Dùng ngay') %>
+                                        </button>
+                                    </div>
+                                <% }) %>
+                            <% } %>
+                        </div>
+                    </div>
+                </div>
+                <% } %>
+
+                <a href="/order"
+                    class="block w-full text-center bg-[#0D3B2C] text-white py-3 sm:py-3.5 rounded-2xl font-bold text-xs sm:text-sm hover:bg-emerald-900 transition shadow-md shadow-emerald-950/10">
+                    <%= t.cart_proceed_checkout || (lang === 'en' ? 'Proceed to Checkout →' : 'Tiến Hành Thanh Toán →') %>
+                </a>
+                <a href="/sanpham" class="block text-center text-xs text-slate-400 hover:text-emerald-700 transition">
+                    <%= t.continue_shopping ? ('← ' + t.continue_shopping) : (lang === 'en' ? '← Continue Shopping' : '← Tiếp tục mua sắm') %>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <% } else { %>
+    <!-- Giỏ hàng trống -->
+    <div class="text-center py-20 space-y-4">
+        <div class="text-6xl">🛒</div>
+        <h2 class="text-xl font-bold text-slate-600"><%= t.cart_empty_title || (lang === 'en' ? 'Your shopping cart is empty' : 'Giỏ hàng của bạn đang trống') %></h2>
+        <p class="text-sm text-slate-400"><%= t.cart_empty_desc || (lang === 'en' ? 'Explore our exclusive handcrafted hat collection at H-CAP!' : 'Hãy khám phá bộ sưu tập nón độc bản của H-CAP nhé!') %></p>
+        <a href="/sanpham"
+            class="inline-block bg-emerald-700 text-white px-8 py-3 rounded-2xl font-bold text-sm hover:bg-emerald-800 transition">
+            <%= t.explore_products || (lang === 'en' ? 'Explore Products' : 'Khám Phá Sản Phẩm') %>
+        </a>
+    </div>
+    <% } %>
+
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const cartCouponInput = document.getElementById('cartCouponInput');
+        const cartVoucherDropdown = document.getElementById('cartVoucherDropdown');
+        const cartVoucherItems = document.querySelectorAll('.cart-voucher-item');
+        const cartCouponForm = document.getElementById('cartCouponForm');
+        const cartEligibleCount = cartVoucherItems ? cartVoucherItems.length : 0;
+
+        // Khi người dùng click vào ô voucher trong giỏ hàng:
+        // Tùy vào giá cả đơn hàng mà hiển thị. Nếu giá đơn hàng không đủ điều kiện (cartEligibleCount === 0) thì KHÔNG hiển thị voucher nào
+        if (cartCouponInput && cartVoucherDropdown) {
+            cartCouponInput.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (cartEligibleCount > 0) {
+                    cartVoucherDropdown.classList.remove('hidden');
+                }
+            });
+
+            cartCouponInput.addEventListener('focus', (e) => {
+                e.stopPropagation();
+                if (cartEligibleCount > 0) {
+                    cartVoucherDropdown.classList.remove('hidden');
+                }
+            });
+
+            cartVoucherItems.forEach(item => {
+                item.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const code = item.getAttribute('data-code');
+                    if (code) {
+                        cartCouponInput.value = code;
+                        cartVoucherDropdown.classList.add('hidden');
+                        if (cartCouponForm) cartCouponForm.submit();
+                    }
+                });
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!cartVoucherDropdown.contains(e.target) && e.target !== cartCouponInput) {
+                    cartVoucherDropdown.classList.add('hidden');
+                }
+            });
+        }
+    });
+</script>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,29 @@
+Danh sách ảnh gợi ý cho tất cả sản phẩm trên web EVEROP.
+
+1. non-ket-modern-snapback-den - modern_black.jpg
+   https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=1000&q=80
+
+2. non-ket-camo-streetwear - camo_street.jpg
+   https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=1000&q=80
+
+3. non-ket-the-thao-luoi-trang - sport_white.jpg
+   https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=1000&q=80
+
+4. non-ket-da-cao-cap-xam - leather_gray.jpg
+   https://images.unsplash.com/photo-1495121605193-b116b5b9c5d0?auto=format&fit=crop&w=1000&q=80
+
+5. non-ket-logo-in-noi-xanh - logo_blue.jpg
+   https://images.unsplash.com/photo-1528701800489-20b453e0e84a?auto=format&fit=crop&w=1000&q=80
+
+6. non-ket-the-thao-do-den - sport_redblack.jpg
+   https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=1000&q=80
+
+7. non-ket-phoi-luoi-xam - mesh_gray.jpg
+   https://images.unsplash.com/photo-1472437774355-71ab6752b434?auto=format&fit=crop&w=1000&q=80
+
+8. non-ket-premium-den-vang - premium_blackgold.jpg
+   https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=1000&q=80
+
+Hướng dẫn:
+- Download ảnh từ các URL trên và lưu vào thư mục img/ với tên file tương ứng.
+- Nếu cần hình khác hợp hơn, thay URL bằng ảnh phù hợp với mô tả sản phẩm.

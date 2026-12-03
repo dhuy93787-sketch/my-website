@@ -1,0 +1,919 @@
+import Order from '../models/donHang.js';
+import Product from '../models/sanPham.js';
+import Cart from '../models/gioHang.js';
+import StockHistory from '../models/khoHang.js';
+import Coupon from '../models/khuyenMai.js';
+import { sendOrderConfirmationEmail, sendOrderCancelledEmail } from '../utils/sendEmail.js';
+import { getPayOS, createPayOSLink, verifyPayOSWebhook, syncOrderWithPayOS, getPayOSPaymentInfo, autoRefundPayOS, cleanAccountName } from '../config/payos.js';
+
+/**
+ * Chuẩn bị danh sách sản phẩm khớp 100% với số tiền thanh toán cho cổng PayOS
+ */
+const buildPayOSItems = (items, totalAmount, shippingFee = 0, orderCode = '') => {
+    let payosItems = [];
+    let itemsSum = 0;
+    if (Array.isArray(items) && items.length > 0) {
+        payosItems = items.map(item => {
+            const qty = Math.max(1, parseInt(item.so_luong) || 1);
+            const price = Math.max(0, Math.round(Number(item.don_gia || item.gia) || 0));
+            itemsSum += qty * price;
+            return {
+                name: (item.ten_sanpham || 'Non H-CAP').slice(0, 45),
+                quantity: qty,
+                price
+            };
+        });
+    }
+
+    if (shippingFee > 0) {
+        payosItems.push({
+            name: 'Phi van chuyen',
+            quantity: 1,
+            price: Math.round(shippingFee)
+        });
+        itemsSum += Math.round(shippingFee);
+    }
+
+    // Nếu có giảm giá voucher khiến tổng items không bằng totalAmount hoặc không có items
+    if (itemsSum !== totalAmount || payosItems.length === 0) {
+        return [{
+            name: `Don hang #${orderCode || 'H-CAP'}`.slice(0, 45),
+            quantity: 1,
+            price: totalAmount
+        }];
+    }
+    return payosItems;
+};
+
+/**
+ * Hiển thị trang thanh toán đơn hàng (Checkout)
+ * Kiểm tra tính hợp lệ của mã giảm giá trong Database theo thời gian thực (báo hết hạn nếu có)
+ * Tính toán tạm tính, mã giảm giá, phí giao hàng và tổng tiền
+ */
+export const getCheckout = async (req, res) => {
+    const cart = req.session.cart || [];
+    // Nếu giỏ hàng trống thì chuyển hướng về trang giỏ hàng
+    if (cart.length === 0) {
+        return res.redirect('/giohang');
+    }
+
+    let discount = req.session.discount || 0;
+    let appliedCoupon = req.session.coupon || null;
+    let couponError = req.session.coupon_error || null;
+    let couponSuccess = req.session.coupon_success || null;
+    delete req.session.coupon_error;
+    delete req.session.coupon_success;
+
+    // Kiểm tra tính hiệu lực của mã giảm giá đã áp dụng trong Database
+    if (appliedCoupon && appliedCoupon.ma_giam_gia) {
+        try {
+            const checkCoupon = await Coupon.findOne({ ma_giam_gia: appliedCoupon.ma_giam_gia }).lean();
+            const now = new Date();
+
+            if (!checkCoupon) {
+                couponError = `Mã giảm giá "${appliedCoupon.ma_giam_gia}" không còn tồn tại trên hệ thống!`;
+                req.session.coupon = null;
+                req.session.discount = 0;
+                discount = 0;
+                appliedCoupon = null;
+            } else if (checkCoupon.trang_thai === 0) {
+                couponError = `Mã giảm giá "${checkCoupon.ma_giam_gia}" hiện đang tạm khóa hoặc đã ngưng áp dụng!`;
+                req.session.coupon = null;
+                req.session.discount = 0;
+                discount = 0;
+                appliedCoupon = null;
+            } else if (checkCoupon.ngay_ket_thuc && new Date(checkCoupon.ngay_ket_thuc) < now) {
+                const expDate = new Date(checkCoupon.ngay_ket_thuc);
+                const expDateStr = `${expDate.getDate().toString().padStart(2, '0')}/${(expDate.getMonth() + 1).toString().padStart(2, '0')}/${expDate.getFullYear()}`;
+                couponError = `Mã giảm giá "${checkCoupon.ma_giam_gia}" đã hết hạn sử dụng (hết hạn ngày ${expDateStr}) và đã được gỡ bỏ khỏi đơn hàng!`;
+                req.session.coupon = null;
+                req.session.discount = 0;
+                discount = 0;
+                appliedCoupon = null;
+            }
+        } catch (e) {
+            console.error('Lỗi kiểm tra coupon tại checkout:', e);
+        }
+    }
+
+    // Bổ sung tên tiếng Anh cho các sản phẩm trong giỏ hàng nếu chưa có
+    if (cart.length > 0) {
+        try {
+            const productIds = cart.map(i => i.sanpham_id).filter(Boolean);
+            const products = await Product.find({ _id: { $in: productIds } })
+                .select('_id ten_sanpham ten_sanpham_en')
+                .lean();
+            const pMap = new Map(products.map(p => [String(p._id), p]));
+            cart.forEach(item => {
+                const p = pMap.get(String(item.sanpham_id));
+                if (p) {
+                    item.ten_sanpham_en = p.ten_sanpham_en || '';
+                }
+            });
+        } catch (e) {
+            console.error('Lỗi nạp tên tiếng Anh cho checkout:', e);
+        }
+    }
+
+    const subtotal = cart.reduce((sum, item) => sum + (item.gia * item.so_luong), 0);
+    // Đơn hàng từ 500k trở lên được miễn phí ship, ngược lại phí 30k
+    const shippingFee = subtotal >= 500000 ? 0 : 30000;
+    const total = Math.max(0, subtotal - discount + shippingFee);
+
+    // Gợi ý voucher phù hợp với giá cả đơn hàng hiện tại
+    // Chỉ hiển thị voucher khi đơn hàng đạt giá trị tối thiểu, nếu không hợp lý thì mảng rỗng []
+    let eligibleCoupons = [];
+    try {
+        const now = new Date();
+        const activeCoupons = await Coupon.find({
+            trang_thai: 1,
+            ngay_ket_thuc: { $gte: now },
+            $or: [
+                { ngay_bat_dau: { $exists: false } },
+                { ngay_bat_dau: null },
+                { ngay_bat_dau: { $lte: now } }
+            ]
+        }).sort({ gia_tri_toi_thieu: 1 }).lean();
+
+        eligibleCoupons = activeCoupons.filter(c => {
+            const min = parseFloat(c.gia_tri_toi_thieu?.toString() || 0);
+            return subtotal >= min;
+        });
+    } catch (err) {
+        console.error('Lỗi nạp eligibleCoupons checkout:', err);
+    }
+
+    res.render('thanhToan', {
+        title: 'Thanh Toán Đơn Hàng — H-CAP',
+        cart,
+        subtotal,
+        discount,
+        shippingFee,
+        total,
+        appliedCoupon,
+        eligibleCoupons,
+        couponError,
+        couponSuccess,
+        page: 'order'
+    });
+};
+
+/**
+ * Xử lý đặt hàng mới (Place Order)
+ * Lưu thông tin đơn, giảm số lượng tồn kho, gửi email thông báo và chuyển hướng thanh toán
+ */
+export const placeOrder = async (req, res) => {
+    try {
+        const cart = req.session.cart || [];
+        if (cart.length === 0) {
+            return res.redirect('/giohang');
+        }
+
+        const {
+            fullname,
+            phone,
+            email,
+            province,
+            district,
+            ward,
+            detail_address,
+            address,
+            notes,
+            payment_method = 'cod'
+        } = req.body;
+
+        let discount = req.session.discount || 0;
+        let coupon = req.session.coupon || null;
+        const subtotal = cart.reduce((sum, item) => sum + (item.gia * item.so_luong), 0);
+        const shippingFee = subtotal >= 500000 ? 0 : 30000;
+
+        // Kiểm tra lại tính hợp lệ của mã giảm giá trong Database lúc bấm Đặt Hàng
+        if (coupon && coupon.ma_giam_gia) {
+            const checkCoupon = await Coupon.findOne({ ma_giam_gia: coupon.ma_giam_gia }).lean();
+            const now = new Date();
+
+            if (!checkCoupon || checkCoupon.trang_thai === 0 || (checkCoupon.ngay_ket_thuc && new Date(checkCoupon.ngay_ket_thuc) < now)) {
+                const code = coupon.ma_giam_gia;
+                req.session.coupon = null;
+                req.session.discount = 0;
+                discount = 0;
+                coupon = null;
+
+                const expDate = checkCoupon?.ngay_ket_thuc ? new Date(checkCoupon.ngay_ket_thuc) : null;
+                const expDateStr = expDate ? `${expDate.getDate().toString().padStart(2, '0')}/${(expDate.getMonth() + 1).toString().padStart(2, '0')}/${expDate.getFullYear()}` : '';
+                const expiredMsg = expDateStr
+                    ? `Mã giảm giá "${code}" đã hết hạn sử dụng vào ngày ${expDateStr}! Mã đã tự động gỡ bỏ, vui lòng kiểm tra lại tổng tiền trước khi đặt hàng.`
+                    : `Mã giảm giá "${code}" không còn hiệu lực hoặc đã hết hạn!`;
+
+                return res.render('thanhToan', {
+                    title: 'Thanh Toán Đơn Hàng — H-CAP',
+                    cart,
+                    subtotal,
+                    discount: 0,
+                    shippingFee,
+                    total: Math.max(0, subtotal + shippingFee),
+                    appliedCoupon: null,
+                    couponError: expiredMsg,
+                    error: expiredMsg,
+                    page: 'order'
+                });
+            }
+        }
+
+        const total = Math.max(0, subtotal - discount + shippingFee);
+
+        // Chuẩn hóa và kiểm tra địa chỉ (bắt buộc chọn Tỉnh/Thành để phục vụ Ads và giao vận)
+        const selectedProvince = (province || '').trim();
+        const selectedDistrict = (district || '').trim();
+        const selectedWard = (ward || '').trim();
+        const detailAddr = (detail_address || '').trim();
+
+        if (!selectedProvince) {
+            return res.render('thanhToan', {
+                title: 'Thanh Toán Đơn Hàng — H-CAP',
+                cart,
+                subtotal,
+                discount,
+                shippingFee,
+                total,
+                appliedCoupon,
+                page: 'order',
+                error: 'Vui lòng chọn Tỉnh / Thành phố từ danh sách để hệ thống định vị giao hàng và ghi nhận thống kê chính xác.'
+            });
+        }
+
+        // Tạo chuỗi địa chỉ giao hàng hoàn chỉnh chuẩn format: [Số nhà, đường], [Phường/Xã], [Quận/Huyện], [Tỉnh/TP]
+        let fullFormattedAddress = '';
+        if (address && address.trim().includes(selectedProvince)) {
+            fullFormattedAddress = address.trim();
+        } else {
+            const addressParts = [];
+            if (detailAddr) addressParts.push(detailAddr);
+            else if (address) addressParts.push(address.trim());
+            if (selectedWard) addressParts.push(selectedWard);
+            if (selectedDistrict) addressParts.push(selectedDistrict);
+            if (selectedProvince) addressParts.push(selectedProvince);
+            fullFormattedAddress = addressParts.join(', ');
+        }
+
+        // Sinh mã đơn hàng duy nhất: HCAP + 4 số cuối timestamp + 2 số ngẫu nhiên
+        const timestamp = Date.now();
+        const randNum = Math.floor(10 + Math.random() * 90);
+        const orderCode = 'HCAP' + timestamp.toString().slice(-4) + randNum.toString();
+
+        // Tạo bản ghi đơn hàng mới trong cơ sở dữ liệu
+        const newOrder = await Order.create({
+            _id: timestamp + randNum,
+            ma_donhang: orderCode,
+            user_id: req.session.user ? req.session.user._id : null,
+            nguoi_nhan: fullname,
+            dien_thoai: phone,
+            email: email || (req.session.user ? req.session.user.email : ''),
+            dia_chi: fullFormattedAddress,
+            tinh_thanh: selectedProvince,
+            quan_huyen: selectedDistrict,
+            phuong_xa: selectedWard,
+            ghi_chu: notes || '',
+            phuong_thuc_tt: payment_method,
+            trang_thai_tt: (payment_method === 'cod') ? 'chua_thanh_toan' : 'cho_xac_nhan',
+            trang_thai_donhang: 'cho_xu_ly',
+            tong_tien_hang: subtotal,
+            giam_gia: discount,
+            ma_giam_gia: coupon ? coupon.ma_giam_gia : '',
+            phi_van_chuyen: shippingFee,
+            tong_thanh_toan: total,
+            san_pham: cart.map(item => ({
+                sanpham_id: item.sanpham_id,
+                ten_sanpham: item.ten_sanpham,
+                hinh_anh: item.hinh_anh,
+                so_luong: item.so_luong,
+                don_gia: item.gia,
+                thanh_tien: item.gia * item.so_luong,
+                mau_sac: item.mau_sac,
+                kich_thuoc: item.kich_thuoc
+            })),
+            created_at: new Date(),
+            updated_at: new Date()
+        });
+
+        // Trừ số lượng tồn kho của các sản phẩm vừa mua và ghi nhật ký xuất kho bán hàng
+        for (const item of cart) {
+            if (item.sanpham_id) {
+                await Product.updateOne(
+                    { _id: isNaN(item.sanpham_id) ? item.sanpham_id : Number(item.sanpham_id) },
+                    { $inc: { so_luong_tong: -item.so_luong } }
+                );
+
+                // Ghi nhận biến động xuất kho bán hàng
+                await StockHistory.create({
+                    sanpham_id: item.sanpham_id,
+                    ten_sanpham: item.ten_sanpham || '',
+                    hinh_anh: item.hinh_anh || '',
+                    so_luong_nhap: -Math.abs(item.so_luong),
+                    loai: 'xuat',
+                    gia_nhap: 0,
+                    nha_cung_cap: `Đơn hàng #${orderCode}`,
+                    ghi_chu: `Xuất bán đơn hàng #${orderCode}`,
+                    nguoi_nhap: fullname || (req.session.user ? req.session.user.ho_ten : 'Khách mua hàng'),
+                    user_email: email || (req.session.user ? req.session.user.email : ''),
+                    donhang_id: newOrder._id || orderCode,
+                    created_at: new Date()
+                });
+            }
+        }
+
+        // Xóa giỏ hàng và voucher trong phiên làm việc của khách & trong Database
+        if (req.session.user) {
+            await Cart.deleteOne({ user_id: req.session.user._id });
+        }
+        req.session.cart = [];
+        req.session.coupon = null;
+        req.session.discount = 0;
+
+        // Gửi email xác nhận đặt hàng thành công chạy ngầm
+        sendOrderConfirmationEmail(newOrder).catch(err => {
+            console.error('Lỗi ngầm khi gửi email xác nhận:', err.message);
+        });
+
+        // Xử lý riêng nếu khách chọn phương thức thanh toán trực tuyến PayOS
+        if (payment_method === 'payos') {
+            const payOS = getPayOS();
+            if (payOS) {
+                try {
+                    const baseUrl = (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+                    // Sinh mã số nguyên an toàn cho PayOS
+                    const payosOrderCode = Number(`${timestamp.toString().slice(-6)}${randNum}`);
+                    const finalAmount = Math.round(total);
+
+                    const paymentLinkData = {
+                        orderCode: payosOrderCode,
+                        amount: finalAmount,
+                        description: `TT ${orderCode}`.replace(/[^a-zA-Z0-9 ]/g, '').slice(0, 25),
+                        items: buildPayOSItems(cart, finalAmount, Math.round(shippingFee || 0), orderCode),
+                        returnUrl: `${baseUrl}/payos/success?order_id=${orderCode}`,
+                        cancelUrl: `${baseUrl}/payos/cancel?order_id=${orderCode}`
+                    };
+
+                    const paymentLink = await createPayOSLink(paymentLinkData);
+                    if (paymentLink && paymentLink.checkoutUrl) {
+                        newOrder.payos_order_code = payosOrderCode;
+                        await newOrder.save();
+                        return res.redirect(paymentLink.checkoutUrl);
+                    }
+                } catch (payosErr) {
+                    console.error('[PayOS] Lỗi khi tạo link thanh toán PayOS:', payosErr.message || payosErr);
+                    return res.redirect(`/success?order_id=${orderCode}&payos_error=1`);
+                }
+            } else {
+                console.warn('[PayOS] Chưa cấu hình API Key trong file .env. Chuyển sang thanh toán VietQR trực tiếp.');
+                return res.redirect(`/success?order_id=${orderCode}&payos_missing_key=1`);
+            }
+        }
+
+        res.redirect(`/success?order_id=${orderCode}`);
+    } catch (error) {
+        console.error('Error placing order:', error);
+        res.status(500).render('order', {
+            title: 'Thanh Toán Đơn Hàng',
+            cart: req.session.cart || [],
+            subtotal: 0,
+            discount: 0,
+            shippingFee: 0,
+            total: 0,
+            appliedCoupon: null,
+            page: 'order',
+            error: 'Đã có lỗi xảy ra khi tạo đơn hàng: ' + (error.message || 'Vui lòng thử lại!')
+        });
+    }
+};
+
+/**
+ * Xử lý callback thành công từ cổng thanh toán PayOS (Return URL)
+ */
+export const getPayOSSuccess = async (req, res) => {
+    try {
+        const orderId = req.query.order_id;
+        const orderCode = req.query.orderCode;
+        const payosId = req.query.id;
+
+        const queryCond = [];
+        if (orderId) queryCond.push({ ma_donhang: orderId });
+        if (orderCode && !isNaN(orderCode)) queryCond.push({ payos_order_code: Number(orderCode) });
+        if (orderId && !isNaN(orderId)) queryCond.push({ payos_order_code: Number(orderId) });
+
+        let order = null;
+        if (queryCond.length > 0) {
+            order = await Order.findOne({ $or: queryCond });
+        }
+
+        if (order) {
+            // Đồng bộ trực tiếp với PayOS API để đảm bảo trạng thái chính xác 100%
+            await syncOrderWithPayOS(order);
+
+            // Phòng trường hợp API mạng chậm nhưng PayOS redirect với code 00 hoặc PAID
+            if (order.trang_thai_tt !== 'da_thanh_toan' && (req.query.status === 'PAID' || req.query.code === '00' || !req.query.cancel)) {
+                order.trang_thai_tt = 'da_thanh_toan';
+                if (order.trang_thai_donhang === 'cho_xu_ly') {
+                    order.trang_thai_donhang = 'da_xac_nhan';
+                }
+                order.updated_at = new Date();
+                if (!order.shipping_logs) order.shipping_logs = [];
+                order.shipping_logs.push({
+                    trang_thai_vc: 'cho_lay_hang',
+                    mo_ta: `Thanh toán thành công qua cổng PayOS (VietQR). Đơn hàng đã được xác nhận tự động. Mã GD: ${payosId || order.payos_order_code}`,
+                    dia_diem: 'Cổng Thanh Toán PayOS',
+                    nguoi_cap_nhat: 'PayOS Return URL',
+                    created_at: new Date()
+                });
+                await order.save();
+            }
+
+            console.log(`[PayOS ReturnURL] Đơn hàng #${order.ma_donhang} đã được xác nhận thanh toán tự động.`);
+            return res.redirect(`/success?order_id=${order.ma_donhang}&payos_paid=1`);
+        }
+
+        res.redirect(`/success?${orderId ? 'order_id=' + orderId : ''}&payos_paid=1`);
+    } catch (error) {
+        console.error('Error handling PayOS success:', error);
+        res.redirect('/');
+    }
+};
+
+/**
+ * Hàm hỗ trợ tự động hủy đơn và hoàn trả tồn kho vào sản phẩm khi hủy PayOS
+ */
+const cancelAndRefundStock = async (order, reason = 'Khách hàng hủy thanh toán trên cổng PayOS', updater = 'Hệ Thống PayOS') => {
+    if (!order || order.trang_thai_donhang === 'da_huy') return false;
+
+    // Hoàn trả lại số lượng tồn kho sản phẩm nếu chưa hoàn kho
+    if (!order.da_hoan_kho && Array.isArray(order.san_pham)) {
+        for (const item of order.san_pham) {
+            if (item.sanpham_id) {
+                await Product.updateOne(
+                    { _id: isNaN(item.sanpham_id) ? item.sanpham_id : Number(item.sanpham_id) },
+                    { $inc: { so_luong_tong: item.so_luong } }
+                );
+
+                // Ghi nhận biến động hoàn kho do hủy đơn
+                await StockHistory.create({
+                    sanpham_id: item.sanpham_id,
+                    ten_sanpham: item.ten_sanpham || '',
+                    hinh_anh: item.hinh_anh || '',
+                    so_luong_nhap: Math.abs(item.so_luong),
+                    loai: 'hoan_kho',
+                    gia_nhap: 0,
+                    nha_cung_cap: `Đơn hàng #${order.ma_donhang}`,
+                    ghi_chu: `Hoàn kho do hủy đơn #${order.ma_donhang}`,
+                    nguoi_nhap: updater || 'Hệ Thống PayOS',
+                    user_email: order.email || '',
+                    donhang_id: order._id || order.ma_donhang,
+                    created_at: new Date()
+                });
+            }
+        }
+        order.da_hoan_kho = true;
+    }
+
+    // Cập nhật trạng thái đơn hàng sang đã hủy
+    order.trang_thai_donhang = 'da_huy';
+    order.trang_thai_tt = 'chua_thanh_toan';
+    order.is_admin_seen = false; // Bật cờ để Admin nhận biết đơn có thay đổi / cần xử lý
+    order.updated_at = new Date();
+
+    // Ghi nhận nhật ký vận chuyển
+    if (!order.shipping_logs) order.shipping_logs = [];
+    order.shipping_logs.push({
+        trang_thai_vc: 'that_bai',
+        mo_ta: reason,
+        dia_diem: 'Cổng Thanh Toán PayOS',
+        nguoi_cap_nhat: updater,
+        created_at: new Date()
+    });
+
+    await order.save();
+    return true;
+};
+
+/**
+ * Xử lý callback khi người dùng bấm Hủy thanh toán trên cổng PayOS
+ */
+export const getPayOSCancel = async (req, res) => {
+    try {
+        const orderId = req.query.order_id || req.query.orderCode;
+        if (orderId) {
+            const order = await Order.findOne({
+                $or: [
+                    { ma_donhang: orderId },
+                    { payos_order_code: isNaN(orderId) ? null : Number(orderId) },
+                    { _id: isNaN(orderId) ? orderId : Number(orderId) }
+                ]
+            });
+
+            if (order && order.trang_thai_tt !== 'da_thanh_toan' && order.trang_thai_donhang !== 'da_huy') {
+                // Giữ đơn hàng ở trạng thái chưa thanh toán để khách hàng có thể tiếp tục thanh toán lại bất kỳ lúc nào
+                order.trang_thai_tt = 'chua_thanh_toan';
+                order.updated_at = new Date();
+                await order.save();
+                console.log(`[PayOS Cancel] Khách hàng tạm dừng thanh toán PayOS đơn #${order.ma_donhang}. Đơn được lưu ở trạng thái Chưa thanh toán.`);
+            }
+        }
+
+        if (req.session.user) {
+            return res.redirect(`/my-orders?info=${encodeURIComponent('Bạn đã tạm dừng thanh toán PayOS. Bạn có thể bấm "Thanh Toán PayOS" trong danh sách đơn để thanh toán lại bất kỳ lúc nào.')}`);
+        }
+        res.redirect(`/success?order_id=${orderId}&payos_cancel=1`);
+    } catch (error) {
+        console.error('Error handling PayOS cancel:', error);
+        res.redirect('/my-orders');
+    }
+};
+
+/**
+ * Tiếp tục kết nối thanh toán đơn hàng qua cổng PayOS (cho đơn chưa thanh toán)
+ */
+export const continuePayOSPayment = async (req, res) => {
+    try {
+        const orderId = req.params.orderId;
+        if (!orderId) {
+            return res.redirect('/my-orders');
+        }
+
+        const order = await Order.findOne({
+            $or: [
+                { ma_donhang: orderId },
+                { _id: isNaN(orderId) ? orderId : Number(orderId) }
+            ]
+        });
+
+        if (!order) {
+            console.error(`[PayOS Retry] Không tìm thấy đơn hàng: ${orderId}`);
+            return res.redirect('/my-orders');
+        }
+
+        // Kiểm tra quyền: nếu tài khoản có đăng nhập thì chỉ xem đơn của mình
+        if (req.session.user && order.user_id && String(order.user_id) !== String(req.session.user._id)) {
+            return res.redirect('/my-orders');
+        }
+
+        // Nếu đơn hàng đã bị hủy
+        if (order.trang_thai_donhang === 'da_huy') {
+            return res.redirect(`/my-orders?error=${encodeURIComponent('Đơn hàng này đã bị hủy, không thể tiếp tục thanh toán.')}`);
+        }
+
+        // Nếu đơn hàng đã thanh toán rồi
+        if (order.trang_thai_tt === 'da_thanh_toan') {
+            return res.redirect(`/my-orders?info=${encodeURIComponent('Đơn hàng này đã được thanh toán thành công!')}`);
+        }
+
+        const payOS = getPayOS();
+        if (!payOS) {
+            console.error('[PayOS Retry] Chưa cấu hình PayOS trong file .env');
+            return res.redirect(`/success?order_id=${order.ma_donhang}&payos_error=1`);
+        }
+
+        const baseUrl = (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+        
+        // Tạo orderCode số nguyên duy nhất cho giao dịch mới trên PayOS
+        const timestamp = Date.now().toString().slice(-6);
+        const randNum = Math.floor(100 + Math.random() * 900);
+        const payosOrderCode = Number(`${timestamp}${randNum}`);
+        const finalAmount = Math.round(Number(order.tong_thanh_toan) || 0);
+
+        const paymentLinkData = {
+            orderCode: payosOrderCode,
+            amount: finalAmount,
+            description: `TT ${order.ma_donhang}`.replace(/[^a-zA-Z0-9 ]/g, '').slice(0, 25),
+            items: buildPayOSItems(order.san_pham, finalAmount, Math.round(order.phi_van_chuyen || 0), order.ma_donhang),
+            returnUrl: `${baseUrl}/payos/success?order_id=${order.ma_donhang}`,
+            cancelUrl: `${baseUrl}/payos/cancel?order_id=${order.ma_donhang}`
+        };
+
+        const paymentLink = await createPayOSLink(paymentLinkData);
+        if (paymentLink && paymentLink.checkoutUrl) {
+            order.payos_order_code = payosOrderCode;
+            order.phuong_thuc_tt = 'payos';
+            await order.save();
+            return res.redirect(paymentLink.checkoutUrl);
+        } else {
+            throw new Error('Cổng PayOS không trả về đường dẫn thanh toán.');
+        }
+    } catch (err) {
+        console.error('[PayOS Retry] Lỗi khi tạo link thanh toán PayOS:', err.message || err);
+        return res.redirect(`/success?order_id=${req.params.orderId}&payos_error=1`);
+    }
+};
+
+/**
+ * Xử lý Webhook IPN nhận kết quả thanh toán từ Server PayOS
+ */
+export const handlePayOSWebhook = async (req, res) => {
+    try {
+        const webhookData = verifyPayOSWebhook(req.body);
+
+        if (webhookData && webhookData.orderCode) {
+            // Khớp đơn hàng theo mã đơn PayOS
+            const order = await Order.findOne({
+                $or: [
+                    { payos_order_code: webhookData.orderCode },
+                    { payos_order_code: Number(webhookData.orderCode) }
+                ]
+            });
+
+            if (order) {
+                const isCancelled = req.body?.data?.status === 'CANCELLED' || 
+                                    req.body?.desc?.toLowerCase().includes('cancel') ||
+                                    webhookData?.status === 'CANCELLED' ||
+                                    req.body?.cancel === true;
+
+                if (isCancelled && order.trang_thai_tt !== 'da_thanh_toan' && order.trang_thai_donhang !== 'da_huy') {
+                    await cancelAndRefundStock(
+                        order,
+                        `PayOS Webhook thông báo hủy thanh toán (Mã GD: ${webhookData.orderCode}). Đơn hàng tự động hủy & hoàn kho.`,
+                        'PayOS Webhook'
+                    );
+                    console.log(`[PayOS Webhook] ❌ Đơn hàng #${order.ma_donhang} đã hủy tự động qua Webhook.`);
+                } else if (order.trang_thai_tt !== 'da_thanh_toan' && !isCancelled) {
+                    const tx = webhookData || req.body?.data || {};
+                    if (tx.counterAccountNumber) {
+                        order.payer_bank_account = tx.counterAccountNumber;
+                        order.payer_bank_code = tx.counterAccountBankId || tx.counterAccountBankName || '';
+                        order.payer_bank_name = tx.counterAccountBankName || '';
+                        order.payer_account_name = cleanAccountName(tx.counterAccountName || '');
+                    }
+
+                    order.trang_thai_tt = 'da_thanh_toan';
+                    order.trang_thai_donhang = 'da_xac_nhan';
+                    order.updated_at = new Date();
+                    // Ghi log hành trình tự động
+                    if (!order.shipping_logs) order.shipping_logs = [];
+                    order.shipping_logs.push({
+                        trang_thai_vc: 'cho_lay_hang',
+                        mo_ta: `Thanh toán xác nhận tự động từ PayOS Webhook. Mã giao dịch: ${webhookData.orderCode}`,
+                        dia_diem: 'PayOS IPN Server',
+                        nguoi_cap_nhat: 'PayOS Webhook',
+                        created_at: new Date()
+                    });
+                    await order.save();
+                    console.log(`[PayOS Webhook] ✅ Đơn hàng #${order.ma_donhang} đã thanh toán tự động – cập nhật thành công.`);
+                }
+            }
+        }
+        return res.json({ code: '00', message: 'success' });
+    } catch (error) {
+        console.error('[PayOS Webhook] Lỗi xử lý webhook:', error.message);
+        return res.json({ code: '01', message: error.message });
+    }
+};
+
+/**
+ * Hiển thị màn hình thông báo đặt hàng thành công kèm mã QR chuyển khoản VietQR
+ */
+export const getSuccess = async (req, res) => {
+    try {
+        const orderId = req.query.order_id;
+        let payosPaid = req.query.payos_paid === '1';
+        const payosCancel = req.query.payos_cancel === '1';
+        const payosMissingKey = req.query.payos_missing_key === '1';
+        const payosError = req.query.payos_error === '1';
+        let order = null;
+        if (orderId) {
+            order = await Order.findOne({ ma_donhang: orderId });
+            // Tự động kiểm tra và đồng bộ trạng thái nếu là đơn PayOS
+            if (order && order.phuong_thuc_tt === 'payos' && order.payos_order_code) {
+                if (order.trang_thai_tt !== 'da_thanh_toan') {
+                    const syncRes = await syncOrderWithPayOS(order);
+                    if (syncRes.status === 'PAID') {
+                        payosPaid = true;
+                    }
+                } else {
+                    payosPaid = true;
+                }
+            }
+            if (order) {
+                order = order.toObject();
+            }
+        }
+
+        // Thông tin tài khoản ngân hàng để tạo mã VietQR
+        const bankInfo = {
+            bankId: 'MB', // Ngân hàng Quân Đội MBBank
+            accountNo: '0388889999',
+            accountName: 'CONG TY TNHH H-CAP LUXURY',
+            amount: order ? order.tong_thanh_toan : 0,
+            memo: order ? order.ma_donhang : 'THANHTOAN'
+        };
+
+        const vietQrUrl = `https://img.vietqr.io/image/${bankInfo.bankId}-${bankInfo.accountNo}-compact2.png?amount=${bankInfo.amount}&addInfo=${encodeURIComponent(bankInfo.memo)}&accountName=${encodeURIComponent(bankInfo.accountName)}`;
+
+        res.render('datHangThanhCong', {
+            title: 'Đặt Hàng Thành Công — H-CAP',
+            order,
+            bankInfo,
+            vietQrUrl,
+            payosPaid,
+            payosCancel,
+            payosMissingKey,
+            payosError,
+            page: 'success'
+        });
+    } catch (error) {
+        console.error('Error loading success page:', error);
+        res.redirect('/');
+    }
+};
+
+/**
+ * Tải lên hình ảnh biên lai / bill chuyển khoản thanh toán
+ */
+export const uploadPaymentProof = async (req, res) => {
+    try {
+        const { order_id } = req.body;
+        if (!req.file || !order_id) {
+            return res.redirect(`/success?order_id=${order_id}`);
+        }
+
+        const fileName = req.file.filename;
+
+        await Order.updateOne(
+            { ma_donhang: order_id },
+            { 
+                bang_chung_tt: fileName,
+                trang_thai_tt: 'cho_xac_nhan',
+                updated_at: new Date()
+            }
+        );
+
+        res.redirect(`/success?order_id=${order_id}&uploaded=1`);
+    } catch (error) {
+        console.error('Error uploading payment proof:', error);
+        res.redirect('back');
+    }
+};
+
+/**
+ * Lấy danh sách lịch sử đơn hàng của khách hàng đang đăng nhập
+ */
+export const getMyOrders = async (req, res) => {
+    try {
+        if (!req.session.user) {
+            return res.redirect('/login');
+        }
+
+        const currentUserId = req.session.user._id;
+
+        // Chỉ truy vấn các đơn hàng thuộc về chính tài khoản người dùng hiện tại
+        // Đảm bảo khi Admin xóa tài khoản và người dùng đăng ký/đăng nhập lại sẽ set lại từ đầu (không bị dính đơn cũ)
+        const orders = await Order.find({ 
+            $or: [
+                { user_id: currentUserId },
+                { user_id: isNaN(currentUserId) ? null : Number(currentUserId) }
+            ]
+        }).sort({ created_at: -1 }).lean();
+
+        res.render('donHangCuaToi', {
+            title: 'Đơn Hàng Của Tôi — H-CAP',
+            orders,
+            page: 'my_orders',
+            successMessage: req.query.canceled === '1' ? 'Đã hủy đơn hàng thành công!' : null,
+            infoMessage: req.query.info || null,
+            errorMessage: req.query.error || null
+        });
+    } catch (error) {
+        console.error('Error fetching my orders:', error);
+        res.render('donHangCuaToi', {
+            title: 'Đơn Hàng Của Tôi',
+            orders: [],
+            page: 'my_orders',
+            error: 'Lỗi khi tải lịch sử đơn hàng.'
+        });
+    }
+};
+
+/**
+ * Khách hàng thực hiện hủy đơn hàng (chỉ hủy được khi đơn chưa được vận chuyển lấy hàng)
+ */
+export const cancelOrder = async (req, res) => {
+    try {
+        if (!req.session.user) {
+            return res.redirect('/login');
+        }
+
+        const orderId = req.params.id || req.body.order_id;
+        const reason = req.body.reason || 'Khách hàng tự hủy trên giao diện';
+
+        // Tìm đơn hàng khớp mã đơn và thuộc sở hữu của người dùng hiện tại
+        const order = await Order.findOne({
+            $and: [
+                {
+                    $or: [
+                        { _id: isNaN(orderId) ? orderId : Number(orderId) },
+                        { ma_donhang: orderId }
+                    ]
+                },
+                {
+                    $or: [
+                        { user_id: req.session.user._id },
+                        { user_id: isNaN(req.session.user._id) ? null : Number(req.session.user._id) }
+                    ]
+                }
+            ]
+        });
+
+        if (!order) {
+            return res.redirect('/my-orders?error=' + encodeURIComponent('Không tìm thấy đơn hàng hoặc bạn không có quyền hủy đơn này.'));
+        }
+
+        // Kiểm tra điều kiện: chỉ cho phép hủy khi chưa bàn giao đơn vị vận chuyển
+        const nonCancellableStatuses = ['da_lay_hang', 'dang_van_chuyen', 'dang_phan_cong', 'dang_giao', 'da_giao', 'hoan_hang'];
+        const currentShippingStatus = order.trang_thai_van_chuyen || '';
+
+        if (order.trang_thai_donhang === 'da_huy') {
+            return res.redirect('/my-orders?error=' + encodeURIComponent('Đơn hàng này đã bị hủy trước đó.'));
+        }
+
+        if (order.trang_thai_donhang === 'hoan_thanh') {
+            return res.redirect('/my-orders?error=' + encodeURIComponent('Đơn hàng đã hoàn tất giao hàng, không thể hủy.'));
+        }
+
+        if (nonCancellableStatuses.includes(currentShippingStatus)) {
+            return res.redirect('/my-orders?error=' + encodeURIComponent('Đơn hàng đã được đơn vị vận chuyển lấy hàng/đang giao. Bạn không thể tự hủy đơn lúc này!'));
+        }
+
+        // Hoàn trả lại số lượng tồn kho sản phẩm
+        if (!order.da_hoan_kho && Array.isArray(order.san_pham)) {
+            for (const item of order.san_pham) {
+                if (item.sanpham_id) {
+                    await Product.updateOne(
+                        { _id: isNaN(item.sanpham_id) ? item.sanpham_id : Number(item.sanpham_id) },
+                        { $inc: { so_luong_tong: item.so_luong } }
+                    );
+
+                    // Ghi nhận biến động hoàn kho do khách tự hủy đơn
+                    await StockHistory.create({
+                        sanpham_id: item.sanpham_id,
+                        ten_sanpham: item.ten_sanpham || '',
+                        hinh_anh: item.hinh_anh || '',
+                        so_luong_nhap: Math.abs(item.so_luong),
+                        loai: 'hoan_kho',
+                        gia_nhap: 0,
+                        nha_cung_cap: `Đơn hàng #${order.ma_donhang}`,
+                        ghi_chu: `Hoàn kho do khách hủy đơn #${order.ma_donhang}`,
+                        nguoi_nhap: req.session.user?.ho_ten || 'Khách hàng',
+                        user_email: req.session.user?.email || '',
+                        donhang_id: order._id || order.ma_donhang,
+                        created_at: new Date()
+                    });
+                }
+            }
+            order.da_hoan_kho = true;
+        }
+
+        // Cập nhật trạng thái đơn hàng thành đã hủy
+        order.trang_thai_donhang = 'da_huy';
+        order.updated_at = new Date();
+
+        // TỰ ĐỘNG HOÀN TIỀN NẾU ĐƠN ĐÃ THANH TOÁN QUA PAYOS
+        let refundLogNote = '';
+        if (order.phuong_thuc_tt === 'payos' && order.trang_thai_tt === 'da_thanh_toan') {
+            try {
+                const refundRes = await autoRefundPayOS(order, reason);
+                order.trang_thai_tt = 'da_hoan_tien';
+                order.refund_reference_id = refundRes.referenceId || '';
+                order.refund_at = new Date();
+                order.refund_amount = order.tong_thanh_toan;
+                order.refund_note = `Đã tự động tạo lệnh hoàn tiền ${(order.tong_thanh_toan || 0).toLocaleString('vi-VN')} ₫ về STK ${order.payer_bank_account} (${order.payer_bank_code}) qua PayOS Payout.`;
+                refundLogNote = ` • [Tự động hoàn tiền PayOS]: ${order.refund_note}`;
+                console.log(`[PayOS Auto Refund] ✅ ${order.refund_note}`);
+            } catch (refundErr) {
+                console.warn(`[PayOS Auto Refund] Chưa hoàn tự động được cho đơn #${order.ma_donhang}:`, refundErr.message);
+                order.trang_thai_tt = 'cho_hoan_tien';
+                order.refund_note = `Chờ hoàn tiền thủ công: ${refundErr.message}`;
+                refundLogNote = ` • [Chờ hoàn tiền]: Cần kiểm tra số dư chi hộ PayOS hoặc hoàn tiền thủ công.`;
+            }
+        }
+
+        // Ghi lại lịch sử hành trình vận chuyển
+        if (!order.shipping_logs) order.shipping_logs = [];
+        order.shipping_logs.push({
+            trang_thai_vc: 'that_bai',
+            mo_ta: `Khách hàng hủy đơn (Trước khi lấy hàng). Lý do: ${reason}${refundLogNote}`,
+            dia_diem: 'Store H-CAP Online',
+            nguoi_cap_nhat: req.session.user.ho_ten || 'Khách hàng',
+            created_at: new Date()
+        });
+
+        await order.save();
+
+        // Gửi email thông báo hủy đơn hàng tới khách hàng (chạy ngầm)
+        sendOrderCancelledEmail({
+            order,
+            reason: reason || 'Khách hàng yêu cầu hủy đơn trên hệ thống',
+            cancelledBy: req.session.user?.ho_ten || 'Khách hàng'
+        }).catch(err => console.error('[Mailer] Lỗi gửi email hủy đơn:', err.message));
+
+        res.redirect('/my-orders?canceled=1');
+    } catch (error) {
+        console.error('Error cancelling order:', error);
+        res.redirect('/my-orders?error=' + encodeURIComponent('Đã xảy ra lỗi trong quá trình hủy đơn hàng.'));
+    }
+};

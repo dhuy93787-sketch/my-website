@@ -1,0 +1,581 @@
+<%- include('partials/header') %>
+
+<div class="max-w-5xl mx-auto space-y-8 pb-16">
+    
+    <!-- TIÊU ĐỀ TRANG -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-panel p-6">
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 text-[11px] font-black uppercase tracking-wider border border-emerald-500/20">Product Creator Studio</span>
+                <span class="text-xs text-slate-500 font-semibold">Khởi Tạo Mẫu Nón Mới</span>
+            </div>
+            <h2 class="text-2xl font-black text-slate-900 tracking-tight mt-1">Thêm Mẫu Nón Mới Vào Bộ Sưu Tập</h2>
+        </div>
+
+        <a href="/admin/products" class="px-4 py-2 bg-white border border-slate-200 hover:border-emerald-500 text-slate-700 rounded-xl text-xs font-extrabold transition shadow-sm flex items-center gap-1.5">
+            <i class="fa-solid fa-arrow-left"></i> Quay lại danh sách
+        </a>
+    </div>
+
+    <!-- BIỂU MẪU CHÍNH -->
+    <form method="POST" action="/admin/products/add" enctype="multipart/form-data" id="productForm" class="space-y-8">
+        
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- CỘT TRÁI (2 CỘT): THÔNG TIN CƠ BẢN, GIÁ CẢ & THUỘC TÍNH SẢN PHẨM -->
+            <div class="lg:col-span-2 space-y-6">
+                
+                <!-- Thẻ Thông Tin Sản Phẩm Cơ Bản -->
+                <div class="glass-panel p-6 space-y-4">
+                    <h3 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-tag text-emerald-600"></i>
+                        <span>Thông Tin Cơ Bản</span>
+                    </h3>
+
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-700 mb-1.5">Tên Sản Phẩm (Tiếng Việt) <span class="text-red-500">*</span></label>
+                        <input type="text" name="ten_sanpham" id="productNameInput" required placeholder="Ví dụ: Nón Snapback Luxury H-CAP Golden Edition..." 
+                            class="w-full text-sm font-bold bg-white text-slate-900 rounded-xl px-4 py-3 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="block text-xs font-extrabold text-slate-700">Tên Sản Phẩm (Tiếng Anh)</label>
+                                <button type="button" id="btnTranslate" onclick="autoTranslateName(true)" 
+                                        class="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-0.5 rounded-full border border-emerald-200/80 transition-all flex items-center gap-1 cursor-pointer">
+                                    <i class="fa-solid fa-wand-magic-sparkles text-[10px] text-emerald-600"></i>
+                                    <span id="translateStatusText">Tự động dịch</span>
+                                </button>
+                            </div>
+                            <div class="relative">
+                                <input type="text" name="ten_sanpham_en" id="productNameEnInput" placeholder="Ví dụ: Luxury Golden Snapback Cap..." 
+                                    class="w-full text-xs font-bold bg-white text-slate-900 rounded-xl px-4 py-2.5 pr-9 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+                                <div id="translateSpinner" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-emerald-600">
+                                    <i class="fa-solid fa-circle-notch fa-spin text-xs"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-700 mb-1.5">Bộ Sưu Tập / Danh Mục <span class="text-red-500">*</span></label>
+                            <select name="danhmuc_id" required class="w-full text-xs font-bold bg-white text-slate-900 rounded-xl px-4 py-2.5 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <% if (categories) { %>
+                                    <% categories.forEach(c => { %>
+                                        <option value="<%= c._id %>"><%= c.ten_danhmuc %></option>
+                                    <% }) %>
+                                <% } %>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Xem trước định dạng đường dẫn SEO (SEO Live Preview) -->
+                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">SEO Slug Preview (Google Card)</span>
+                        <div class="text-xs font-bold text-emerald-700 font-mono" id="seoPreviewSlug">
+                            https://hcap.vn/sanphamchitiet/<span id="slugPreviewText" class="text-emerald-900">ten-san-pham-mau</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bảng Ma Trận Định Giá & Thiết Lập Lợi Nhuận -->
+                <div class="glass-panel p-6 space-y-4">
+                    <h3 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-coins text-emerald-600"></i>
+                        <span>Thiết Lập Giá Bán & Lợi Nhuận (Live Calculator)</span>
+                    </h3>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-700 mb-1.5">Giá Bán Lẻ (VNĐ) <span class="text-red-500">*</span></label>
+                            <input type="number" name="gia" id="retailPriceInput" required min="0" step="1000" placeholder="380000" 
+                                class="w-full text-sm font-black bg-white text-slate-900 rounded-xl px-4 py-2.5 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-700 mb-1.5">Giá Vốn Nhập (VNĐ)</label>
+                            <input type="number" name="gia_nhap" id="costPriceInput" min="0" step="1000" placeholder="180000" 
+                                class="w-full text-sm font-bold bg-white text-slate-900 rounded-xl px-4 py-2.5 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-700 mb-1.5">Giá Gốc Trước Giảm (VNĐ)</label>
+                            <input type="number" name="gia_cu" min="0" step="1000" placeholder="480000" 
+                                class="w-full text-sm font-medium bg-white text-slate-500 rounded-xl px-4 py-2.5 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <!-- Tiện ích tính toán biên lợi nhuận trực tiếp (Live Profit Widget) -->
+                    <div class="p-4 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-transparent border border-emerald-500/20 flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Lợi Nhuận Ước Tính Mỗi Chiếc</span>
+                            <div class="text-xl font-black text-emerald-700" id="calcProfitAmount">0 ₫</div>
+                        </div>
+                        <div>
+                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Tỷ Suất Biên Lợi Nhuận</span>
+                            <span class="px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300 inline-block mt-0.5" id="calcProfitMargin">
+                                0%
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thẻ Thông Số Kỹ Thuật Sản Phẩm -->
+                <div class="glass-panel p-6 space-y-4">
+                    <h3 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-emerald-600"></i>
+                        <span>Thuộc Tính & Thông Số Kỹ Thuật</span>
+                    </h3>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-700 mb-1.5">Khởi Tạo Số Lượng Kho</label>
+                            <input type="number" name="so_luong_tong" value="50" min="0" class="w-full text-xs font-black bg-white text-slate-800 rounded-xl px-3 py-2.5 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-700 mb-1.5">Chất Liệu Nón</label>
+                            <input type="text" name="chat_lieu" value="Cotton Twill 100%" list="materialList" class="w-full text-xs font-bold bg-white text-slate-800 rounded-xl px-3 py-2.5 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <datalist id="materialList">
+                                <option value="Cotton Twill 100%">
+                                <option value="Vải Nhung Gân (Corduroy)">
+                                <option value="Da Bò Nappa Cao Cấp">
+                                <option value="Vải Kaki Cao Cấp">
+                                <option value="Vải Dù Chống Thấm">
+                            </datalist>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-700 mb-1.5">Thương Hiệu</label>
+                            <input type="text" name="thuong_hieu" value="H-CAP Luxury" class="w-full text-xs font-bold bg-white text-slate-800 rounded-xl px-3 py-2.5 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <!-- Trình Quản Lý Bảng Màu Sản Phẩm -->
+                    <div class="bg-slate-50/90 rounded-2xl p-4 border border-slate-200 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <label class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-palette text-emerald-600"></i>
+                                    <span>Bảng Màu Sản Phẩm (Hỗ Trợ Nhiều Màu)</span>
+                                </label>
+                                <p class="text-[11px] text-slate-500">Thêm các màu sắc có sẵn của nón. Nếu có từ 2 màu trở lên, khách hàng bắt buộc phải chọn màu khi mua hàng.</p>
+                            </div>
+                            <span id="colorCountBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700 border border-slate-300">
+                                1 màu (Mặc định)
+                            </span>
+                        </div>
+
+                        <!-- Vùng chứa các thẻ màu đang chọn -->
+                        <div id="colorTagsContainer" class="flex flex-wrap items-center gap-2 min-h-[42px] p-2.5 bg-white rounded-xl border border-slate-200">
+                            <!-- Các thẻ màu được kết xuất tự động bằng JS -->
+                        </div>
+
+                        <!-- Ô nhập màu tùy chỉnh -->
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="customColorInput" placeholder="Nhập tên màu (vd: Xanh Rêu, Be Vintage, Đen Nhám...)" 
+                                   class="flex-1 text-xs font-semibold bg-white text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <button type="button" id="btnAddCustomColor" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-plus text-[10px]"></i> Thêm màu
+                            </button>
+                        </div>
+
+                        <!-- Các mẫu màu gợi ý sẵn -->
+                        <div class="pt-1">
+                            <span class="text-[11px] font-bold text-slate-500 block mb-1.5">Gợi ý màu phổ biến (Bấm để thêm nhanh):</span>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" class="preset-color-btn text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 text-slate-700 transition cursor-pointer" data-color="Đen">⚫ Đen</button>
+                                <button type="button" class="preset-color-btn text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 text-slate-700 transition cursor-pointer" data-color="Trắng">⚪ Trắng</button>
+                                <button type="button" class="preset-color-btn text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 text-slate-700 transition cursor-pointer" data-color="Be / Kem">🟡 Be / Kem</button>
+                                <button type="button" class="preset-color-btn text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 text-slate-700 transition cursor-pointer" data-color="Xanh Navy">🔵 Xanh Navy</button>
+                                <button type="button" class="preset-color-btn text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 text-slate-700 transition cursor-pointer" data-color="Xám / Ghi">🔘 Xám / Ghi</button>
+                                <button type="button" class="preset-color-btn text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 text-slate-700 transition cursor-pointer" data-color="Nâu / Bò">🟤 Nâu / Bò</button>
+                                <button type="button" class="preset-color-btn text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 text-slate-700 transition cursor-pointer" data-color="Xanh Rêu">🟢 Xanh Rêu</button>
+                                <button type="button" class="preset-color-btn text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 text-slate-700 transition cursor-pointer" data-color="Đỏ Đô">🔴 Đỏ Đô</button>
+                                <button type="button" class="preset-color-btn text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 text-slate-700 transition cursor-pointer" data-color="Hồng Pastel">🌸 Hồng Pastel</button>
+                                <button type="button" class="preset-color-btn text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 text-slate-700 transition cursor-pointer" data-color="Camo Rằn Ri">🌿 Camo Rằn Ri</button>
+                            </div>
+                        </div>
+
+                        <!-- Trường ẩn đồng bộ danh sách màu gửi lên máy chủ -->
+                        <input type="hidden" name="mau_sac" id="hidden_mau_sac" value="Đen Classic">
+                        <input type="hidden" name="danh_sach_mau" id="hidden_danh_sach_mau" value='["Đen Classic"]'>
+                    </div>
+
+                    <!-- Mô tả sản phẩm song ngữ (Việt - Anh) -->
+                    <div class="space-y-4 pt-2 border-t border-slate-100">
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-700 mb-1.5">Mô Tả Sản Phẩm (Tiếng Việt)</label>
+                            <textarea name="mo_ta" id="productDescInput" rows="3" placeholder="Nhập mô tả chi tiết phom dáng, đường thêu vi tính, khóa nón kim loại, hướng dẫn giặt sấy..." 
+                                class="w-full text-xs font-semibold bg-white text-slate-800 rounded-xl p-3 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="block text-xs font-extrabold text-slate-700">Mô Tả Sản Phẩm (Tiếng Anh - English)</label>
+                                <button type="button" id="btnTranslateDesc" onclick="autoTranslateDesc(true)"
+                                        class="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-0.5 rounded-full border border-emerald-200/80 transition-all flex items-center gap-1 cursor-pointer">
+                                    <i class="fa-solid fa-wand-magic-sparkles text-[10px] text-emerald-600"></i>
+                                    <span id="translateDescStatusText">Tự động dịch mô tả</span>
+                                </button>
+                            </div>
+                            <div class="relative">
+                                <textarea name="mo_ta_en" id="productDescEnInput" rows="3" placeholder="Enter English description for international customers..." 
+                                    class="w-full text-xs font-semibold bg-white text-slate-800 rounded-xl p-3 pr-8 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                                <div id="translateDescSpinner" class="hidden absolute right-3 top-3 text-emerald-600">
+                                    <i class="fa-solid fa-circle-notch fa-spin text-xs"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- CỘT PHẢI: QUẢN LÝ HÌNH ẢNH SẢN PHẨM & TRẠNG THÁI -->
+            <div class="space-y-6">
+                
+                <!-- Thẻ Hình Ảnh Đại Diện Chính & Xem Trước -->
+                <div class="glass-panel p-6 space-y-4">
+                    <h3 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-image text-emerald-600"></i>
+                        <span>Ảnh Đại Diện Chính <span class="text-red-500">*</span></span>
+                    </h3>
+
+                    <div class="space-y-3 text-center">
+                        <div class="w-full h-52 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center p-4 relative overflow-hidden group">
+                            <img id="mainImagePreview" src="/content/modern_black.jpg" alt="Preview" class="w-full h-full object-cover rounded-xl hidden">
+                            <div id="mainImagePlaceholder" class="space-y-2 text-slate-400">
+                                <i class="fa-solid fa-cloud-arrow-up text-3xl text-emerald-500"></i>
+                                <div class="text-xs font-bold text-slate-600">Bấm hoặc kéo thả ảnh vào đây</div>
+                                <div class="text-[10px] text-slate-400">PNG, JPG, WEBP tối đa 10MB</div>
+                            </div>
+                        </div>
+
+                        <input type="file" name="hinh_anh" id="mainImageInput" accept="image/*" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer">
+                    </div>
+                </div>
+
+                <!-- Thẻ Thư Viện Ảnh Phụ (Gallery) & Xem Trước -->
+                <div class="glass-panel p-6 space-y-4">
+                    <h3 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-images text-indigo-600"></i>
+                        <span>Thư Viện Ảnh Phụ (Gallery)</span>
+                    </h3>
+
+                    <p class="text-xs text-slate-500">Chọn cùng lúc nhiều góc chụp (mặt trước, mặt nghiêng, khóa nón, phom đội):</p>
+                    
+                    <input type="file" name="hinh_anh_phu" id="galleryInput" accept="image/*" multiple 
+                        class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
+
+                    <div id="galleryPreviewContainer" class="flex flex-wrap gap-2 pt-2 min-h-[50px]">
+                        <!-- Xem trước các ảnh phụ được tải lên -->
+                    </div>
+                </div>
+
+                <!-- Thẻ Tùy Chọn Hiển Thị & Phát Hành -->
+                <div class="glass-panel p-6 space-y-4">
+                    <h3 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-3">Tùy Chọn Hiển Thị</h3>
+
+                    <label class="flex items-center gap-3 cursor-pointer select-none">
+                        <input type="checkbox" name="is_featured" value="1" checked class="w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300">
+                        <div>
+                            <span class="text-xs font-black text-slate-800 block">Sản Phẩm Nổi Bật (Featured)</span>
+                            <span class="text-[11px] text-slate-400">Ghim lên đầu trang chủ & banner xu hướng</span>
+                        </div>
+                    </label>
+
+                    <button type="submit" class="w-full py-3.5 bg-gradient-to-r from-emerald-600 via-teal-500 to-emerald-500 text-white rounded-2xl text-xs font-black shadow-xl shadow-emerald-600/30 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-floppy-disk text-sm"></i>
+                        <span>Lưu & Phát Hành Mẫu Nón Mới</span>
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+
+    </form>
+
+</div>
+
+<script>
+    // Tự động dịch tên sản phẩm từ tiếng Việt sang tiếng Anh
+    let translateTimer = null;
+    let isManualEnEdit = false;
+
+    document.getElementById('productNameEnInput')?.addEventListener('input', function() {
+        isManualEnEdit = true;
+    });
+
+    async function autoTranslateName(force = false) {
+        const viInput = document.getElementById('productNameInput');
+        const enInput = document.getElementById('productNameEnInput');
+        const spinner = document.getElementById('translateSpinner');
+        const statusText = document.getElementById('translateStatusText');
+
+        const text = viInput ? viInput.value.trim() : '';
+        if (!text) return;
+
+        // Nếu không ép buộc dịch và người dùng đã tự chỉnh sửa tên tiếng Anh thì không ghi đè
+        if (!force && isManualEnEdit && enInput.value.trim().length > 0) return;
+
+        try {
+            if (spinner) spinner.classList.remove('hidden');
+            if (statusText) statusText.innerText = 'Đang dịch...';
+
+            const res = await fetch(`/api/translate?text=${encodeURIComponent(text)}`);
+            const data = await res.json();
+
+            if (data.success && data.translation) {
+                if (enInput) {
+                    enInput.value = data.translation;
+                    enInput.classList.add('ring-2', 'ring-emerald-500/50');
+                    setTimeout(() => enInput.classList.remove('ring-2', 'ring-emerald-500/50'), 1000);
+                }
+                if (statusText) {
+                    statusText.innerText = 'Đã dịch ✓';
+                    setTimeout(() => { if (statusText) statusText.innerText = 'Tự động dịch'; }, 2000);
+                }
+            }
+        } catch (e) {
+            console.error('Translation failed:', e);
+            if (statusText) statusText.innerText = 'Thử lại';
+        } finally {
+            if (spinner) spinner.classList.add('hidden');
+        }
+    }
+
+    // Xem trước đường dẫn SEO và tự động dịch tên khi người dùng gõ
+    document.getElementById('productNameInput')?.addEventListener('input', function() {
+        const text = this.value;
+        const slug = text.toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '');
+        document.getElementById('slugPreviewText').innerText = slug || 'ten-san-pham-mau';
+
+        // Trì hoãn gọi API dịch (chờ 650ms sau khi người dùng dừng gõ)
+        clearTimeout(translateTimer);
+        if (text.trim().length >= 3) {
+            translateTimer = setTimeout(() => {
+                autoTranslateName(false);
+            }, 650);
+        }
+    });
+
+    // Tự động dịch mô tả sản phẩm sang tiếng Anh
+    let translateDescTimer = null;
+    let isManualDescEnEdit = false;
+
+    document.getElementById('productDescEnInput')?.addEventListener('input', function() {
+        isManualDescEnEdit = true;
+    });
+
+    async function autoTranslateDesc(force = false) {
+        const viDescInput = document.getElementById('productDescInput');
+        const enDescInput = document.getElementById('productDescEnInput');
+        const spinner = document.getElementById('translateDescSpinner');
+        const statusText = document.getElementById('translateDescStatusText');
+
+        const text = viDescInput ? viDescInput.value.trim() : '';
+        if (!text) return;
+
+        if (!force && isManualDescEnEdit && enDescInput.value.trim().length > 0) return;
+
+        try {
+            if (spinner) spinner.classList.remove('hidden');
+            if (statusText) statusText.innerText = 'Đang dịch...';
+
+            const res = await fetch(`/api/translate?text=${encodeURIComponent(text)}`);
+            const data = await res.json();
+
+            if (data.success && data.translation) {
+                if (enDescInput) {
+                    enDescInput.value = data.translation;
+                    enDescInput.classList.add('ring-2', 'ring-emerald-500/50');
+                    setTimeout(() => enDescInput.classList.remove('ring-2', 'ring-emerald-500/50'), 1000);
+                }
+                if (statusText) {
+                    statusText.innerText = 'Đã dịch ✓';
+                    setTimeout(() => { if (statusText) statusText.innerText = 'Tự động dịch mô tả'; }, 2000);
+                }
+            }
+        } catch (e) {
+            console.error('Description translation failed:', e);
+            if (statusText) statusText.innerText = 'Thử lại';
+        } finally {
+            if (spinner) spinner.classList.add('hidden');
+        }
+    }
+
+    document.getElementById('productDescInput')?.addEventListener('input', function() {
+        const text = this.value;
+        clearTimeout(translateDescTimer);
+        if (text.trim().length >= 5) {
+            translateDescTimer = setTimeout(() => {
+                autoTranslateDesc(false);
+            }, 800);
+        }
+    });
+
+    document.getElementById('productDescInput')?.addEventListener('blur', function() {
+        if (this.value.trim().length >= 4) {
+            autoTranslateDesc(false);
+        }
+    });
+
+    // Bộ tính toán biên lợi nhuận thời gian thực
+    function updateProfitCalculator() {
+        const price = parseFloat(document.getElementById('retailPriceInput')?.value) || 0;
+        const cost = parseFloat(document.getElementById('costPriceInput')?.value) || 0;
+        const profit = price - cost;
+        const margin = price > 0 ? Math.round((profit / price) * 100) : 0;
+
+        document.getElementById('calcProfitAmount').innerText = profit.toLocaleString('vi-VN') + ' ₫';
+        document.getElementById('calcProfitMargin').innerText = margin + '%';
+        
+        const marginBadge = document.getElementById('calcProfitMargin');
+        if (margin >= 40) {
+            marginBadge.className = 'px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300 inline-block mt-0.5';
+        } else if (margin >= 20) {
+            marginBadge.className = 'px-3 py-1 rounded-full text-xs font-black bg-blue-100 text-blue-800 border border-blue-300 inline-block mt-0.5';
+        } else {
+            marginBadge.className = 'px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-800 border border-amber-300 inline-block mt-0.5';
+        }
+    }
+    document.getElementById('retailPriceInput')?.addEventListener('input', updateProfitCalculator);
+    document.getElementById('costPriceInput')?.addEventListener('input', updateProfitCalculator);
+
+    // Xem trước ảnh đại diện chính ngay lập tức
+    document.getElementById('mainImageInput')?.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                const img = document.getElementById('mainImagePreview');
+                img.src = evt.target.result;
+                img.classList.remove('hidden');
+                document.getElementById('mainImagePlaceholder').classList.add('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+
+    // Xem trước toàn bộ thư viện ảnh phụ ngay lập tức
+    document.getElementById('galleryInput')?.addEventListener('change', function(e) {
+        const container = document.getElementById('galleryPreviewContainer');
+        container.innerHTML = '';
+        Array.from(e.target.files).forEach(file => {
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                const div = document.createElement('div');
+                div.className = 'w-16 h-16 rounded-xl border border-slate-200 overflow-hidden shadow-sm shrink-0';
+                div.innerHTML = `<img src="${evt.target.result}" class="w-full h-full object-cover">`;
+                container.appendChild(div);
+            };
+            reader.readAsDataURL(file);
+        });
+    });
+
+    // ===== BỘ QUẢN LÝ THẺ MÀU SẮC SẢN PHẨM =====
+    let productColors = ['Đen'];
+
+    function renderColorTags() {
+        const container = document.getElementById('colorTagsContainer');
+        const badge = document.getElementById('colorCountBadge');
+        const hiddenMauSac = document.getElementById('hidden_mau_sac');
+        const hiddenDanhSachMau = document.getElementById('hidden_danh_sach_mau');
+        if (!container) return;
+
+        container.innerHTML = '';
+        if (productColors.length === 0) {
+            container.innerHTML = '<span class="text-xs text-slate-400 italic py-1 px-1">Chưa có màu nào. Vui lòng bấm chọn gợi ý hoặc nhập màu phía dưới.</span>';
+        } else {
+            productColors.forEach((color, idx) => {
+                const pill = document.createElement('div');
+                pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-black shadow-sm transition hover:bg-emerald-100';
+                pill.innerHTML = `
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+                    <span>${color}</span>
+                    <button type="button" class="btn-remove-color text-emerald-400 hover:text-rose-600 transition ml-1 cursor-pointer" data-index="${idx}" title="Xóa màu này">
+                        <i class="fa-solid fa-xmark text-xs pointer-events-none"></i>
+                    </button>
+                `;
+                container.appendChild(pill);
+            });
+        }
+
+        // Gán sự kiện xóa cho từng thẻ màu
+        container.querySelectorAll('.btn-remove-color').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const idx = parseInt(this.getAttribute('data-index'), 10);
+                productColors.splice(idx, 1);
+                renderColorTags();
+            });
+        });
+
+        if (badge) {
+            if (productColors.length >= 2) {
+                badge.className = 'text-[11px] font-black px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 flex items-center gap-1.5 shadow-sm';
+                badge.innerHTML = `<i class="fa-solid fa-bolt text-amber-600"></i> ${productColors.length} màu (Bắt buộc khách chọn)`;
+            } else if (productColors.length === 1) {
+                badge.className = 'text-[11px] font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200';
+                badge.innerHTML = `1 màu (Mặc định - không bắt chọn)`;
+            } else {
+                badge.className = 'text-[11px] font-bold px-3 py-1 rounded-full bg-rose-100 text-rose-700 border border-rose-200';
+                badge.innerHTML = `⚠️ Chưa có màu`;
+            }
+        }
+
+        if (hiddenMauSac) hiddenMauSac.value = productColors.join(', ');
+        if (hiddenDanhSachMau) hiddenDanhSachMau.value = JSON.stringify(productColors);
+    }
+
+    function addColorTag(name) {
+        const trimmed = (name || '').trim();
+        if (!trimmed) return;
+        // Tránh thêm màu trùng lặp
+        const exists = productColors.some(c => c.toLowerCase() === trimmed.toLowerCase());
+        if (exists) return;
+        productColors.push(trimmed);
+        renderColorTags();
+    }
+
+    // Xử lý ô nhập màu tùy chỉnh
+    const customColorInput = document.getElementById('customColorInput');
+    const btnAddCustomColor = document.getElementById('btnAddCustomColor');
+
+    function handleAddCustom() {
+        if (!customColorInput) return;
+        const val = customColorInput.value;
+        if (val.trim()) {
+            addColorTag(val);
+            customColorInput.value = '';
+            customColorInput.focus();
+        }
+    }
+
+    btnAddCustomColor?.addEventListener('click', handleAddCustom);
+    customColorInput?.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            handleAddCustom();
+        }
+    });
+
+    // Các nút chọn màu mẫu có sẵn
+    document.querySelectorAll('.preset-color-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const color = this.getAttribute('data-color');
+            if (color) addColorTag(color);
+        });
+    });
+
+    // Khởi tạo hiển thị ban đầu
+    renderColorTags();
+</script>
+
+<%- include('partials/footer') %>
