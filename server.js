@@ -19,6 +19,7 @@ import { validateUserSession } from './middlewares/authMiddleware.js';
 import webRoutes from './routes/web.js';
 import adminRoutes from './admin/routes/adminRoutes.js';
 import apiRoutes from './routes/api.js';
+import { createTransporter } from './utils/sendEmail.js';
 
 // Cấu hình môi trường & đường dẫn thư mục gốc
 dotenv.config();
@@ -163,4 +164,12 @@ app.listen(PORT, () => {
     console.log(`🛍️ Giao diện mua hàng: http://localhost:${PORT}`);
     console.log(`🔐 Quản trị viên (Admin): http://localhost:${PORT}/admin`);
     console.log(`🍃 Đã kết nối cơ sở dữ liệu MongoDB: ${mongoUri}`);
+
+    // Khởi tạo trước (warm-up) kết nối SMTP Pool chạy ngầm để email đầu tiên gửi đi cực nhanh
+    const mailer = createTransporter();
+    if (mailer) {
+        mailer.verify()
+            .then(() => console.log('📧 [Mailer] Kết nối SMTP Pool (Port 465 Direct TLS) đã sẵn sàng!'))
+            .catch(err => console.warn('⚠️ [Mailer] Không thể warm-up SMTP lúc khởi động:', err.message));
+    }
 });

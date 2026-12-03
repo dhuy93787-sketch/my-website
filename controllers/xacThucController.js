@@ -1,6 +1,6 @@
 import User from '../models/nguoiDung.js';
 import crypto from 'crypto';
-import { sendPasswordResetEmail, sendRegisterOtpEmail, sendWelcomeEmail, sendPasswordChangedSuccessEmail } from '../utils/sendEmail.js';
+import { createTransporter, sendPasswordResetEmail, sendRegisterOtpEmail, sendWelcomeEmail, sendPasswordChangedSuccessEmail } from '../utils/sendEmail.js';
 import { SERVER_BOOT_ID } from '../middlewares/authMiddleware.js';
 import { restoreAndMergeCart, syncCartToDb } from './gioHangController.js';
 
@@ -307,18 +307,17 @@ export const postRegister = async (req, res) => {
 
         req.session.last_otp_sent_at = Date.now();
 
-        // Tạo mã OTP ngẫu nhiên 6 chữ số và gửi qua email xác thực
-        const otp = Math.floor(100000 + Math.random() * 900000).toString();
-
-        const mailResult = await sendRegisterOtpEmail({ email, ho_ten, otp });
-        if (!mailResult.success) {
-            console.error('[Register] Gửi mã xác thực thất bại:', mailResult.error || mailResult.message);
+        // Kiểm tra nhanh cấu hình SMTP trước khi gửi (0ms, không chờ mạng)
+        if (!createTransporter()) {
+            console.error('[Register] Chưa cấu hình SMTP_USER/SMTP_PASS để gửi OTP.');
             req.session.register_old = { ho_ten, email, dien_thoai };
-            req.session.register_error = 'Không thể gửi email xác thực. Vui lòng kiểm tra lại địa chỉ email hoặc thử lại sau ít phút!';
+            req.session.register_error = 'Hệ thống gửi email chưa sẵn sàng. Vui lòng thử lại sau ít phút!';
             return req.session.save(() => res.redirect('/registration'));
         }
 
-        // Lưu thông tin đăng ký tạm vào session, chờ người dùng xác thực mã OTP (hiệu lực 5 phút theo chuẩn TMĐT lớn)
+        // Tạo mã OTP ngẫu nhiên 6 chữ số và lưu ngay vào session để chuyển trang tức thì (không chặn chờ SMTP)
+        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+
         req.session.pending_registration = {
             ho_ten,
             email,
@@ -330,7 +329,16 @@ export const postRegister = async (req, res) => {
             max_attempts: 5
         };
 
-        req.session.auth_info = `Mã xác thực OTP 6 số đã được gửi tới ${email}. Mã có hiệu lực trong vòng 5 phút!`;
+        // Gửi email OTP chạy nền ưu tiên cao để trang chuyển sang /verify-otp ngay lập tức
+        sendRegisterOtpEmail({ email, ho_ten, otp }).then(mailResult => {
+            if (!mailResult.success) {
+                console.error('[Register] Gửi mã xác thực nền thất bại:', mailResult.error || mailResult.message);
+            }
+        }).catch(err => {
+            console.error('[Register] Lỗi nền khi gửi OTP:', err.message);
+        });
+
+        req.session.auth_info = `Mã xác thực OTP 6 số đang được gửi tới ${email}. Vui lòng kiểm tra hộp thư (mã có hiệu lực trong 5 phút)!`;
         return req.session.save(() => res.redirect('/verify-otp'));
     } catch (error) {
         console.error('Lỗi khi gửi yêu cầu đăng ký:', error);
@@ -477,16 +485,23 @@ export const resendOtp = async (req, res) => {
         pending.otp_expires = Date.now() + 5 * 60 * 1000; // Gia hạn 5 phút mới
         pending.attempts = 0; // Đặt lại số lần thử
 
-        const mailResult = await sendRegisterOtpEmail({
+        if (!createTransporter()) {
+            req.session.auth_error = 'Hệ thống gửi email chưa sẵn sàng. Vui lòng thử lại sau ít phút!';
+            return res.redirect('/verify-otp');
+        }
+
+        // Gửi lại email OTP chạy nền ưu tiên cao để phản hồi tức thì
+        sendRegisterOtpEmail({
             email: pending.email,
             ho_ten: pending.ho_ten,
             otp: newOtp
+        }).then(mailResult => {
+            if (!mailResult.success) {
+                console.error('[ResendOTP] Gửi lại OTP thất bại:', mailResult.error || mailResult.message);
+            }
+        }).catch(err => {
+            console.error('[ResendOTP] Lỗi nền gửi lại OTP:', err.message);
         });
-
-        if (!mailResult.success) {
-            req.session.auth_error = 'Không thể gửi lại email. Vui lòng thử lại sau ít phút!';
-            return res.redirect('/verify-otp');
-        }
 
         req.session.auth_info = `Đã gửi lại mã OTP mới tới email ${pending.email}. Mã có hiệu lực trong 5 phút!`;
         req.session.save(() => res.redirect('/verify-otp'));

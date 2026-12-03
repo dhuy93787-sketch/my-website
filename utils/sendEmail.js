@@ -8,7 +8,29 @@ dotenv.config();
 let cachedTransporter = null;
 let cachedTransporterKey = '';
 
-// Khởi tạo dịch vụ gửi email (Nodemailer Transporter) với Connection Pool & Throttling
+// Lấy URL gốc công khai của website (ưu tiên biến môi trường Render khi deploy)
+const getPublicBaseUrl = () => {
+    const raw = (process.env.BASE_URL || '').trim();
+    const renderUrl = (process.env.RENDER_EXTERNAL_URL || '').trim();
+    if (raw && !raw.includes('localhost') && !raw.includes('127.0.0.1')) {
+        return raw.replace(/\/+$/, '');
+    }
+    if (renderUrl) {
+        return renderUrl.replace(/\/+$/, '');
+    }
+    return (raw || 'http://localhost:3000').replace(/\/+$/, '');
+};
+
+// Reset transporter khi kết nối pool gặp lỗi mạng để lần thử sau tạo socket mới sạch sẽ
+const resetTransporter = () => {
+    if (cachedTransporter && typeof cachedTransporter.close === 'function') {
+        try { cachedTransporter.close(); } catch (_) {}
+    }
+    cachedTransporter = null;
+    cachedTransporterKey = '';
+};
+
+// Khởi tạo dịch vụ gửi email (Nodemailer Transporter) tối ưu tốc độ với Direct TLS 465, IPv4 & Timeout chặt
 export const createTransporter = () => {
     const user = process.env.SMTP_USER || process.env.MAIL_USER;
     const pass = process.env.SMTP_PASS || process.env.MAIL_PASS;
@@ -19,38 +41,48 @@ export const createTransporter = () => {
 
     const cleanUser = user.trim();
     const cleanPass = pass.trim().replace(/\s+/g, ''); // Tự động xóa khoảng trắng trong mật khẩu ứng dụng 16 ký tự
-    const currentKey = `${cleanUser}_${cleanPass}_${process.env.SMTP_HOST || 'default'}`;
+    const smtpHost = (process.env.SMTP_HOST || 'smtp.gmail.com').trim();
+    const currentKey = `${cleanUser}_${cleanPass}_${smtpHost}`;
 
     if (cachedTransporter && cachedTransporterKey === currentKey) {
         return cachedTransporter;
     }
 
-    const isGmail = (process.env.SMTP_HOST || '').includes('gmail') || cleanUser.includes('@gmail.com');
+    const isGmail = smtpHost.includes('gmail') || cleanUser.includes('@gmail.com');
 
-    // Cấu hình Connection Pool & Rate Limit để vận hành trơn tru khi có nhiều email trong 1 phút
-    const poolConfig = {
-        pool: true,              // Tái sử dụng kết nối socket TLS, không mở kết nối mới liên tục
-        maxConnections: 3,       // Giới hạn tối đa 3 kết nối đồng thời, không làm ngợp Gmail SMTP
-        maxMessages: 100,        // Tối đa 100 email trên 1 kết nối trước khi tạo socket mới
-        rateLimit: 2,            // Giới hạn tối đa 2 email
-        rateDelta: 1000          // trong mỗi 1000ms (1 giây) -> ~120 email/phút, an toàn tuyệt đối với Gmail
+    // Cấu hình Connection Pool + Timeout chặt + IPv4 để tránh treo kết nối trên Render/Cloud
+    const commonConfig = {
+        pool: true,              // Tái sử dụng kết nối socket TLS, không mất thời gian handshake lại
+        maxConnections: 3,       // Cho phép tối đa 3 kết nối đồng thời xử lý song song
+        maxMessages: 100,        // Tối đa 100 email trên 1 kết nối trước khi làm mới socket
+        rateLimit: 5,            // Tối đa 5 email/giây để gửi nhanh nhưng vẫn an toàn với Gmail
+        rateDelta: 1000,
+        family: 4,               // Ép dùng IPv4 tránh treo DNS/IPv6 trên server cloud
+        connectionTimeout: 8000, // Tối đa 8 giây cho kết nối TCP (tránh treo 2 phút mặc định)
+        greetingTimeout: 8000,   // Tối đa 8 giây chờ phản hồi greeting SMTP
+        socketTimeout: 12000,    // Tối đa 12 giây cho mỗi thao tác socket
+        dnsTimeout: 5000         // Tối đa 5 giây phân giải DNS
     };
 
     if (isGmail) {
+        // Dùng trực tiếp Port 465 (Direct TLS) nhanh gần gấp đôi Port 587 STARTTLS và ổn định hơn trên Render
         cachedTransporter = nodemailer.createTransport({
-            service: 'gmail',
-            ...poolConfig,
+            host: 'smtp.gmail.com',
+            port: 465,
+            secure: true,
+            ...commonConfig,
             auth: {
                 user: cleanUser,
                 pass: cleanPass
             }
         });
     } else {
+        const port = parseInt(process.env.SMTP_PORT, 10) || 465;
         cachedTransporter = nodemailer.createTransport({
-            host: process.env.SMTP_HOST || 'smtp.gmail.com',
-            port: parseInt(process.env.SMTP_PORT, 10) || 587,
-            secure: parseInt(process.env.SMTP_PORT, 10) === 465,
-            ...poolConfig,
+            host: smtpHost,
+            port,
+            secure: port === 465,
+            ...commonConfig,
             auth: {
                 user: cleanUser,
                 pass: cleanPass
@@ -64,15 +96,15 @@ export const createTransporter = () => {
 
 /**
  * =========================================================================
- * IN-MEMORY EMAIL QUEUE & RATE LIMITER (PHƯƠNG ÁN 1: HÀNG ĐỢI EMAIL TRONG BỘ NHỚ)
+ * IN-MEMORY EMAIL QUEUE & CONCURRENT WORKER POOL (TỐI ƯU TỐC ĐỘ GỬI MAIL)
  * =========================================================================
- * - Điều phối gửi email tuần tự khi có nhiều người cùng thao tác trong 1 phút
- * - Giãn cách nhịp gửi (throttling) chống nghẽn server và chống bị Gmail chặn
- * - Tự động thử lại (retry) khi mạng gián đoạn
- * - Ưu tiên cao: Mã OTP đăng ký, mã PIN quên mật khẩu được đẩy lên đầu hàng đợi
+ * - Xử lý song song tối đa 3 worker (khớp với maxConnections: 3) -> không bị tắc nghẽn nối đuôi
+ * - Ưu tiên cao: Mã OTP đăng ký, mã PIN quên mật khẩu luôn chạy trước
+ * - Tự động thử lại nhanh 1 lần nếu đứt kết nối tạm thời và tự reset socket lỗi
  */
 const emailQueue = [];
-let isQueueProcessing = false;
+let activeWorkers = 0;
+const MAX_CONCURRENT_WORKERS = 3;
 const queueStats = {
     totalQueued: 0,
     totalSent: 0,
@@ -87,14 +119,15 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
  */
 export const getEmailQueueStatus = () => ({
     waitingCount: emailQueue.length,
-    isProcessing: isQueueProcessing,
+    isProcessing: activeWorkers > 0,
+    activeWorkers,
     ...queueStats
 });
 
 /**
  * Đẩy email vào hàng đợi và xử lý theo độ ưu tiên
  */
-export const sendMailWithQueue = ({ mailOptions, taskName = 'Gửi email', priority = 'normal', maxRetries = 2 }) => {
+export const sendMailWithQueue = ({ mailOptions, taskName = 'Gửi email', priority = 'normal', maxRetries = 1 }) => {
     return new Promise((resolve) => {
         const transporter = createTransporter();
         if (!transporter) {
@@ -128,64 +161,68 @@ export const sendMailWithQueue = ({ mailOptions, taskName = 'Gửi email', prior
             console.log(`[EmailQueue] 📥 Đã thêm [${taskName}] tới ${mailOptions.to} vào hàng đợi (Đang chờ: ${emailQueue.length}).`);
         }
 
-        // Kích hoạt worker xử lý hàng đợi
+        // Kích hoạt worker xử lý song song (tối đa MAX_CONCURRENT_WORKERS)
         processEmailQueue();
     });
 };
 
 /**
- * Worker xử lý hàng đợi tuần tự, giãn cách nhịp gửi
+ * Worker xử lý hàng đợi song song, có timeout & tự phục hồi kết nối
  */
-const processEmailQueue = async () => {
-    if (isQueueProcessing) return;
-    isQueueProcessing = true;
-
-    while (emailQueue.length > 0) {
+const processEmailQueue = () => {
+    while (activeWorkers < MAX_CONCURRENT_WORKERS && emailQueue.length > 0) {
         const item = emailQueue.shift();
-        const transporter = createTransporter();
-
-        if (!transporter) {
-            queueStats.totalFailed++;
-            item.resolve({ success: false, message: 'Chưa cấu hình tài khoản gửi email' });
-            continue;
-        }
-
-        try {
-            console.log(`[EmailQueue] 🚀 Đang gửi [${item.taskName}] tới ${item.mailOptions.to}... (Còn ${emailQueue.length} email đang chờ)`);
-            const info = await transporter.sendMail(item.mailOptions);
-            queueStats.totalSent++;
-            console.log(`[EmailQueue] ✅ GỬI THÀNH CÔNG [${item.taskName}] tới ${item.mailOptions.to} (MessageId: ${info.messageId})`);
-            item.resolve({ success: true, messageId: info.messageId, recipient: item.mailOptions.to });
-        } catch (error) {
-            console.error(`[EmailQueue] ⚠️ Thất bại khi gửi [${item.taskName}] tới ${item.mailOptions.to}:`, error.message);
-
-            if (item.retries < item.maxRetries) {
-                item.retries++;
-                queueStats.totalRetried++;
-                const backoffDelay = item.retries * 1200;
-                console.warn(`[EmailQueue] 🔄 Sẽ thử lại lần ${item.retries}/${item.maxRetries} cho [${item.taskName}] sau ${backoffDelay}ms...`);
-                
-                // Đưa lại vào hàng đợi
-                if (item.priority === 'high') {
-                    emailQueue.unshift(item);
-                } else {
-                    emailQueue.push(item);
-                }
-                await delay(backoffDelay);
-            } else {
-                queueStats.totalFailed++;
-                console.error(`[EmailQueue] ❌ Đã hết ${item.maxRetries} lần thử lại cho [${item.taskName}]. Hủy gửi email này.`);
-                item.resolve({ success: false, error: error.message, recipient: item.mailOptions.to });
+        activeWorkers++;
+        runEmailJob(item).finally(() => {
+            activeWorkers--;
+            if (emailQueue.length > 0) {
+                processEmailQueue();
             }
-        }
+        });
+    }
+};
 
-        // Giãn cách gửi giữa các email 500ms để duy trì nhịp độ ổn định, chống nghẽn server và chống burst SMTP
-        if (emailQueue.length > 0) {
-            await delay(500);
-        }
+const runEmailJob = async (item) => {
+    const transporter = createTransporter();
+
+    if (!transporter) {
+        queueStats.totalFailed++;
+        item.resolve({ success: false, message: 'Chưa cấu hình tài khoản gửi email' });
+        return;
     }
 
-    isQueueProcessing = false;
+    const startTime = Date.now();
+    try {
+        console.log(`[EmailQueue] 🚀 Đang gửi [${item.taskName}] tới ${item.mailOptions.to}... (Đang chạy: ${activeWorkers}, Chờ: ${emailQueue.length})`);
+        const info = await transporter.sendMail(item.mailOptions);
+        queueStats.totalSent++;
+        console.log(`[EmailQueue] ✅ GỬI THÀNH CÔNG [${item.taskName}] tới ${item.mailOptions.to} trong ${Date.now() - startTime}ms (MessageId: ${info.messageId})`);
+        item.resolve({ success: true, messageId: info.messageId, recipient: item.mailOptions.to });
+    } catch (error) {
+        console.error(`[EmailQueue] ⚠️ Thất bại khi gửi [${item.taskName}] tới ${item.mailOptions.to} sau ${Date.now() - startTime}ms:`, error.message);
+
+        // Nếu lỗi kết nối socket/timeout -> reset pool để lần thử sau tạo kết nối mới
+        if (/timeout|ECONN|ETIMEDOUT|ESOCKET|socket/i.test(error.message || '')) {
+            resetTransporter();
+        }
+
+        if (item.retries < item.maxRetries) {
+            item.retries++;
+            queueStats.totalRetried++;
+            const backoffDelay = 800;
+            console.warn(`[EmailQueue] 🔄 Sẽ thử lại lần ${item.retries}/${item.maxRetries} cho [${item.taskName}] sau ${backoffDelay}ms...`);
+            await delay(backoffDelay);
+            if (item.priority === 'high') {
+                emailQueue.unshift(item);
+            } else {
+                emailQueue.push(item);
+            }
+        } else {
+            queueStats.totalFailed++;
+            console.error(`[EmailQueue] ❌ Đã hết ${item.maxRetries} lần thử lại cho [${item.taskName}]. Hủy gửi email này.`);
+            item.resolve({ success: false, error: error.message, recipient: item.mailOptions.to });
+        }
+    }
 };
 
 
@@ -369,7 +406,7 @@ export const sendWelcomeEmail = async (user) => {
         }
 
         const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
-        const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
+        const baseUrl = getPublicBaseUrl();
         const userName = user.ho_ten || user.email || 'Quý khách';
 
         const contentHtml = `
@@ -522,7 +559,7 @@ export const sendPasswordChangedSuccessEmail = async (user) => {
         if (!transporter) return { success: false, message: 'Chưa cấu hình mailer' };
 
         const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
-        const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
+        const baseUrl = getPublicBaseUrl();
         const userName = user.ho_ten || user.email || 'Quý khách';
         const changeTime = new Date().toLocaleString('vi-VN');
 
@@ -595,7 +632,7 @@ export const sendOrderConfirmationEmail = async (order) => {
         }
 
         const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
-        const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
+        const baseUrl = getPublicBaseUrl();
         const formattedDate = new Date(order.created_at || Date.now()).toLocaleString('vi-VN', {
             hour: '2-digit',
             minute: '2-digit',
@@ -610,23 +647,24 @@ export const sendOrderConfirmationEmail = async (order) => {
             paymentLabel = 'Chuyển khoản Ngân hàng / VietQR';
         }
 
-        // Chuẩn bị danh sách file đính kèm nhúng Inline CID (Content-ID) để email không bao giờ bị vỡ ảnh
+        // Tối ưu tốc độ gửi mail: trên domain HTTPS công khai (Render) dùng link ảnh trực tiếp,
+        // tránh đính kèm file ảnh dung lượng lớn gây chậm SMTP! Chỉ đính kèm CID khi chạy localhost với ảnh nhỏ.
+        const isPublicHttps = baseUrl.startsWith('https://') && !baseUrl.includes('localhost') && !baseUrl.includes('127.0.0.1');
         const emailAttachments = [];
 
-        // Tạo danh sách dòng hiển thị sản phẩm kèm hình ảnh nhúng Inline CID chuẩn Email Marketing
         const productRowsHtml = (order.san_pham || []).map((item, idx) => {
             let imgUrl = '';
             const rawImg = (item.hinh_anh || 'modern_black.jpg').toString().trim();
 
             if (rawImg.startsWith('http://') || rawImg.startsWith('https://')) {
-                // Link ảnh online trực tiếp
                 imgUrl = rawImg;
             } else {
                 const fileName = rawImg.replace(/^(\/content\/|\/)/, '');
                 const localFilePath = path.join(process.cwd(), 'content', fileName);
 
-                // Nếu file tồn tại trên máy chủ, đính kèm Inline CID để Gmail/Outlook hiển thị 100% không phụ thuộc localhost
-                if (fs.existsSync(localFilePath)) {
+                if (isPublicHttps && fs.existsSync(localFilePath)) {
+                    imgUrl = `${baseUrl}/content/${encodeURIComponent(fileName)}`;
+                } else if (!isPublicHttps && fs.existsSync(localFilePath) && fs.statSync(localFilePath).size <= 150 * 1024) {
                     const cidName = `prod_thumb_${idx}_${Date.now()}@hcap.vn`;
                     emailAttachments.push({
                         filename: fileName,
@@ -801,7 +839,7 @@ export const sendOrderStatusUpdateEmail = async ({ order, newStatus, trackingNum
         if (!transporter) return { success: false, message: 'Chưa cấu hình mailer' };
 
         const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
-        const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
+        const baseUrl = getPublicBaseUrl();
 
         // Ánh xạ thông tin nhãn và màu sắc trạng thái
         const statusMap = {
@@ -911,7 +949,7 @@ export const sendOrderCancelledEmail = async ({ order, reason = 'Theo yêu cầu
         if (!transporter) return { success: false, message: 'Chưa cấu hình mailer' };
 
         const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
-        const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
+        const baseUrl = getPublicBaseUrl();
 
         const contentHtml = `
             <div style="background-color: #fef2f2; border: 1px dashed #ef4444; border-radius: 14px; padding: 20px; text-align: center; margin-bottom: 24px;">
@@ -986,7 +1024,7 @@ export const sendFeedbackThankYouEmail = async ({ feedback }) => {
         if (!transporter) return { success: false, message: 'Chưa cấu hình mailer' };
 
         const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
-        const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
+        const baseUrl = getPublicBaseUrl();
         const userName = feedback.ho_ten || 'Quý khách';
 
         const contentHtml = `
@@ -1051,7 +1089,7 @@ export const sendFeedbackReplyEmail = async ({ feedback, replyContent, adminName
         if (!transporter) return { success: false, message: 'Chưa cấu hình mailer' };
 
         const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
-        const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
+        const baseUrl = getPublicBaseUrl();
         const userName = feedback.ho_ten || 'Quý khách';
 
         const contentHtml = `
@@ -1126,7 +1164,7 @@ export const sendSystemTestEmail = async (targetEmail) => {
         }
 
         const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
-        const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
+        const baseUrl = getPublicBaseUrl();
         const currentTime = new Date().toLocaleString('vi-VN');
 
         const contentHtml = `

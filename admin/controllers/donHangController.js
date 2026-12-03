@@ -2,7 +2,7 @@ import Order from '../../models/donHang.js';
 import Product from '../../models/sanPham.js';
 import StockHistory from '../../models/khoHang.js';
 import { getShippingStatusConfig } from './vanChuyenController.js';
-import { sendOrderStatusUpdateEmail, sendOrderCancelledEmail, sendOrderConfirmationEmail } from '../../utils/sendEmail.js';
+import { createTransporter, sendOrderStatusUpdateEmail, sendOrderCancelledEmail, sendOrderConfirmationEmail } from '../../utils/sendEmail.js';
 import { syncOrderWithPayOS, getPayOSPaymentInfo, autoRefundPayOS } from '../../config/payos.js';
 
 /**
@@ -167,12 +167,23 @@ export const resendOrderEmail = async (req, res) => {
             return res.redirect('/admin/orders');
         }
 
-        const result = await sendOrderConfirmationEmail(order);
-        if (result.success) {
-            return res.redirect(`/admin/orders/${id}?email_sent=success`);
-        } else {
-            return res.redirect(`/admin/orders/${id}?email_sent=error&msg=${encodeURIComponent(result.message || 'Không thể gửi mail')}`);
+        if (!order.email || !order.email.includes('@')) {
+            return res.redirect(`/admin/orders/${id}?email_sent=error&msg=${encodeURIComponent('Đơn hàng chưa có email khách hàng hợp lệ')}`);
         }
+        if (!createTransporter()) {
+            return res.redirect(`/admin/orders/${id}?email_sent=error&msg=${encodeURIComponent('Chưa cấu hình tài khoản SMTP gửi mail')}`);
+        }
+
+        // Đẩy vào hàng đợi gửi ngầm để trang Admin phản hồi tức thì, không bị treo chờ SMTP
+        sendOrderConfirmationEmail(order).then(result => {
+            if (!result.success) {
+                console.error(`[Admin ResendEmail] Gửi lại email đơn #${order.ma_donhang} thất bại:`, result.error || result.message);
+            }
+        }).catch(err => {
+            console.error('[Admin ResendEmail] Lỗi ngầm khi gửi lại email đơn hàng:', err.message);
+        });
+
+        return res.redirect(`/admin/orders/${id}?email_sent=success`);
     } catch (error) {
         console.error('Lỗi khi gửi lại email đơn hàng:', error);
         res.redirect('/admin/orders');
