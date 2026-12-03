@@ -2,7 +2,7 @@ import Order from '../../models/donHang.js';
 import Product from '../../models/sanPham.js';
 import StockHistory from '../../models/khoHang.js';
 import { getShippingStatusConfig } from './vanChuyenController.js';
-import { createTransporter, sendOrderStatusUpdateEmail, sendOrderCancelledEmail, sendOrderConfirmationEmail } from '../../utils/sendEmail.js';
+import { isMailerConfigured, sendOrderStatusUpdateEmail, sendOrderCancelledEmail, sendOrderConfirmationEmail } from '../../utils/sendEmail.js';
 import { syncOrderWithPayOS, getPayOSPaymentInfo, autoRefundPayOS } from '../../config/payos.js';
 
 /**
@@ -170,8 +170,8 @@ export const resendOrderEmail = async (req, res) => {
         if (!order.email || !order.email.includes('@')) {
             return res.redirect(`/admin/orders/${id}?email_sent=error&msg=${encodeURIComponent('Đơn hàng chưa có email khách hàng hợp lệ')}`);
         }
-        if (!createTransporter()) {
-            return res.redirect(`/admin/orders/${id}?email_sent=error&msg=${encodeURIComponent('Chưa cấu hình tài khoản SMTP gửi mail')}`);
+        if (!isMailerConfigured()) {
+            return res.redirect(`/admin/orders/${id}?email_sent=error&msg=${encodeURIComponent('Chưa cấu hình tài khoản gửi mail')}`);
         }
 
         // Đẩy vào hàng đợi gửi ngầm để trang Admin phản hồi tức thì, không bị treo chờ SMTP

@@ -1,8 +1,105 @@
 import nodemailer from 'nodemailer';
+import axios from 'axios';
 import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
 dotenv.config();
+
+// Kiểm tra xem hệ thống đã cấu hình ít nhất 1 phương thức gửi email (HTTPS API hoặc SMTP) chưa
+export const getActiveMailProvider = () => {
+    if ((process.env.BREVO_API_KEY || '').trim()) return 'brevo';
+    if ((process.env.RESEND_API_KEY || '').trim()) return 'resend';
+    if ((process.env.GAS_MAIL_URL || '').trim()) return 'gas';
+    const user = (process.env.SMTP_USER || process.env.MAIL_USER || '').trim();
+    const pass = (process.env.SMTP_PASS || process.env.MAIL_PASS || '').trim();
+    if (user && pass) return 'smtp';
+    return null;
+};
+
+export const isMailerConfigured = () => Boolean(getActiveMailProvider());
+
+// Tách tên hiển thị và email từ chuỗi dạng '"H.CAP" <email@gmail.com>'
+const parseSender = (fromStr) => {
+    const fallbackEmail = (process.env.MAIL_FROM_EMAIL || process.env.SMTP_USER || process.env.MAIL_USER || '').trim();
+    const fallbackName = (process.env.MAIL_FROM_NAME || 'H.CAP Luxury').trim();
+    if (!fromStr) return { name: fallbackName, email: fallbackEmail };
+    const match = fromStr.match(/^\s*"?([^"<]*)"?\s*<([^>]+)>\s*$/);
+    if (match) {
+        return {
+            name: (match[1] || fallbackName).trim(),
+            email: (process.env.MAIL_FROM_EMAIL || match[2] || fallbackEmail).trim()
+        };
+    }
+    return { name: fallbackName, email: (process.env.MAIL_FROM_EMAIL || fromStr).trim() };
+};
+
+// Gửi email qua HTTPS API (Port 443 — không bao giờ bị Render Free chặn như cổng SMTP 25/465/587)
+const sendViaHttpsApi = async (provider, mailOptions) => {
+    const sender = parseSender(mailOptions.from);
+
+    if (provider === 'brevo') {
+        const apiKey = process.env.BREVO_API_KEY.trim();
+        const payload = {
+            sender: { name: sender.name, email: sender.email },
+            to: [{ email: mailOptions.to }],
+            subject: mailOptions.subject,
+            htmlContent: mailOptions.html || undefined,
+            textContent: mailOptions.text || undefined
+        };
+        const res = await axios.post('https://api.brevo.com/v3/smtp/email', payload, {
+            headers: {
+                'api-key': apiKey,
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            timeout: 10000
+        });
+        return { messageId: res.data?.messageId || `brevo_${Date.now()}` };
+    }
+
+    if (provider === 'resend') {
+        const apiKey = process.env.RESEND_API_KEY.trim();
+        const fromHeader = (process.env.RESEND_FROM || '').trim() || `${sender.name} <${sender.email}>`;
+        const payload = {
+            from: fromHeader,
+            to: [mailOptions.to],
+            subject: mailOptions.subject,
+            html: mailOptions.html || undefined,
+            text: mailOptions.text || undefined
+        };
+        const res = await axios.post('https://api.resend.com/emails', payload, {
+            headers: {
+                'Authorization': `Bearer ${apiKey}`,
+                'Content-Type': 'application/json'
+            },
+            timeout: 10000
+        });
+        return { messageId: res.data?.id || `resend_${Date.now()}` };
+    }
+
+    if (provider === 'gas') {
+        const gasUrl = process.env.GAS_MAIL_URL.trim();
+        const payload = {
+            token: (process.env.GAS_MAIL_TOKEN || '').trim(),
+            to: mailOptions.to,
+            subject: mailOptions.subject,
+            html: mailOptions.html || '',
+            text: mailOptions.text || '',
+            name: sender.name
+        };
+        const res = await axios.post(gasUrl, payload, {
+            headers: { 'Content-Type': 'application/json' },
+            timeout: 12000,
+            maxRedirects: 5
+        });
+        if (res.data && res.data.success === false) {
+            throw new Error(res.data.error || 'Google Apps Script trả về lỗi');
+        }
+        return { messageId: res.data?.messageId || `gas_${Date.now()}` };
+    }
+
+    throw new Error(`Provider HTTPS không hợp lệ: ${provider}`);
+};
 
 // Biến lưu trữ transporter dạng Singleton để tái sử dụng kết nối (Connection Pooling)
 let cachedTransporter = null;
@@ -129,9 +226,9 @@ export const getEmailQueueStatus = () => ({
  */
 export const sendMailWithQueue = ({ mailOptions, taskName = 'Gửi email', priority = 'normal', maxRetries = 1 }) => {
     return new Promise((resolve) => {
-        const transporter = createTransporter();
-        if (!transporter) {
-            console.warn(`[EmailQueue] Bỏ qua [${taskName}]: Chưa cấu hình SMTP_USER và SMTP_PASS trong .env.`);
+        const provider = getActiveMailProvider();
+        if (!provider) {
+            console.warn(`[EmailQueue] Bỏ qua [${taskName}]: Chưa cấu hình BREVO_API_KEY / RESEND_API_KEY / GAS_MAIL_URL hoặc SMTP_USER + SMTP_PASS.`);
             return resolve({ success: false, message: 'Chưa cấu hình tài khoản gửi email' });
         }
 
@@ -183,9 +280,9 @@ const processEmailQueue = () => {
 };
 
 const runEmailJob = async (item) => {
-    const transporter = createTransporter();
+    const provider = getActiveMailProvider();
 
-    if (!transporter) {
+    if (!provider) {
         queueStats.totalFailed++;
         item.resolve({ success: false, message: 'Chưa cấu hình tài khoản gửi email' });
         return;
@@ -193,16 +290,23 @@ const runEmailJob = async (item) => {
 
     const startTime = Date.now();
     try {
-        console.log(`[EmailQueue] 🚀 Đang gửi [${item.taskName}] tới ${item.mailOptions.to}... (Đang chạy: ${activeWorkers}, Chờ: ${emailQueue.length})`);
-        const info = await transporter.sendMail(item.mailOptions);
+        console.log(`[EmailQueue] 🚀 Đang gửi [${item.taskName}] qua [${provider.toUpperCase()}] tới ${item.mailOptions.to}... (Đang chạy: ${activeWorkers}, Chờ: ${emailQueue.length})`);
+        let info;
+        if (provider === 'smtp') {
+            const transporter = createTransporter();
+            info = await transporter.sendMail(item.mailOptions);
+        } else {
+            info = await sendViaHttpsApi(provider, item.mailOptions);
+        }
         queueStats.totalSent++;
-        console.log(`[EmailQueue] ✅ GỬI THÀNH CÔNG [${item.taskName}] tới ${item.mailOptions.to} trong ${Date.now() - startTime}ms (MessageId: ${info.messageId})`);
-        item.resolve({ success: true, messageId: info.messageId, recipient: item.mailOptions.to });
+        console.log(`[EmailQueue] ✅ GỬI THÀNH CÔNG [${item.taskName}] qua [${provider.toUpperCase()}] tới ${item.mailOptions.to} trong ${Date.now() - startTime}ms (MessageId: ${info.messageId})`);
+        item.resolve({ success: true, messageId: info.messageId, recipient: item.mailOptions.to, provider });
     } catch (error) {
-        console.error(`[EmailQueue] ⚠️ Thất bại khi gửi [${item.taskName}] tới ${item.mailOptions.to} sau ${Date.now() - startTime}ms:`, error.message);
+        const errDetail = error.response?.data?.message || error.response?.data?.error || error.message;
+        console.error(`[EmailQueue] ⚠️ Thất bại khi gửi [${item.taskName}] qua [${provider.toUpperCase()}] tới ${item.mailOptions.to} sau ${Date.now() - startTime}ms:`, errDetail);
 
         // Nếu lỗi kết nối socket/timeout -> reset pool để lần thử sau tạo kết nối mới
-        if (/timeout|ECONN|ETIMEDOUT|ESOCKET|socket/i.test(error.message || '')) {
+        if (provider === 'smtp' && /timeout|ECONN|ETIMEDOUT|ESOCKET|socket/i.test(errDetail || '')) {
             resetTransporter();
         }
 
@@ -220,7 +324,7 @@ const runEmailJob = async (item) => {
         } else {
             queueStats.totalFailed++;
             console.error(`[EmailQueue] ❌ Đã hết ${item.maxRetries} lần thử lại cho [${item.taskName}]. Hủy gửi email này.`);
-            item.resolve({ success: false, error: error.message, recipient: item.mailOptions.to });
+            item.resolve({ success: false, error: errDetail, recipient: item.mailOptions.to, provider });
         }
     }
 };
@@ -328,13 +432,12 @@ export const sendRegisterOtpEmail = async ({ email, ho_ten, otp }) => {
             return { success: false, message: 'Email không hợp lệ' };
         }
 
-        const transporter = createTransporter();
-        if (!transporter) {
-            console.warn(`[Mailer] Chưa cấu hình SMTP_USER và SMTP_PASS trong .env.`);
+        if (!isMailerConfigured()) {
+            console.warn(`[Mailer] Chưa cấu hình dịch vụ gửi email (BREVO_API_KEY / RESEND_API_KEY / GAS_MAIL_URL / SMTP).`);
             return { success: false, message: 'Chưa cấu hình tài khoản gửi email' };
         }
 
-        const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
+        const senderUser = process.env.MAIL_FROM_EMAIL || process.env.SMTP_USER || process.env.MAIL_USER;
         const code = otp ? otp.toString().trim() : '';
 
         const htmlContent = `
@@ -399,13 +502,12 @@ export const sendWelcomeEmail = async (user) => {
             return { success: false, message: 'Email không hợp lệ' };
         }
 
-        const transporter = createTransporter();
-        if (!transporter) {
-            console.warn(`[Mailer] Chưa cấu hình SMTP_USER và SMTP_PASS trong .env.`);
+        if (!isMailerConfigured()) {
+            console.warn(`[Mailer] Chưa cấu hình dịch vụ gửi email.`);
             return { success: false, message: 'Chưa cấu hình email gửi' };
         }
 
-        const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
+        const senderUser = process.env.MAIL_FROM_EMAIL || process.env.SMTP_USER || process.env.MAIL_USER;
         const baseUrl = getPublicBaseUrl();
         const userName = user.ho_ten || user.email || 'Quý khách';
 
@@ -484,13 +586,12 @@ export const sendPasswordResetEmail = async (email, pin, userName = 'Quý khách
             return { success: false, message: 'Email không hợp lệ' };
         }
 
-        const transporter = createTransporter();
-        if (!transporter) {
-            console.warn(`[Mailer] Chưa cấu hình SMTP_USER và SMTP_PASS trong .env.`);
+        if (!isMailerConfigured()) {
+            console.warn(`[Mailer] Chưa cấu hình dịch vụ gửi email.`);
             return { success: false, message: 'Chưa cấu hình email gửi' };
         }
 
-        const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
+        const senderUser = process.env.MAIL_FROM_EMAIL || process.env.SMTP_USER || process.env.MAIL_USER;
         const code = pin ? pin.toString().trim() : '';
 
         const htmlContent = `
@@ -555,10 +656,9 @@ export const sendPasswordChangedSuccessEmail = async (user) => {
             return { success: false, message: 'Email không hợp lệ' };
         }
 
-        const transporter = createTransporter();
-        if (!transporter) return { success: false, message: 'Chưa cấu hình mailer' };
+        if (!isMailerConfigured()) return { success: false, message: 'Chưa cấu hình mailer' };
 
-        const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
+        const senderUser = process.env.MAIL_FROM_EMAIL || process.env.SMTP_USER || process.env.MAIL_USER;
         const baseUrl = getPublicBaseUrl();
         const userName = user.ho_ten || user.email || 'Quý khách';
         const changeTime = new Date().toLocaleString('vi-VN');
@@ -625,13 +725,12 @@ export const sendOrderConfirmationEmail = async (order) => {
             return { success: false, message: 'Email người nhận không hợp lệ' };
         }
 
-        const transporter = createTransporter();
-        if (!transporter) {
-            console.warn(`[Mailer] Chưa cấu hình SMTP_USER và SMTP_PASS trong .env.`);
+        if (!isMailerConfigured()) {
+            console.warn(`[Mailer] Chưa cấu hình dịch vụ gửi email.`);
             return { success: false, message: 'Chưa cấu hình tài khoản email gửi' };
         }
 
-        const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
+        const senderUser = process.env.MAIL_FROM_EMAIL || process.env.SMTP_USER || process.env.MAIL_USER;
         const baseUrl = getPublicBaseUrl();
         const formattedDate = new Date(order.created_at || Date.now()).toLocaleString('vi-VN', {
             hour: '2-digit',
@@ -835,10 +934,9 @@ export const sendOrderStatusUpdateEmail = async ({ order, newStatus, trackingNum
             return { success: false, message: 'Email người nhận không hợp lệ' };
         }
 
-        const transporter = createTransporter();
-        if (!transporter) return { success: false, message: 'Chưa cấu hình mailer' };
+        if (!isMailerConfigured()) return { success: false, message: 'Chưa cấu hình mailer' };
 
-        const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
+        const senderUser = process.env.MAIL_FROM_EMAIL || process.env.SMTP_USER || process.env.MAIL_USER;
         const baseUrl = getPublicBaseUrl();
 
         // Ánh xạ thông tin nhãn và màu sắc trạng thái
@@ -945,10 +1043,9 @@ export const sendOrderCancelledEmail = async ({ order, reason = 'Theo yêu cầu
             return { success: false, message: 'Email không hợp lệ' };
         }
 
-        const transporter = createTransporter();
-        if (!transporter) return { success: false, message: 'Chưa cấu hình mailer' };
+        if (!isMailerConfigured()) return { success: false, message: 'Chưa cấu hình mailer' };
 
-        const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
+        const senderUser = process.env.MAIL_FROM_EMAIL || process.env.SMTP_USER || process.env.MAIL_USER;
         const baseUrl = getPublicBaseUrl();
 
         const contentHtml = `
@@ -1020,10 +1117,9 @@ export const sendFeedbackThankYouEmail = async ({ feedback }) => {
             return { success: false, message: 'Email không hợp lệ' };
         }
 
-        const transporter = createTransporter();
-        if (!transporter) return { success: false, message: 'Chưa cấu hình mailer' };
+        if (!isMailerConfigured()) return { success: false, message: 'Chưa cấu hình mailer' };
 
-        const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
+        const senderUser = process.env.MAIL_FROM_EMAIL || process.env.SMTP_USER || process.env.MAIL_USER;
         const baseUrl = getPublicBaseUrl();
         const userName = feedback.ho_ten || 'Quý khách';
 
@@ -1085,10 +1181,9 @@ export const sendFeedbackReplyEmail = async ({ feedback, replyContent, adminName
             return { success: false, message: 'Khách hàng không để lại email hợp lệ để phản hồi' };
         }
 
-        const transporter = createTransporter();
-        if (!transporter) return { success: false, message: 'Chưa cấu hình mailer' };
+        if (!isMailerConfigured()) return { success: false, message: 'Chưa cấu hình mailer' };
 
-        const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
+        const senderUser = process.env.MAIL_FROM_EMAIL || process.env.SMTP_USER || process.env.MAIL_USER;
         const baseUrl = getPublicBaseUrl();
         const userName = feedback.ho_ten || 'Quý khách';
 
@@ -1158,12 +1253,11 @@ export const sendSystemTestEmail = async (targetEmail) => {
             return { success: false, message: 'Vui lòng cung cấp địa chỉ email hợp lệ để nhận mail thử nghiệm' };
         }
 
-        const transporter = createTransporter();
-        if (!transporter) {
-            return { success: false, message: 'Chưa cấu hình thông số SMTP_USER và SMTP_PASS trong file .env' };
+        if (!isMailerConfigured()) {
+            return { success: false, message: 'Chưa cấu hình dịch vụ gửi email (BREVO_API_KEY / RESEND_API_KEY / GAS_MAIL_URL / SMTP)' };
         }
 
-        const senderUser = process.env.SMTP_USER || process.env.MAIL_USER;
+        const senderUser = process.env.MAIL_FROM_EMAIL || process.env.SMTP_USER || process.env.MAIL_USER;
         const baseUrl = getPublicBaseUrl();
         const currentTime = new Date().toLocaleString('vi-VN');
 
@@ -1246,6 +1340,8 @@ export const sendSystemTestEmail = async (targetEmail) => {
 
 export default {
     createTransporter,
+    getActiveMailProvider,
+    isMailerConfigured,
     sendMailWithQueue,
     getEmailQueueStatus,
     sendRegisterOtpEmail,

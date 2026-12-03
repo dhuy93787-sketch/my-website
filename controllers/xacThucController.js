@@ -1,6 +1,6 @@
 import User from '../models/nguoiDung.js';
 import crypto from 'crypto';
-import { createTransporter, sendPasswordResetEmail, sendRegisterOtpEmail, sendWelcomeEmail, sendPasswordChangedSuccessEmail } from '../utils/sendEmail.js';
+import { isMailerConfigured, sendPasswordResetEmail, sendRegisterOtpEmail, sendWelcomeEmail, sendPasswordChangedSuccessEmail } from '../utils/sendEmail.js';
 import { SERVER_BOOT_ID } from '../middlewares/authMiddleware.js';
 import { restoreAndMergeCart, syncCartToDb } from './gioHangController.js';
 
@@ -307,8 +307,8 @@ export const postRegister = async (req, res) => {
 
         req.session.last_otp_sent_at = Date.now();
 
-        // Kiểm tra nhanh cấu hình SMTP trước khi gửi (0ms, không chờ mạng)
-        if (!createTransporter()) {
+        // Kiểm tra nhanh cấu hình gửi email trước khi gửi (0ms, không chờ mạng)
+        if (!isMailerConfigured()) {
             console.error('[Register] Chưa cấu hình SMTP_USER/SMTP_PASS để gửi OTP.');
             req.session.register_old = { ho_ten, email, dien_thoai };
             req.session.register_error = 'Hệ thống gửi email chưa sẵn sàng. Vui lòng thử lại sau ít phút!';
@@ -485,7 +485,7 @@ export const resendOtp = async (req, res) => {
         pending.otp_expires = Date.now() + 5 * 60 * 1000; // Gia hạn 5 phút mới
         pending.attempts = 0; // Đặt lại số lần thử
 
-        if (!createTransporter()) {
+        if (!isMailerConfigured()) {
             req.session.auth_error = 'Hệ thống gửi email chưa sẵn sàng. Vui lòng thử lại sau ít phút!';
             return res.redirect('/verify-otp');
         }
