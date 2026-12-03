@@ -65,34 +65,45 @@
                     </div>
                 </div>
 
-                <!-- CỘT PHẢI: TRƯNG BÀY SẢN PHẨM NỔI BẬT -->
+                <!-- CỘT PHẢI: KHUNG ẢNH CHÂN DUNG NGHỆ THUẬT -->
                 <div class="relative z-10 w-full lg:w-[46%] flex justify-center items-center">
-                    <!-- Bục trưng bày sản phẩm sang trọng -->
-                    <div class="relative w-full aspect-[4/3] sm:aspect-[1.15/1] max-w-[420px] bg-gradient-to-b from-[#f6f4ee] to-[#e7e2d7] rounded-[2.2rem] p-6 shadow-2xl flex items-center justify-center border border-white/90">
-                        
-                        <!-- Nhãn tag da góc trên bên phải -->
-                        <div class="absolute -top-3 -right-3 bg-[#784627] text-[#faede1] border border-[#a2643a] rounded-xl px-3.5 py-1.5 text-right shadow-[0_8px_18px_rgba(0,0,0,0.35)] z-30">
-                            <p class="text-[9px] font-black tracking-widest uppercase text-[#dfbe9f] leading-tight"><%= t.hero_handmade %></p>
-                            <p class="text-[11px] font-extrabold leading-tight">Premium Art</p>
-                        </div>
+                    <div class="relative w-full max-w-[390px] sm:max-w-[410px] group">
+                        <!-- Quầng sáng viền mờ tạo chiều sâu sang trọng -->
+                        <div class="absolute -inset-2 bg-gradient-to-tr from-emerald-400/25 via-[#f3e5ca]/20 to-teal-300/20 rounded-[2.6rem] blur-xl opacity-80 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none"></div>
 
-                        <!-- Hình ảnh nón thương hiệu H-CAP -->
-                        <div class="relative z-20 w-full flex items-center justify-center transform hover:scale-105 transition-transform duration-500">
-                            <img src="/content/banner_hcap.png"
-                                 onerror="this.onerror=null; this.src='/content/banner.jpg';"
-                                 alt="H-CAP Signature Hat"
-                                 class="max-h-[250px] sm:max-h-[280px] w-auto object-contain drop-shadow-[0_25px_25px_rgba(0,0,0,0.45)]"
-                                 loading="eager">
-                        </div>
-
-                        <!-- Thẻ thông tin nổi góc dưới bên trái -->
-                        <div class="absolute -bottom-3.5 -left-3.5 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl px-4 py-2.5 shadow-[0_10px_25px_rgba(0,0,0,0.15)] flex items-center gap-3 z-30">
-                            <div class="w-9 h-9 rounded-xl bg-[#09261d] text-emerald-300 flex items-center justify-center font-serif font-black text-sm shadow-inner border border-emerald-500/30">
-                                H
+                        <!-- Khung viền kính champagne cao cấp -->
+                        <div class="relative w-full aspect-square p-2 bg-gradient-to-br from-[#f3e5ca]/40 via-white/15 to-emerald-400/25 backdrop-blur-md rounded-[2.4rem] border border-[#f3e5ca]/35 shadow-[0_28px_65px_-12px_rgba(0,0,0,0.7)]">
+                            
+                            <!-- Nhãn tag da góc trên bên phải -->
+                            <div class="absolute -top-3.5 -right-3.5 bg-gradient-to-br from-[#8b522e] to-[#63371b] text-[#faede1] border border-[#c68b59]/60 rounded-2xl px-4 py-2 text-right shadow-[0_12px_24px_rgba(0,0,0,0.45)] z-30 transform group-hover:-translate-y-0.5 transition-transform duration-500">
+                                <p class="text-[9px] font-black tracking-widest uppercase text-[#e9caa9] leading-tight"><%= t.hero_handmade %></p>
+                                <p class="text-[11px] font-extrabold leading-tight">Premium Art</p>
                             </div>
-                            <div class="leading-tight text-left">
-                                <p class="text-[9px] text-slate-400 font-bold uppercase tracking-widest"><%= t.hero_collection %></p>
-                                <p class="text-xs font-black text-slate-800 tracking-tight">Signature 2026</p>
+
+                            <!-- Khung ảnh vuông full-bleed sắc nét -->
+                            <div class="relative w-full h-full rounded-[1.95rem] overflow-hidden bg-[#061d16]">
+                                <img src="/content/hero_model.jpg"
+                                     onerror="this.onerror=null; this.src='/content/banner_hcap.png';"
+                                     alt="H-CAP Signature Lookbook"
+                                     class="w-full h-full object-cover object-[50%_18%] brightness-[1.03] contrast-[1.04] saturate-[1.06] group-hover:scale-105 transition-transform duration-700 ease-out"
+                                     loading="eager">
+
+                                <!-- Lớp phủ chuyển sắc nhẹ phía đáy giúp hài hòa nền xanh và nổi bật thẻ -->
+                                <div class="absolute inset-0 bg-gradient-to-t from-[#041913]/60 via-transparent to-black/10 pointer-events-none"></div>
+
+                                <!-- Viền sáng tinh tế bên trong -->
+                                <div class="absolute inset-0 rounded-[1.95rem] ring-1 ring-inset ring-white/25 pointer-events-none"></div>
+                            </div>
+
+                            <!-- Thẻ thông tin nổi góc dưới bên trái -->
+                            <div class="absolute -bottom-4 -left-4 bg-white/95 backdrop-blur-xl border border-white/80 rounded-2xl px-4 py-2.5 shadow-[0_14px_30px_rgba(0,0,0,0.3)] flex items-center gap-3 z-30 transform group-hover:translate-y-0.5 transition-transform duration-500">
+                                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0e3b2e] to-[#051a14] text-[#f3e5ca] flex items-center justify-center font-serif font-black text-sm shadow-inner border border-emerald-400/30">
+                                    H
+                                </div>
+                                <div class="leading-tight text-left">
+                                    <p class="text-[9px] text-slate-400 font-bold uppercase tracking-widest"><%= t.hero_collection %></p>
+                                    <p class="text-xs font-black text-slate-800 tracking-tight">Signature 2026</p>
+                                </div>
                             </div>
                         </div>
                     </div>
