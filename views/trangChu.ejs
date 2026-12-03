@@ -9,7 +9,7 @@
         <div class="absolute inset-x-14 -bottom-3 h-12 bg-[#020e0b]/40 backdrop-blur-md rounded-[2.5rem] border border-white/5 -z-20 pointer-events-none"></div>
 
         <!-- Thẻ Hero chính -->
-        <section class="relative bg-gradient-to-br from-[#0e3b2e] via-[#092b21] to-[#041913] rounded-[2.5rem] border border-white/20 shadow-[0_30px_70px_-15px_rgba(0,0,0,0.7)] overflow-hidden backdrop-blur-xl p-8 sm:p-12 lg:p-14 text-white">
+        <section class="relative bg-gradient-to-br from-[#0e3b2e] via-[#092b21] to-[#041913] rounded-[2.5rem] border border-white/20 shadow-[0_30px_70px_-15px_rgba(0,0,0,0.7)] overflow-hidden backdrop-blur-xl p-8 sm:p-10 lg:px-14 lg:py-11 text-white">
             
             <!-- Vùng sáng phát quang mờ -->
             <div class="absolute -top-28 -left-28 w-96 h-96 rounded-full bg-emerald-400/20 blur-[100px] pointer-events-none"></div>
@@ -65,38 +65,41 @@
                     </div>
                 </div>
 
-                <!-- CỘT PHẢI: KHUNG ẢNH CHÂN DUNG NGHỆ THUẬT -->
-                <div class="relative z-10 w-full lg:w-[46%] flex justify-center items-center">
-                    <div class="relative w-full max-w-[390px] sm:max-w-[410px] group">
+                <!-- CỘT PHẢI: KHUNG ẢNH CHÂN DUNG TOÀN THÂN NGHỆ THUẬT -->
+                <div class="relative z-10 w-full lg:w-[44%] flex justify-center items-center py-2">
+                    <div class="relative w-full max-w-[260px] sm:max-w-[285px] lg:max-w-[295px] group">
                         <!-- Quầng sáng viền mờ tạo chiều sâu sang trọng -->
-                        <div class="absolute -inset-2 bg-gradient-to-tr from-emerald-400/25 via-[#f3e5ca]/20 to-teal-300/20 rounded-[2.6rem] blur-xl opacity-80 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none"></div>
+                        <div class="absolute -inset-4 bg-gradient-to-tr from-emerald-400/25 via-[#f3e5ca]/20 to-teal-300/20 rounded-[2.8rem] blur-2xl opacity-80 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none"></div>
 
-                        <!-- Khung viền kính champagne cao cấp -->
-                        <div class="relative w-full aspect-square p-2 bg-gradient-to-br from-[#f3e5ca]/40 via-white/15 to-emerald-400/25 backdrop-blur-md rounded-[2.4rem] border border-[#f3e5ca]/35 shadow-[0_28px_65px_-12px_rgba(0,0,0,0.7)]">
+                        <!-- Lớp khung kính nghiêng nhẹ phía sau tạo bố cục tạp chí cân đối -->
+                        <div class="absolute inset-0 bg-gradient-to-br from-[#f3e5ca]/15 via-emerald-300/10 to-transparent rounded-[2.3rem] border border-white/15 rotate-3 scale-[1.01] group-hover:rotate-2 transition-transform duration-700 pointer-events-none"></div>
+
+                        <!-- Khung viền kính champagne ôm trọn toàn bộ tỷ lệ ảnh -->
+                        <div class="relative w-full p-2 bg-gradient-to-br from-[#f3e5ca]/45 via-white/15 to-emerald-400/25 backdrop-blur-md rounded-[2.3rem] border border-[#f3e5ca]/35 shadow-[0_28px_65px_-12px_rgba(0,0,0,0.72)]">
                             
-                            <!-- Nhãn tag da góc trên bên phải -->
-                            <div class="absolute -top-3.5 -right-3.5 bg-gradient-to-br from-[#8b522e] to-[#63371b] text-[#faede1] border border-[#c68b59]/60 rounded-2xl px-4 py-2 text-right shadow-[0_12px_24px_rgba(0,0,0,0.45)] z-30 transform group-hover:-translate-y-0.5 transition-transform duration-500">
+                            <!-- Nhãn tag da góc trên bên phải (lệch nhẹ ra ngoài không che người) -->
+                            <div class="absolute -top-3 -right-4 sm:-right-8 bg-gradient-to-br from-[#8b522e] to-[#63371b] text-[#faede1] border border-[#c68b59]/60 rounded-2xl px-4 py-2 text-right shadow-[0_12px_24px_rgba(0,0,0,0.45)] z-30 transform group-hover:-translate-y-0.5 transition-transform duration-500">
                                 <p class="text-[9px] font-black tracking-widest uppercase text-[#e9caa9] leading-tight"><%= t.hero_handmade %></p>
                                 <p class="text-[11px] font-extrabold leading-tight">Premium Art</p>
                             </div>
 
-                            <!-- Khung ảnh vuông full-bleed sắc nét -->
-                            <div class="relative w-full h-full rounded-[1.95rem] overflow-hidden bg-[#061d16]">
-                                <img src="/content/hero_model.jpg"
+                            <!-- Khung ảnh giữ nguyên tỷ lệ dọc lấy toàn bộ người -->
+                            <div class="relative w-full rounded-[1.85rem] overflow-hidden bg-[#061d16]">
+                                <img src="/content/hero_model.jpg?v=2"
                                      onerror="this.onerror=null; this.src='/content/banner_hcap.png';"
                                      alt="H-CAP Signature Lookbook"
-                                     class="w-full h-full object-cover object-[50%_18%] brightness-[1.03] contrast-[1.04] saturate-[1.06] group-hover:scale-105 transition-transform duration-700 ease-out"
+                                     class="w-full h-auto block brightness-[1.03] contrast-[1.04] saturate-[1.06] group-hover:scale-[1.03] transition-transform duration-700 ease-out"
                                      loading="eager">
 
-                                <!-- Lớp phủ chuyển sắc nhẹ phía đáy giúp hài hòa nền xanh và nổi bật thẻ -->
-                                <div class="absolute inset-0 bg-gradient-to-t from-[#041913]/60 via-transparent to-black/10 pointer-events-none"></div>
+                                <!-- Lớp phủ chuyển sắc rất nhẹ ở chân ảnh để hài hòa nền xanh -->
+                                <div class="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#041913]/55 via-[#041913]/15 to-transparent pointer-events-none"></div>
 
                                 <!-- Viền sáng tinh tế bên trong -->
-                                <div class="absolute inset-0 rounded-[1.95rem] ring-1 ring-inset ring-white/25 pointer-events-none"></div>
+                                <div class="absolute inset-0 rounded-[1.85rem] ring-1 ring-inset ring-white/25 pointer-events-none"></div>
                             </div>
 
-                            <!-- Thẻ thông tin nổi góc dưới bên trái -->
-                            <div class="absolute -bottom-4 -left-4 bg-white/95 backdrop-blur-xl border border-white/80 rounded-2xl px-4 py-2.5 shadow-[0_14px_30px_rgba(0,0,0,0.3)] flex items-center gap-3 z-30 transform group-hover:translate-y-0.5 transition-transform duration-500">
+                            <!-- Thẻ thông tin nổi góc dưới bên trái (đẩy ra ngoài không che túi/quần) -->
+                            <div class="absolute bottom-5 -left-4 sm:-left-9 bg-white/95 backdrop-blur-xl border border-white/80 rounded-2xl px-4 py-2.5 shadow-[0_14px_30px_rgba(0,0,0,0.32)] flex items-center gap-3 z-30 transform group-hover:translate-y-0.5 transition-transform duration-500">
                                 <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0e3b2e] to-[#051a14] text-[#f3e5ca] flex items-center justify-center font-serif font-black text-sm shadow-inner border border-emerald-400/30">
                                     H
                                 </div>
