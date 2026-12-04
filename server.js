@@ -31,6 +31,7 @@ const mongoUri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/shopnon';
 connectDB();
 
 const app = express();
+app.set('trust proxy', 1); // Hỗ trợ nhận diện chuẩn HTTPS & Host khi chạy sau Reverse Proxy (Render)
 const PORT = process.env.PORT || 3000;
 
 // Cấu hình Body Parser và CORS

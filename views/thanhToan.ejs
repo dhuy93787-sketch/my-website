@@ -21,6 +21,13 @@
         </div>
     <% } %>
 
+    <% if (typeof checkoutNotice !== 'undefined' && checkoutNotice) { %>
+        <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800 font-semibold flex items-center gap-2.5 shadow-sm">
+            <i class="fa-solid fa-rotate-left text-amber-600 flex-shrink-0 text-base"></i>
+            <div><%= checkoutNotice %></div>
+        </div>
+    <% } %>
+
     <% if (typeof couponSuccess !== 'undefined' && couponSuccess) { %>
         <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-semibold flex items-center gap-2.5">
             <i class="fa-solid fa-circle-check text-emerald-600 flex-shrink-0 text-base"></i>
@@ -39,20 +46,21 @@
                     <i class="fa-solid fa-location-dot text-emerald-700"></i> <%= t.shipping_info %>
                 </h3>
 
+                <% const draft = (typeof checkoutDraft !== 'undefined' && checkoutDraft) ? checkoutDraft : {}; %>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="text-xs text-slate-600 block mb-1 font-semibold"><%= t.recipient_name %> *</label>
-                        <input type="text" name="fullname" value="<%= user ? user.ho_ten : '' %>" required placeholder="<%= t.recipient_placeholder %>" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#0D3B2C]/20 font-medium">
+                        <input type="text" name="fullname" value="<%= draft.fullname || (user ? user.ho_ten : '') %>" required placeholder="<%= t.recipient_placeholder %>" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#0D3B2C]/20 font-medium">
                     </div>
                     <div>
                         <label class="text-xs text-slate-600 block mb-1 font-semibold"><%= t.phone_number %> *</label>
-                        <input type="tel" name="phone" value="<%= user ? user.dien_thoai : '' %>" required placeholder="<%= t.phone_placeholder %>" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#0D3B2C]/20 font-medium">
+                        <input type="tel" name="phone" value="<%= draft.phone || (user ? user.dien_thoai : '') %>" required placeholder="<%= t.phone_placeholder %>" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#0D3B2C]/20 font-medium">
                     </div>
                 </div>
 
                 <div>
                     <label class="text-xs text-slate-600 block mb-1 font-semibold">Email (nhận xác nhận đơn):</label>
-                    <input type="email" name="email" value="<%= user ? user.email : '' %>" placeholder="example@gmail.com" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#0D3B2C]/20 font-medium">
+                    <input type="email" name="email" value="<%= draft.email || (user ? user.email : '') %>" placeholder="example@gmail.com" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#0D3B2C]/20 font-medium">
                 </div>
 
                 <!-- Chọn địa chỉ chuẩn hóa (Tỉnh/Thành chuẩn hóa cho Ads & Giao vận) -->
@@ -199,7 +207,7 @@
                         <label class="text-[11px] text-slate-600 block mb-1 font-semibold">
                             Địa chỉ cụ thể (Số nhà, tên đường, tòa nhà/ngõ ngách) <span class="text-red-500">*</span>
                         </label>
-                        <input type="text" name="detail_address" id="detail_address_input" required placeholder="VD: 704/60 Hương Lộ 2 (hoặc Tòa Landmark 81, P. 1204)" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#0D3B2C]/20 font-medium">
+                        <input type="text" name="detail_address" id="detail_address_input" value="<%= draft.detail_address || '' %>" required placeholder="VD: 704/60 Hương Lộ 2 (hoặc Tòa Landmark 81, P. 1204)" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#0D3B2C]/20 font-medium">
                     </div>
 
                     <!-- Trường ẩn lưu toàn bộ chuỗi địa chỉ hoàn chỉnh -->
@@ -216,7 +224,7 @@
 
                 <div>
                     <label class="text-xs text-slate-600 block mb-1 font-semibold"><%= t.order_notes %>:</label>
-                    <input type="text" name="notes" placeholder="<%= t.notes_placeholder %>" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#0D3B2C]/20">
+                    <input type="text" name="notes" value="<%= draft.notes || '' %>" placeholder="<%= t.notes_placeholder %>" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#0D3B2C]/20">
                 </div>
             </div>
 
@@ -604,6 +612,21 @@
         if (districtInput) districtInput.addEventListener('input', updateFullAddress);
         if (wardInput) wardInput.addEventListener('input', updateFullAddress);
         if (detailInput) detailInput.addEventListener('input', updateFullAddress);
+
+        // Tự động điền lại địa chỉ nếu khách vừa quay về từ trang hủy thanh toán PayOS
+        const savedDraft = <%- JSON.stringify((typeof checkoutDraft !== 'undefined' && checkoutDraft) ? checkoutDraft : null) %>;
+        if (savedDraft && savedDraft.province && provinceSelect) {
+            provinceSelect.value = savedDraft.province;
+            if (savedDraft.district) {
+                setManualDistrict(true);
+                if (districtInput) districtInput.value = savedDraft.district;
+            }
+            if (savedDraft.ward) {
+                setManualWard(true);
+                if (wardInput) wardInput.value = savedDraft.ward;
+            }
+            updateFullAddress();
+        }
 
         if (orderForm) {
             orderForm.addEventListener('submit', (e) => {

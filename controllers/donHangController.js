@@ -4,7 +4,34 @@ import Cart from '../models/gioHang.js';
 import StockHistory from '../models/khoHang.js';
 import Coupon from '../models/khuyenMai.js';
 import { sendOrderConfirmationEmail, sendOrderCancelledEmail } from '../utils/sendEmail.js';
+import { syncCartToDb } from './gioHangController.js';
 import { getPayOS, createPayOSLink, verifyPayOSWebhook, syncOrderWithPayOS, getPayOSPaymentInfo, autoRefundPayOS, cleanAccountName } from '../config/payos.js';
+
+/**
+ * Xác định URL gốc công khai chuẩn xác của website cho ReturnURL / CancelURL của PayOS
+ * Luôn ưu tiên tên miền thật đang truy cập (ví dụ https://my-website-qcmy.onrender.com), tránh nhảy về localhost:3000
+ */
+const resolveBaseUrl = (req) => {
+    const reqHost = req?.get?.('host') || '';
+    const forwardedProto = (req?.headers?.['x-forwarded-proto'] || '').toString().split(',')[0].trim();
+    const proto = forwardedProto || req?.protocol || 'https';
+
+    if (reqHost && !reqHost.includes('localhost') && !reqHost.includes('127.0.0.1')) {
+        const finalProto = reqHost.endsWith('.onrender.com') ? 'https' : proto;
+        return `${finalProto}://${reqHost}`.replace(/\/$/, '');
+    }
+
+    const envUrl = (process.env.BASE_URL || '').trim();
+    if (envUrl && !envUrl.includes('localhost') && !envUrl.includes('127.0.0.1')) {
+        return envUrl.replace(/\/$/, '');
+    }
+
+    if (process.env.RENDER_EXTERNAL_URL) {
+        return process.env.RENDER_EXTERNAL_URL.trim().replace(/\/$/, '');
+    }
+
+    return (reqHost ? `${proto}://${reqHost}` : (envUrl || 'http://localhost:3000')).replace(/\/$/, '');
+};
 
 /**
  * Chuẩn bị danh sách sản phẩm khớp 100% với số tiền thanh toán cho cổng PayOS
@@ -61,8 +88,12 @@ export const getCheckout = async (req, res) => {
     let appliedCoupon = req.session.coupon || null;
     let couponError = req.session.coupon_error || null;
     let couponSuccess = req.session.coupon_success || null;
+    let checkoutNotice = req.session.checkout_notice || null;
+    let checkoutDraft = req.session.checkout_draft || null;
     delete req.session.coupon_error;
     delete req.session.coupon_success;
+    delete req.session.checkout_notice;
+    delete req.session.checkout_draft;
 
     // Kiểm tra tính hiệu lực của mã giảm giá đã áp dụng trong Database
     if (appliedCoupon && appliedCoupon.ma_giam_gia) {
@@ -154,6 +185,8 @@ export const getCheckout = async (req, res) => {
         eligibleCoupons,
         couponError,
         couponSuccess,
+        checkoutNotice,
+        checkoutDraft,
         page: 'order'
     });
 };
@@ -322,6 +355,18 @@ export const placeOrder = async (req, res) => {
             }
         }
 
+        // Lưu tạm thông tin giao hàng vừa nhập để nếu khách hủy trên cổng PayOS thì quay về trang thanh toán vẫn giữ nguyên form
+        req.session.checkout_draft = {
+            fullname: fullname || '',
+            phone: phone || '',
+            email: email || (req.session.user ? req.session.user.email : ''),
+            province: selectedProvince,
+            district: selectedDistrict,
+            ward: selectedWard,
+            detail_address: detailAddr,
+            notes: notes || ''
+        };
+
         // Xóa giỏ hàng và voucher trong phiên làm việc của khách & trong Database
         if (req.session.user) {
             await Cart.deleteOne({ user_id: req.session.user._id });
@@ -330,17 +375,12 @@ export const placeOrder = async (req, res) => {
         req.session.coupon = null;
         req.session.discount = 0;
 
-        // Gửi email xác nhận đặt hàng thành công chạy ngầm
-        sendOrderConfirmationEmail(newOrder).catch(err => {
-            console.error('Lỗi ngầm khi gửi email xác nhận:', err.message);
-        });
-
         // Xử lý riêng nếu khách chọn phương thức thanh toán trực tuyến PayOS
         if (payment_method === 'payos') {
             const payOS = getPayOS();
             if (payOS) {
                 try {
-                    const baseUrl = (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+                    const baseUrl = resolveBaseUrl(req);
                     // Sinh mã số nguyên an toàn cho PayOS
                     const payosOrderCode = Number(`${timestamp.toString().slice(-6)}${randNum}`);
                     const finalAmount = Math.round(total);
@@ -358,7 +398,7 @@ export const placeOrder = async (req, res) => {
                     if (paymentLink && paymentLink.checkoutUrl) {
                         newOrder.payos_order_code = payosOrderCode;
                         await newOrder.save();
-                        return res.redirect(paymentLink.checkoutUrl);
+                        return req.session.save(() => res.redirect(paymentLink.checkoutUrl));
                     }
                 } catch (payosErr) {
                     console.error('[PayOS] Lỗi khi tạo link thanh toán PayOS:', payosErr.message || payosErr);
@@ -369,6 +409,12 @@ export const placeOrder = async (req, res) => {
                 return res.redirect(`/success?order_id=${orderCode}&payos_missing_key=1`);
             }
         }
+
+        // Đơn COD / phương thức thường: xóa bản nháp thanh toán và gửi email xác nhận đặt hàng ngay
+        delete req.session.checkout_draft;
+        sendOrderConfirmationEmail(newOrder).catch(err => {
+            console.error('Lỗi ngầm khi gửi email xác nhận:', err.message);
+        });
 
         res.redirect(`/success?order_id=${orderCode}`);
     } catch (error) {
@@ -407,6 +453,7 @@ export const getPayOSSuccess = async (req, res) => {
         }
 
         if (order) {
+            const wasAlreadyPaid = order.trang_thai_tt === 'da_thanh_toan';
             // Đồng bộ trực tiếp với PayOS API để đảm bảo trạng thái chính xác 100%
             await syncOrderWithPayOS(order);
 
@@ -426,6 +473,15 @@ export const getPayOSSuccess = async (req, res) => {
                     created_at: new Date()
                 });
                 await order.save();
+            }
+
+            delete req.session.checkout_draft;
+
+            // Gửi email xác nhận đơn hàng ngay sau khi thanh toán PayOS thành công
+            if (!wasAlreadyPaid && order.trang_thai_tt === 'da_thanh_toan') {
+                sendOrderConfirmationEmail(order).catch(err => {
+                    console.error('[PayOS ReturnURL] Lỗi ngầm khi gửi email xác nhận đơn:', err.message);
+                });
             }
 
             console.log(`[PayOS ReturnURL] Đơn hàng #${order.ma_donhang} đã được xác nhận thanh toán tự động.`);
@@ -495,36 +551,86 @@ const cancelAndRefundStock = async (order, reason = 'Khách hàng hủy thanh to
 };
 
 /**
- * Xử lý callback khi người dùng bấm Hủy thanh toán trên cổng PayOS
+ * Xử lý callback khi người dùng bấm Hủy thanh toán trên cổng PayOS:
+ * Khôi phục sản phẩm vào giỏ hàng, hoàn lại tồn kho đơn nháp và đưa khách quay về thẳng trang Thanh Toán (/order)
  */
 export const getPayOSCancel = async (req, res) => {
     try {
-        const orderId = req.query.order_id || req.query.orderCode;
+        const orderId = req.query.order_id;
+        const orderCode = req.query.orderCode;
+        const orConds = [];
         if (orderId) {
-            const order = await Order.findOne({
-                $or: [
-                    { ma_donhang: orderId },
-                    { payos_order_code: isNaN(orderId) ? null : Number(orderId) },
-                    { _id: isNaN(orderId) ? orderId : Number(orderId) }
-                ]
-            });
-
-            if (order && order.trang_thai_tt !== 'da_thanh_toan' && order.trang_thai_donhang !== 'da_huy') {
-                // Giữ đơn hàng ở trạng thái chưa thanh toán để khách hàng có thể tiếp tục thanh toán lại bất kỳ lúc nào
-                order.trang_thai_tt = 'chua_thanh_toan';
-                order.updated_at = new Date();
-                await order.save();
-                console.log(`[PayOS Cancel] Khách hàng tạm dừng thanh toán PayOS đơn #${order.ma_donhang}. Đơn được lưu ở trạng thái Chưa thanh toán.`);
+            orConds.push({ ma_donhang: orderId });
+            if (!isNaN(orderId)) {
+                orConds.push({ payos_order_code: Number(orderId) });
+                orConds.push({ _id: Number(orderId) });
             }
         }
-
-        if (req.session.user) {
-            return res.redirect(`/my-orders?info=${encodeURIComponent('Bạn đã tạm dừng thanh toán PayOS. Bạn có thể bấm "Thanh Toán PayOS" trong danh sách đơn để thanh toán lại bất kỳ lúc nào.')}`);
+        if (orderCode && !isNaN(orderCode)) {
+            orConds.push({ payos_order_code: Number(orderCode) });
         }
-        res.redirect(`/success?order_id=${orderId}&payos_cancel=1`);
+
+        const order = orConds.length > 0 ? await Order.findOne({ $or: orConds }) : null;
+
+        if (order && order.trang_thai_tt !== 'da_thanh_toan') {
+            // 1. Khôi phục toàn bộ sản phẩm của đơn vừa hủy trở lại giỏ hàng để trang /order hiển thị đầy đủ
+            const restoredItems = (order.san_pham || []).map(item => ({
+                sanpham_id: item.sanpham_id,
+                ten_sanpham: item.ten_sanpham,
+                hinh_anh: item.hinh_anh,
+                gia: Number(item.don_gia) || 0,
+                so_luong: Math.max(1, parseInt(item.so_luong) || 1),
+                mau_sac: item.mau_sac || 'Mặc định',
+                kich_thuoc: item.kich_thuoc || 'One size'
+            }));
+
+            if (restoredItems.length > 0) {
+                req.session.cart = restoredItems;
+                if (req.session.user && req.session.user._id) {
+                    await syncCartToDb(req.session.user._id, restoredItems);
+                }
+            }
+
+            // 2. Khôi phục lại mã giảm giá (nếu đơn trước đó có áp dụng voucher)
+            if (order.ma_giam_gia && Number(order.giam_gia) > 0) {
+                const foundCoupon = await Coupon.findOne({ ma_giam_gia: order.ma_giam_gia, trang_thai: 1 }).lean();
+                if (foundCoupon) {
+                    req.session.coupon = foundCoupon;
+                    req.session.discount = Number(order.giam_gia) || 0;
+                }
+            }
+
+            // 3. Khôi phục thông tin người nhận vào bản nháp trang thanh toán (nếu chưa có trong session)
+            if (!req.session.checkout_draft) {
+                req.session.checkout_draft = {
+                    fullname: order.nguoi_nhan || '',
+                    phone: order.dien_thoai || '',
+                    email: order.email || '',
+                    province: order.tinh_thanh || '',
+                    district: order.quan_huyen || '',
+                    ward: order.phuong_xa || '',
+                    detail_address: '',
+                    notes: order.ghi_chu || ''
+                };
+            }
+
+            // 4. Hủy đơn nháp chưa thanh toán và hoàn lại số lượng tồn kho
+            if (order.trang_thai_donhang !== 'da_huy') {
+                await cancelAndRefundStock(
+                    order,
+                    'Khách hàng hủy giao dịch trên cổng PayOS và quay về trang thanh toán',
+                    'Khách hàng'
+                );
+            }
+
+            console.log(`[PayOS Cancel] Khách hủy thanh toán PayOS đơn #${order.ma_donhang} -> Đã khôi phục giỏ hàng & chuyển về /order.`);
+        }
+
+        req.session.checkout_notice = 'Bạn đã hủy giao dịch thanh toán qua PayOS. Giỏ hàng của bạn vẫn được giữ nguyên — vui lòng kiểm tra lại hoặc chọn phương thức thanh toán khác.';
+        return req.session.save(() => res.redirect('/order'));
     } catch (error) {
         console.error('Error handling PayOS cancel:', error);
-        res.redirect('/my-orders');
+        return res.redirect('/order');
     }
 };
 
@@ -571,7 +677,7 @@ export const continuePayOSPayment = async (req, res) => {
             return res.redirect(`/success?order_id=${order.ma_donhang}&payos_error=1`);
         }
 
-        const baseUrl = (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+        const baseUrl = resolveBaseUrl(req);
         
         // Tạo orderCode số nguyên duy nhất cho giao dịch mới trên PayOS
         const timestamp = Date.now().toString().slice(-6);
@@ -654,6 +760,9 @@ export const handlePayOSWebhook = async (req, res) => {
                         created_at: new Date()
                     });
                     await order.save();
+                    sendOrderConfirmationEmail(order).catch(err => {
+                        console.error('[PayOS Webhook] Lỗi ngầm khi gửi email xác nhận đơn:', err.message);
+                    });
                     console.log(`[PayOS Webhook] ✅ Đơn hàng #${order.ma_donhang} đã thanh toán tự động – cập nhật thành công.`);
                 }
             }
