@@ -166,4 +166,37 @@ router.all('/send-otp', async (req, res) => {
     }
 });
 
+/**
+ * 6. API Tự động lưu & áp dụng Voucher trúng thưởng từ Vòng Quay May Mắn vào phiên thanh toán
+ */
+router.post('/spin-claim', async (req, res) => {
+    try {
+        if (!req.session || !req.session.user) {
+            return res.status(401).json({ success: false, message: 'Vui lòng đăng nhập để nhận thưởng' });
+        }
+
+        const validAmounts = [10000, 20000, 50000, 100000, 200000];
+        const amount = Number(req.body?.amount);
+        if (!validAmounts.includes(amount)) {
+            return res.status(400).json({ success: false, message: 'Mức thưởng không hợp lệ' });
+        }
+
+        const code = `VONGQUAY_${amount / 1000}K`;
+        req.session.coupon = {
+            ma_giam_gia: code,
+            loai: 'so_tien',
+            muc_giam: amount,
+            gia_tri_toi_thieu: 0,
+            is_spin_reward: true
+        };
+        req.session.discount = amount;
+        req.session.save(() => {
+            res.json({ success: true, code, discount: amount });
+        });
+    } catch (error) {
+        console.error('Lỗi lưu phần thưởng vòng quay:', error);
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
 export default router;

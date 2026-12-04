@@ -272,30 +272,30 @@
                 <!-- Vòng quay CSS Conic-Gradient -->
                 <div id="spin-wheel" class="w-full h-full rounded-full overflow-hidden relative shadow-2xl transition-transform duration-[4000ms] ease-[cubic-bezier(0.15,0.85,0.15,1)]" style="background: conic-gradient(#059669 0deg 60deg, #d97706 60deg 120deg, #7c3aed 120deg 180deg, #e11d48 180deg 240deg, #334155 240deg 300deg, #0284c7 300deg 360deg);">
                     
-                    <!-- Nhãn các phần thưởng hiển thị sắc nét -->
+                    <!-- Nhãn các phần thưởng hiển thị sắc nét (căn đúng chính giữa từng ô 60 độ) -->
                     <div class="absolute inset-0 select-none">
                         <!-- 10k (0-60deg) -> center 30deg -->
-                        <span class="absolute top-0 left-1/2 -translate-x-1/2 origin-bottom h-1/2 flex flex-col items-center pt-2.5 text-white font-black text-xs drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style="transform: rotate(30deg);">
+                        <span class="absolute top-0 left-1/2 origin-bottom h-1/2 flex flex-col items-center pt-3 text-white font-black text-xs drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style="transform: translateX(-50%) rotate(30deg);">
                             <span>10K</span>
                         </span>
                         <!-- 20k (60-120deg) -> center 90deg -->
-                        <span class="absolute top-0 left-1/2 -translate-x-1/2 origin-bottom h-1/2 flex flex-col items-center pt-2.5 text-white font-black text-xs drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style="transform: rotate(90deg);">
+                        <span class="absolute top-0 left-1/2 origin-bottom h-1/2 flex flex-col items-center pt-3 text-white font-black text-xs drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style="transform: translateX(-50%) rotate(90deg);">
                             <span>20K</span>
                         </span>
                         <!-- 100k (120-180deg) -> center 150deg -->
-                        <span class="absolute top-0 left-1/2 -translate-x-1/2 origin-bottom h-1/2 flex flex-col items-center pt-2.5 text-white font-black text-xs drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style="transform: rotate(150deg);">
+                        <span class="absolute top-0 left-1/2 origin-bottom h-1/2 flex flex-col items-center pt-3 text-white font-black text-xs drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style="transform: translateX(-50%) rotate(150deg);">
                             <span>100K</span>
                         </span>
                         <!-- 200k (180-240deg) -> center 210deg -->
-                        <span class="absolute top-0 left-1/2 -translate-x-1/2 origin-bottom h-1/2 flex flex-col items-center pt-2.5 text-white font-black text-xs drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style="transform: rotate(210deg);">
+                        <span class="absolute top-0 left-1/2 origin-bottom h-1/2 flex flex-col items-center pt-3 text-white font-black text-xs drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style="transform: translateX(-50%) rotate(210deg);">
                             <span>200K</span>
                         </span>
                         <!-- Chúc may mắn (240-300deg) -> center 270deg -->
-                        <span class="absolute top-0 left-1/2 -translate-x-1/2 origin-bottom h-1/2 flex flex-col items-center pt-2.5 text-slate-200 font-bold text-[10px] drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style="transform: rotate(270deg);">
+                        <span class="absolute top-0 left-1/2 origin-bottom h-1/2 flex flex-col items-center pt-3 text-slate-200 font-bold text-[10px] whitespace-nowrap drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style="transform: translateX(-50%) rotate(270deg);">
                             <span>May mắn</span>
                         </span>
                         <!-- 50k (300-360deg) -> center 330deg -->
-                        <span class="absolute top-0 left-1/2 -translate-x-1/2 origin-bottom h-1/2 flex flex-col items-center pt-2.5 text-white font-black text-xs drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style="transform: rotate(330deg);">
+                        <span class="absolute top-0 left-1/2 origin-bottom h-1/2 flex flex-col items-center pt-3 text-white font-black text-xs drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style="transform: translateX(-50%) rotate(330deg);">
                             <span>50K</span>
                         </span>
                     </div>
@@ -464,13 +464,16 @@
             else if (rand < 99.9) selectedReward = spinRewards[2]; // 100k (0.4%)
             else selectedReward = spinRewards[3]; // 200k (0.1%)
 
-            // Góc tâm của sector
-            const targetSectorAngle = (selectedReward.index * 60) + 30;
+            // Góc tâm chuẩn xác của ô trúng thưởng (cộng dao động nhỏ ±12 độ để luôn nằm sâu bên trong ô, không bao giờ đè vạch ranh giới)
+            const safeOffset = Math.floor(Math.random() * 25) - 12; // [-12, +12] độ, cách mép ô ít nhất 18 độ
+            const targetSectorAngle = (selectedReward.index * 60) + 30 + safeOffset;
             
-            // Quay ít nhất 5 vòng đầy đủ (1800 độ) + góc tới giải thưởng
+            // Tính góc bù trừ đi góc dư hiện tại (spinWheelRotation % 360) để mọi lượt quay thứ 1, 2, 3... đều dừng khớp 100% với kim chỉ 12h!
+            const desiredFinalMod = ((360 - (targetSectorAngle % 360)) % 360 + 360) % 360;
+            const currentMod = ((spinWheelRotation % 360) + 360) % 360;
+            const deltaToTarget = (desiredFinalMod - currentMod + 360) % 360;
             const extraRounds = 5 * 360;
-            const stopAngle = (360 - targetSectorAngle);
-            spinWheelRotation += extraRounds + stopAngle;
+            spinWheelRotation += extraRounds + deltaToTarget;
 
             wheel.style.transform = `rotate(${spinWheelRotation}deg)`;
 
@@ -485,8 +488,13 @@
                 const spinUseBtn = document.getElementById('spin-use-now-btn');
 
                 if (selectedReward.type === 'discount') {
-                    // Áp dụng voucher tiền mặt vào localStorage cho trang Đặt Hàng
+                    // Áp dụng voucher tiền mặt vào localStorage & đồng bộ thẳng vào phiên giỏ hàng server
                     localStorage.setItem('hcap_active_discount', selectedReward.value);
+                    fetch('/api/spin-claim', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ amount: selectedReward.value })
+                    }).catch(() => {});
 
                     if (resultIcon) resultIcon.innerText = '🎉';
                     if (resultText) {

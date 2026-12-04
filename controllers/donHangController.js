@@ -95,8 +95,8 @@ export const getCheckout = async (req, res) => {
     delete req.session.checkout_notice;
     delete req.session.checkout_draft;
 
-    // Kiểm tra tính hiệu lực của mã giảm giá đã áp dụng trong Database
-    if (appliedCoupon && appliedCoupon.ma_giam_gia) {
+    // Kiểm tra tính hiệu lực của mã giảm giá đã áp dụng trong Database (bỏ qua nếu là thưởng trực tiếp từ Vòng Quay May Mắn)
+    if (appliedCoupon && appliedCoupon.ma_giam_gia && !appliedCoupon.is_spin_reward) {
         try {
             const checkCoupon = await Coupon.findOne({ ma_giam_gia: appliedCoupon.ma_giam_gia }).lean();
             const now = new Date();
@@ -220,8 +220,8 @@ export const placeOrder = async (req, res) => {
         const subtotal = cart.reduce((sum, item) => sum + (item.gia * item.so_luong), 0);
         const shippingFee = subtotal >= 500000 ? 0 : 30000;
 
-        // Kiểm tra lại tính hợp lệ của mã giảm giá trong Database lúc bấm Đặt Hàng
-        if (coupon && coupon.ma_giam_gia) {
+        // Kiểm tra lại tính hợp lệ của mã giảm giá trong Database lúc bấm Đặt Hàng (bỏ qua nếu là thưởng từ Vòng Quay May Mắn)
+        if (coupon && coupon.ma_giam_gia && !coupon.is_spin_reward) {
             const checkCoupon = await Coupon.findOne({ ma_giam_gia: coupon.ma_giam_gia }).lean();
             const now = new Date();
 
@@ -591,12 +591,23 @@ export const getPayOSCancel = async (req, res) => {
                 }
             }
 
-            // 2. Khôi phục lại mã giảm giá (nếu đơn trước đó có áp dụng voucher)
+            // 2. Khôi phục lại mã giảm giá (nếu đơn trước đó có áp dụng voucher hoặc thưởng vòng quay)
             if (order.ma_giam_gia && Number(order.giam_gia) > 0) {
-                const foundCoupon = await Coupon.findOne({ ma_giam_gia: order.ma_giam_gia, trang_thai: 1 }).lean();
-                if (foundCoupon) {
-                    req.session.coupon = foundCoupon;
+                if (order.ma_giam_gia.startsWith('VONGQUAY_')) {
+                    req.session.coupon = {
+                        ma_giam_gia: order.ma_giam_gia,
+                        loai: 'so_tien',
+                        muc_giam: Number(order.giam_gia),
+                        gia_tri_toi_thieu: 0,
+                        is_spin_reward: true
+                    };
                     req.session.discount = Number(order.giam_gia) || 0;
+                } else {
+                    const foundCoupon = await Coupon.findOne({ ma_giam_gia: order.ma_giam_gia, trang_thai: 1 }).lean();
+                    if (foundCoupon) {
+                        req.session.coupon = foundCoupon;
+                        req.session.discount = Number(order.giam_gia) || 0;
+                    }
                 }
             }
 
