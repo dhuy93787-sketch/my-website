@@ -1,49 +1,167 @@
 <%- include('partials/header') %>
 
-<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12">
 
-    <div class="text-center space-y-2 py-4">
-        <span class="text-xs font-bold text-emerald-700 uppercase tracking-widest"><%= t.policy_header_badge %></span>
-        <h1 class="text-3xl sm:text-4xl font-serif font-black text-[#0D3B2C]"><%= t.policy_header_title %></h1>
-        <p class="text-xs sm:text-sm text-slate-500 max-w-lg mx-auto"><%= t.policy_header_desc %></p>
+    <!-- ===== 1. TIÊU ĐỀ TRANG CHÍNH SÁCH (ĐỒNG ĐIỆU CHÂU ANH) ===== -->
+    <div class="relative text-center max-w-3xl mx-auto space-y-4 pt-4 sm:pt-6 pb-2">
+        <div class="relative z-10 space-y-4">
+            <div class="font-serif font-semibold text-3xl sm:text-5xl md:text-6xl text-transparent leading-none select-none pointer-events-none whitespace-nowrap tracking-[0.22em] uppercase mb-3"
+                 style="-webkit-text-stroke: 1.25px rgba(110, 20, 35, 0.34);">
+                CHÂU ANH
+            </div>
+            <div>
+                <span class="inline-flex items-center px-4 py-1.5 rounded-full bg-white border border-neutral-200 text-[#6E1423] text-[10px] tracking-[0.22em] font-semibold uppercase">
+                    <%= t.policy_header_badge %>
+                </span>
+            </div>
+            <h1 class="font-serif font-semibold text-3xl sm:text-4xl lg:text-5xl text-neutral-900 tracking-[0.02em] leading-[1.2]">
+                <%= t.policy_header_title %>
+            </h1>
+            <p class="text-sm md:text-[15px] text-neutral-600 max-w-xl mx-auto leading-relaxed font-normal">
+                <%= t.policy_header_desc %>
+            </p>
+        </div>
     </div>
 
-    <div class="glass-card rounded-3xl p-8 sm:p-12 space-y-8 bg-white/95 text-slate-700 text-sm leading-relaxed">
-        
-        <!-- 1. Chính sách đổi trả -->
-        <section class="space-y-3">
-            <h2 class="text-lg font-bold text-[#0D3B2C] flex items-center gap-2">
-                <i class="fa-solid fa-rotate-left text-emerald-700"></i> <%= t.policy_sec1_title %>
-            </h2>
-            <p><%- t.policy_sec1_intro %></p>
-            <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm text-slate-600">
-                <li><%= t.policy_sec1_li1 %></li>
-                <li><%= t.policy_sec1_li2 %></li>
-                <li><%= t.policy_sec1_li3 %></li>
-            </ul>
+    <!-- ===== 2. CÁC CHÍNH SÁCH CHI TIẾT ===== -->
+    <div class="space-y-6">
+
+        <!-- 01. Chính sách đổi trả -->
+        <section class="group bg-white border border-neutral-200 hover:border-[#6E1423]/35 hover:shadow-md rounded-2xl p-6 sm:p-10 transition-all duration-300">
+            <div class="flex flex-col sm:flex-row sm:items-start gap-5 sm:gap-7">
+                <div class="flex items-center gap-3 sm:flex-col sm:items-center shrink-0">
+                    <div class="w-12 h-12 rounded-xl bg-[#FDF4F5] text-[#6E1423] flex items-center justify-center text-lg group-hover:scale-105 transition-transform">
+                        <i class="fa-solid fa-rotate-left"></i>
+                    </div>
+                    <span class="font-serif italic text-xs text-[#6E1423]/70 tracking-widest">01</span>
+                </div>
+
+                <div class="flex-1 space-y-4">
+                    <div class="space-y-1.5 border-b border-neutral-100 pb-4">
+                        <span class="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#6E1423]">
+                            <%= lang === 'en' ? 'Return & Exchange' : 'Cam kết quyền lợi' %>
+                        </span>
+                        <h2 class="font-serif font-semibold text-xl sm:text-2xl text-neutral-900">
+                            <%= t.policy_sec1_title %>
+                        </h2>
+                    </div>
+
+                    <p class="text-sm text-neutral-700 leading-relaxed">
+                        <%- t.policy_sec1_intro %>
+                    </p>
+
+                    <ul class="space-y-2.5 pt-1">
+                        <li class="flex items-start gap-3 text-sm text-neutral-600 leading-relaxed">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#6E1423] mt-2 shrink-0"></span>
+                            <span><%= t.policy_sec1_li1 %></span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm text-neutral-600 leading-relaxed">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#6E1423] mt-2 shrink-0"></span>
+                            <span><%= t.policy_sec1_li2 %></span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm text-neutral-600 leading-relaxed">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#6E1423] mt-2 shrink-0"></span>
+                            <span><%= t.policy_sec1_li3 %></span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
         </section>
 
-        <!-- 2. Chính sách vận chuyển -->
-        <section class="space-y-3 border-t border-slate-100 pt-6">
-            <h2 class="text-lg font-bold text-[#0D3B2C] flex items-center gap-2">
-                <i class="fa-solid fa-truck-fast text-emerald-700"></i> <%= t.policy_sec2_title %>
-            </h2>
-            <p><%- t.policy_sec2_intro %></p>
-            <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm text-slate-600">
-                <li><%= t.policy_sec2_li1 %></li>
-                <li><%= t.policy_sec2_li2 %></li>
-                <li><%- t.policy_sec2_li3 %></li>
-            </ul>
+        <!-- 02. Chính sách vận chuyển -->
+        <section class="group bg-white border border-neutral-200 hover:border-[#6E1423]/35 hover:shadow-md rounded-2xl p-6 sm:p-10 transition-all duration-300">
+            <div class="flex flex-col sm:flex-row sm:items-start gap-5 sm:gap-7">
+                <div class="flex items-center gap-3 sm:flex-col sm:items-center shrink-0">
+                    <div class="w-12 h-12 rounded-xl bg-[#FDF4F5] text-[#6E1423] flex items-center justify-center text-lg group-hover:scale-105 transition-transform">
+                        <i class="fa-solid fa-truck-fast"></i>
+                    </div>
+                    <span class="font-serif italic text-xs text-[#6E1423]/70 tracking-widest">02</span>
+                </div>
+
+                <div class="flex-1 space-y-4">
+                    <div class="space-y-1.5 border-b border-neutral-100 pb-4">
+                        <span class="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#6E1423]">
+                            <%= lang === 'en' ? 'Shipping & Delivery' : 'Giao hàng toàn quốc' %>
+                        </span>
+                        <h2 class="font-serif font-semibold text-xl sm:text-2xl text-neutral-900">
+                            <%= t.policy_sec2_title %>
+                        </h2>
+                    </div>
+
+                    <p class="text-sm text-neutral-700 leading-relaxed">
+                        <%- t.policy_sec2_intro %>
+                    </p>
+
+                    <ul class="space-y-2.5 pt-1">
+                        <li class="flex items-start gap-3 text-sm text-neutral-600 leading-relaxed">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#6E1423] mt-2 shrink-0"></span>
+                            <span><%= t.policy_sec2_li1 %></span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm text-neutral-600 leading-relaxed">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#6E1423] mt-2 shrink-0"></span>
+                            <span><%= t.policy_sec2_li2 %></span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm text-neutral-600 leading-relaxed">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#6E1423] mt-2 shrink-0"></span>
+                            <span><%- t.policy_sec2_li3 %></span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
         </section>
 
-        <!-- 3. Chính sách bảo mật -->
-        <section class="space-y-3 border-t border-slate-100 pt-6">
-            <h2 class="text-lg font-bold text-[#0D3B2C] flex items-center gap-2">
-                <i class="fa-solid fa-user-shield text-emerald-700"></i> <%= t.policy_sec3_title %>
-            </h2>
-            <p><%= t.policy_sec3_desc %></p>
+        <!-- 03. Chính sách bảo mật -->
+        <section class="group bg-white border border-neutral-200 hover:border-[#6E1423]/35 hover:shadow-md rounded-2xl p-6 sm:p-10 transition-all duration-300">
+            <div class="flex flex-col sm:flex-row sm:items-start gap-5 sm:gap-7">
+                <div class="flex items-center gap-3 sm:flex-col sm:items-center shrink-0">
+                    <div class="w-12 h-12 rounded-xl bg-[#FDF4F5] text-[#6E1423] flex items-center justify-center text-lg group-hover:scale-105 transition-transform">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </div>
+                    <span class="font-serif italic text-xs text-[#6E1423]/70 tracking-widest">03</span>
+                </div>
+
+                <div class="flex-1 space-y-4">
+                    <div class="space-y-1.5 border-b border-neutral-100 pb-4">
+                        <span class="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#6E1423]">
+                            <%= lang === 'en' ? 'Privacy & Security' : 'An toàn thông tin' %>
+                        </span>
+                        <h2 class="font-serif font-semibold text-xl sm:text-2xl text-neutral-900">
+                            <%= t.policy_sec3_title %>
+                        </h2>
+                    </div>
+
+                    <p class="text-sm text-neutral-700 leading-relaxed">
+                        <%= t.policy_sec3_desc %>
+                    </p>
+                </div>
+            </div>
         </section>
 
+    </div>
+
+    <!-- ===== 3. THANH HỖ TRỢ KHÁCH HÀNG CHÂU ANH ===== -->
+    <div class="rounded-2xl bg-[#540C18] text-white p-7 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-6 shadow-md">
+        <div class="text-center md:text-left space-y-1.5">
+            <span class="text-[10px] font-semibold uppercase tracking-[0.22em] text-white/75 block">
+                Châu Anh Client Care
+            </span>
+            <h3 class="font-serif font-semibold text-xl sm:text-2xl text-white">
+                <%= lang === 'en' ? 'Need assistance with an order or exchange?' : 'Cần hỗ trợ tư vấn đơn hàng hoặc đổi size?' %>
+            </h3>
+            <p class="text-xs sm:text-sm text-white/80 font-normal">
+                <%= lang === 'en' ? 'Our dedicated stylists are ready to assist you every day from 08:30 to 21:30.' : 'Đội ngũ Châu Anh luôn sẵn sàng đồng hành cùng bạn mỗi ngày từ 08:30 đến 21:30.' %>
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 shrink-0">
+            <a href="tel:0354717445" class="px-6 py-3 rounded-full bg-white text-[#540C18] hover:bg-neutral-100 text-xs font-semibold uppercase tracking-[0.14em] transition flex items-center gap-2">
+                <i class="fa-solid fa-phone-volume"></i>
+                <span>0354 717 445</span>
+            </a>
+            <a href="/feedback" class="px-6 py-3 rounded-full border border-white/40 hover:bg-white/10 text-white text-xs font-semibold uppercase tracking-[0.14em] transition">
+                <%= lang === 'en' ? 'Send Feedback' : 'Gửi Góp Ý' %>
+            </a>
+        </div>
     </div>
 
 </div>

@@ -7,8 +7,10 @@ import { sendRegisterOtpEmail } from '../utils/sendEmail.js';
 const router = express.Router();
 
 /**
- * 1. AI Stylist API (Đề xuất nón thông minh theo mô tả phong cách, khuôn mặt, ngân sách)
+ * 1. Trợ lý AI Chat tư vấn size số, cân nặng & sản phẩm trực tiếp theo kho Châu Anh
  */
+router.post('/ai-chat', productController.aiChatAssistant);
+router.get('/ai-chat', productController.aiChatAssistant);
 router.get('/ai-stylist', productController.aiStylist);
 router.post('/ai-stylist', productController.aiStylist);
 
@@ -18,8 +20,9 @@ router.post('/ai-stylist', productController.aiStylist);
 router.get('/search', productController.searchAutocomplete);
 
 /**
- * 3. Giỏ hàng AJAX (Thêm và cập nhật giỏ hàng không cần tải lại trang)
+ * 3. Giỏ hàng AJAX (Lấy, thêm và cập nhật giỏ hàng không cần tải lại trang)
  */
+router.get('/cart', cartController.getCartJson);
 router.post('/cart/add', cartController.addToCart);
 router.post('/cart/update', cartController.updateCart);
 
@@ -105,15 +108,8 @@ router.all('/translate', async (req, res) => {
             }
         }
 
-        // Chuẩn hóa thuật ngữ nón thời trang & định dạng chữ hoa đầu từ (Title Case)
+        // Định dạng chữ hoa đầu từ (Title Case) cho bản dịch tiếng Anh
         if (translated) {
-            translated = translated
-                .replace(/\bhood\b/gi, 'Cap')
-                .replace(/\bconical hat\b/gi, 'Cap')
-                .replace(/\bhat\b/gi, 'Cap')
-                .replace(/\bhats\b/gi, 'Caps');
-
-            // Viết hoa chữ cái đầu mỗi từ
             translated = translated
                 .split(' ')
                 .filter(Boolean)

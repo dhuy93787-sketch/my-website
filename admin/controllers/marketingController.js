@@ -272,12 +272,12 @@ export const getMarketing = async (req, res) => {
                 score: p.ad_score || 0,
                 tag: p.ad_tag_label || 'Khuyên chạy Ads',
                 advice: p.ad_advice || '',
-                color: ['#10b981', '#6366f1', '#f59e0b', '#06b6d4', '#a855f7'][idx % 5]
+                color: ['#6E1423', '#6366f1', '#f59e0b', '#06b6d4', '#a855f7'][idx % 5]
             };
         });
 
         res.render('tiepThi', {
-            title: 'H.CAP Admin — Marketing & Ads Trends Studio',
+            title: 'Châu Anh Admin — Marketing & Ads Trends Studio',
             activeTab: 'marketing',
             monthFilter,
             period,
@@ -318,13 +318,13 @@ export const getMarketingChartAjax = async (req, res) => {
 /**
  * Sinh dữ liệu Biểu Đồ Kết Hợp (Combo Chart: Cột Doanh Thu + Đường Sản Lượng)
 /**
- * Sinh cấu trúc dữ liệu Biểu Đồ Cột Sản Lượng Theo Từng Mẫu Nón Đã Bán
+ * Sinh cấu trúc dữ liệu Biểu Đồ Cột Sản Lượng Theo Từng Thiết Kế Đã Bán
  * - CHỈ NHỮNG SẢN PHẨM ĐÃ CÓ ĐƠN BÁN (> 0 chiếc) MỚI XUẤT HIỆN CỘT
  * - Sản phẩm chưa bán sẽ không xuất hiện cho đến khi có đơn hàng thực tế
  */
 async function generateChartData(period, endMonth, mode) {
     const productPalette = [
-        { bg: 'rgba(16, 185, 129, 0.88)', border: '#059669' },  // Emerald (#1)
+        { bg: 'rgba(110, 20, 35, 0.88)', border: '#540C18' },  // Emerald (#1)
         { bg: 'rgba(99, 102, 241, 0.88)', border: '#4f46e5' },  // Indigo (#2)
         { bg: 'rgba(245, 158, 11, 0.88)', border: '#d97706' },  // Amber (#3)
         { bg: 'rgba(6, 182, 212, 0.88)', border: '#0891b2' },   // Cyan (#4)

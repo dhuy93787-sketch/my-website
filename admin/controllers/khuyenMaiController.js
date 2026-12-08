@@ -6,7 +6,7 @@ import Coupon from '../../models/khuyenMai.js';
 export const getCoupons = async (req, res) => {
     const coupons = await Coupon.find({}).sort({ created_at: -1 }).lean();
     res.render('khuyenMai', {
-        title: 'Mã Giảm Giá — H-CAP Admin',
+        title: 'Mã Giảm Giá — Châu Anh Admin',
         coupons,
         activeTab: 'coupons'
     });

@@ -23,7 +23,7 @@ export const getUsers = async (req, res) => {
 
         const users = await User.find(query).sort({ created_at: -1 }).lean();
         res.render('nguoiDung', {
-            title: 'H.CAP Admin — Quản Lý Người Dùng & Phân Quyền',
+            title: 'Châu Anh Admin — Quản Lý Người Dùng & Phân Quyền',
             users,
             activeTab: 'users',
             searchQuery: search || '',
@@ -155,7 +155,7 @@ export const postDeleteUser = async (req, res) => {
 
         // 2. Bảo vệ tài khoản admin mặc định của hệ thống
         const lowerEmail = (userToDelete.email || '').toLowerCase();
-        if (lowerEmail === 'admin' || lowerEmail === 'admin@hcap.vn') {
+        if (lowerEmail === 'admin' || lowerEmail === 'admin@Châu Anh.vn') {
             if (isAjax) {
                 return res.status(403).json({ success: false, message: 'Không thể xóa tài khoản Quản trị viên gốc của hệ thống!' });
             }

@@ -1,412 +1,238 @@
 <%- include('partials/header') %>
 
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 space-y-20 py-8">
+<div class="bg-white">
 
-    <!-- ===== PHẦN MỞ ĐẦU (HERO SECTION HIỆU ỨNG KÍNH SANG TRỌNG) ===== -->
-    <div class="relative pt-2 pb-6">
-        <!-- Các lớp nền kính xếp tầng tạo chiều sâu không gian 3D -->
-        <div class="absolute inset-x-8 -bottom-1 h-12 bg-[#051a14]/60 backdrop-blur-md rounded-[2.5rem] border border-white/10 -z-10 shadow-lg pointer-events-none"></div>
-        <div class="absolute inset-x-14 -bottom-3 h-12 bg-[#020e0b]/40 backdrop-blur-md rounded-[2.5rem] border border-white/5 -z-20 pointer-events-none"></div>
+    <!-- ===== BANNER CHÍNH TỐI GIẢN PHONG CÁCH CHOUCHOU (TRẮNG & ĐỎ ĐÔ — CHÂU ANH) ===== -->
+    <section class="relative w-full overflow-hidden bg-white border-b border-neutral-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-8">
+            <div class="relative rounded-2xl overflow-hidden bg-neutral-100 aspect-[16/9] sm:aspect-[19/9] shadow-sm group">
+                <img id="hero-banner-img"
+                     src="/content/chauanh_banner_1.jpg"
+                     onerror="this.onerror=null; this.src='/content/chauanh_p1_1.jpg';"
+                     alt="Châu Anh"
+                     class="w-full h-full object-cover object-center transition-all duration-700"
+                     loading="eager">
 
-        <!-- Thẻ Hero chính -->
-        <section class="relative bg-gradient-to-br from-[#0e3b2e] via-[#092b21] to-[#041913] rounded-[2.5rem] border border-white/20 shadow-[0_30px_70px_-15px_rgba(0,0,0,0.7)] overflow-hidden backdrop-blur-xl p-8 sm:p-12 lg:p-14 text-white">
-            
-            <!-- Vùng sáng phát quang mờ -->
-            <div class="absolute -top-28 -left-28 w-96 h-96 rounded-full bg-emerald-400/20 blur-[100px] pointer-events-none"></div>
-            <div class="absolute -bottom-28 -right-28 w-96 h-96 rounded-full bg-teal-400/15 blur-[120px] pointer-events-none"></div>
+                <!-- Lớp phủ tối rất nhẹ ở góc trái dưới để chữ sắc nét -->
+                <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent"></div>
 
-            <div class="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-10 lg:gap-14 w-full">
-
-                <!-- CỘT TRÁI: NỘI DUNG CHỮ & KÊU GỌI HÀNH ĐỘNG -->
-                <div class="max-w-xl space-y-6 text-center lg:text-left">
-                    
-                    <!-- Huy hiệu dạng viên thuốc -->
-                    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-md text-emerald-200 text-[11px] font-bold uppercase tracking-wider shadow-inner">
-                        <i class="fa-solid fa-leaf text-emerald-400 text-xs"></i>
-                        <span><%= t.hero_badge %></span>
+                <!-- Nội dung chữ tối giản chuẩn Playfair Display + Inter -->
+                <div class="absolute inset-x-0 bottom-0 p-6 sm:p-10 lg:p-14 flex flex-col sm:flex-row sm:items-end justify-between gap-5 text-white">
+                    <div class="space-y-2 max-w-xl">
+                        <p class="text-[11px] font-medium uppercase tracking-[0.25em] text-white/85">
+                            <%= t.hero_badge %>
+                        </p>
+                        <h1 class="font-serif font-semibold text-3xl sm:text-5xl tracking-[0.04em] text-white leading-tight">
+                            Châu Anh
+                        </h1>
+                        <p class="text-xs sm:text-sm text-white/85 font-normal leading-relaxed max-w-md hidden sm:block">
+                            <%= t.hero_desc %>
+                        </p>
                     </div>
 
-                    <!-- Tiêu đề thương hiệu cao cấp -->
-                    <h1 class="font-serif font-black tracking-tight text-[#f3e5ca] leading-[1.06] text-4xl sm:text-5xl lg:text-[3.75rem] uppercase drop-shadow-sm">
-                        <%= t.hero_title %>
-                    </h1>
-
-                    <!-- Đoạn mô tả giới thiệu -->
-                    <p class="text-slate-300/90 text-xs sm:text-sm md:text-[15px] font-normal leading-relaxed max-w-md mx-auto lg:mx-0">
-                        <%= t.hero_desc %>
-                    </p>
-
-                    <!-- Các nút bấm kêu gọi hành động -->
-                    <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-2">
-                        <!-- Mua ngay -->
-                        <a href="/sanpham" class="group inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#0d4d3a] hover:bg-[#12634b] border border-emerald-400/30 text-white font-extrabold text-xs sm:text-sm tracking-wide shadow-[0_4px_20px_rgba(13,77,58,0.5)] hover:shadow-[0_6px_25px_rgba(18,99,75,0.7)] transition-all duration-300">
+                    <div class="flex items-center gap-3">
+                        <a href="/sanpham"
+                           class="inline-flex items-center gap-2 px-6 py-3 bg-transparent hover:bg-[#6E1423] border border-white/85 hover:border-[#6E1423] backdrop-blur-[2px] text-white text-xs font-semibold uppercase tracking-[0.14em] rounded-full transition-all duration-300 hover:shadow-md">
                             <span><%= t.hero_cta %></span>
-                            <i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-1 transition-transform"></i>
+                            <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                        </a>
+                        <button type="button" onclick="openAiChat()"
+                                class="inline-flex items-center gap-2 px-5 py-3 bg-white/95 hover:bg-white text-[#6E1423] text-xs font-semibold uppercase tracking-[0.12em] rounded-full transition shadow-md">
+                            <i class="fa-regular fa-comments text-xs"></i>
+                            <span><%= lang === 'en' ? 'AI Size Assistant' : 'Tư Vấn Size AI' %></span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Nút chuyển 2 ảnh banner tinh tế -->
+                <div class="absolute bottom-4 left-1/2 -translate-x-1/2 hidden sm:flex items-center gap-2 z-20">
+                    <button type="button" onclick="switchHeroBanner(1)" id="banner-dot-1" class="w-6 h-1.5 rounded-full bg-white transition-all" aria-label="Banner 1"></button>
+                    <button type="button" onclick="switchHeroBanner(2)" id="banner-dot-2" class="w-2.5 h-1.5 rounded-full bg-white/50 hover:bg-white/80 transition-all" aria-label="Banner 2"></button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 space-y-16 py-12">
+
+        <!-- ===== SẢN PHẨM NỔI BẬT (BỐ CỤC TỐI GIẢN 4 CỘT KIỂU CHOUCHOU) ===== -->
+        <section id="featured-sec" class="observe-me space-y-7">
+            <div class="flex items-end justify-between border-b border-neutral-200 pb-4">
+                <div>
+                    <p class="section-label mb-1"><%= t.featured_label %></p>
+                    <h2 class="section-title"><%= t.featured_title %></h2>
+                </div>
+                <a href="/sanpham" class="text-xs font-medium uppercase tracking-[0.12em] text-[#6E1423] hover:underline flex items-center gap-1.5">
+                    <%= t.view_all %> <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                </a>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-8">
+                <% featuredProducts.forEach(product => {
+                    const secondImg = (Array.isArray(product.hinh_anh_phu) && product.hinh_anh_phu.length > 0) ? product.hinh_anh_phu[0] : null;
+                %>
+                <div class="group flex flex-col bg-white">
+                    <div class="relative aspect-[3/4] w-full overflow-hidden bg-[#F7F7F7] rounded-lg">
+                        <a href="/sanphamchitiet/<%= product._id %>" class="block w-full h-full">
+                            <img src="/content/<%= product.hinh_anh || 'chauanh_p1_1.jpg' %>"
+                                 onerror="this.onerror=null; this.src='/content/chauanh_p1_1.jpg';"
+                                 alt="<%= product.ten_sanpham %>"
+                                 class="w-full h-full object-cover object-top transition-all duration-500 <%= secondImg ? 'group-hover:opacity-0' : 'group-hover:scale-105' %>"
+                                 loading="lazy">
+                            <% if (secondImg) { %>
+                            <img src="/content/<%= secondImg %>"
+                                 alt="<%= product.ten_sanpham %>"
+                                 class="absolute inset-0 w-full h-full object-cover object-top opacity-0 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500"
+                                 loading="lazy">
+                            <% } %>
                         </a>
 
-                        <!-- AI Stylist -->
-                        <button type="button" onclick="openFloatingAiModal()" class="inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-white/10 hover:bg-white/20 border border-white/25 backdrop-blur-md text-white font-bold text-xs sm:text-sm shadow-md transition-all duration-300 hover:scale-[1.02]">
-                            <span class="text-base leading-none">🤖</span>
-                            <span>AI STYLIST</span>
+                        <!-- Nút thêm nhanh vào giỏ -->
+                        <button onclick="addToCartAjax('<%= product._id %>')"
+                                class="opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 absolute bottom-3 right-3 w-9 h-9 rounded-full bg-[#6E1423] hover:bg-[#540C18] text-white flex items-center justify-center shadow-md transition-all duration-200"
+                                title="<%= t.add_to_cart_tooltip %>">
+                            <i class="fa-solid fa-plus text-xs"></i>
                         </button>
                     </div>
 
-                    <!-- Cam kết chất lượng thương hiệu -->
-                    <div class="flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-2 pt-3 text-[11px] text-slate-300/85 font-medium">
-                        <span class="inline-flex items-center gap-1.5">
-                            <span class="text-xs">🧢</span> <%= t.hero_trust_form %>
-                        </span>
-                        <span class="inline-flex items-center gap-1.5">
-                            <span class="text-xs">🧵</span> <%= t.hero_trust_material %>
-                        </span>
-                        <span class="inline-flex items-center gap-1.5">
-                            <span class="text-xs">🔄</span> <%= t.hero_trust_return %>
-                        </span>
-                    </div>
-                </div>
-
-                <!-- CỘT PHẢI: TRƯNG BÀY SẢN PHẨM NỔI BẬT -->
-                <div class="relative z-10 w-full lg:w-[46%] flex justify-center items-center">
-                    <!-- Bục trưng bày sản phẩm sang trọng -->
-                    <div class="relative w-full aspect-[4/3] sm:aspect-[1.15/1] max-w-[420px] bg-gradient-to-b from-[#f6f4ee] to-[#e7e2d7] rounded-[2.2rem] p-6 shadow-2xl flex items-center justify-center border border-white/90">
-                        
-                        <!-- Nhãn tag da góc trên bên phải -->
-                        <div class="absolute -top-3 -right-3 bg-[#784627] text-[#faede1] border border-[#a2643a] rounded-xl px-3.5 py-1.5 text-right shadow-[0_8px_18px_rgba(0,0,0,0.35)] z-30">
-                            <p class="text-[9px] font-black tracking-widest uppercase text-[#dfbe9f] leading-tight"><%= t.hero_handmade %></p>
-                            <p class="text-[11px] font-extrabold leading-tight">Premium Art</p>
+                    <!-- Tên & Giá tối giản chuẩn font Inter -->
+                    <div class="pt-3.5 text-center space-y-1">
+                        <h3 class="text-[13px] font-medium uppercase tracking-[0.04em] text-neutral-900 line-clamp-1 group-hover:text-[#6E1423] transition-colors">
+                            <a href="/sanphamchitiet/<%= product._id %>"><%= (lang === 'en' && product.ten_sanpham_en) ? product.ten_sanpham_en : product.ten_sanpham %></a>
+                        </h3>
+                        <div class="flex items-center justify-center gap-2">
+                            <span class="text-[13px] font-semibold text-[#6E1423]"><%= formatMoney(product.gia) %></span>
+                            <% if (product.gia_cu && product.gia_cu > product.gia) { %>
+                                <span class="text-[11px] text-neutral-400 line-through"><%= formatMoney(product.gia_cu) %></span>
+                            <% } %>
                         </div>
-
-                        <!-- Hình ảnh nón thương hiệu H-CAP -->
-                        <div class="relative z-20 w-full flex items-center justify-center transform hover:scale-105 transition-transform duration-500">
-                            <img src="/content/banner_hcap.png"
-                                 onerror="this.onerror=null; this.src='/content/banner.jpg';"
-                                 alt="H-CAP Signature Hat"
-                                 class="max-h-[250px] sm:max-h-[280px] w-auto object-contain drop-shadow-[0_25px_25px_rgba(0,0,0,0.45)]"
-                                 loading="eager">
-                        </div>
-
-                        <!-- Thẻ thông tin nổi góc dưới bên trái -->
-                        <div class="absolute -bottom-3.5 -left-3.5 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl px-4 py-2.5 shadow-[0_10px_25px_rgba(0,0,0,0.15)] flex items-center gap-3 z-30">
-                            <div class="w-9 h-9 rounded-xl bg-[#09261d] text-emerald-300 flex items-center justify-center font-serif font-black text-sm shadow-inner border border-emerald-500/30">
-                                H
-                            </div>
-                            <div class="leading-tight text-left">
-                                <p class="text-[9px] text-slate-400 font-bold uppercase tracking-widest"><%= t.hero_collection %></p>
-                                <p class="text-xs font-black text-slate-800 tracking-tight">Signature 2026</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-
-            <!-- Gợi ý cuộn trang xuống -->
-            <div class="w-full flex flex-col items-center justify-center pt-8 pb-3 relative z-10">
-                <a href="#featured-sec" class="flex flex-col items-center gap-1 text-white/40 hover:text-white/80 transition group text-center" aria-label="<%= t.hero_explore %>">
-                    <span class="text-[10px] uppercase tracking-[0.2em] font-semibold"><%= t.hero_explore %></span>
-                    <i class="fa-solid fa-chevron-down text-[10px] group-hover:translate-y-0.5 transition-transform"></i>
-                </a>
-            </div>
-
-            <!-- Bottom Tab: Phản hồi ý kiến -->
-            <div class="absolute bottom-0 left-1/2 -translate-x-1/2 z-20">
-                <a href="/feedback" class="inline-flex items-center justify-center px-8 py-1.5 bg-[#051a14]/80 hover:bg-[#08291f] backdrop-blur-md border-t border-x border-white/20 rounded-t-2xl text-xs font-medium text-white/80 hover:text-white transition shadow-lg">
-                    <%= t.hero_feedback_tab %>
-                </a>
-            </div>
-        </section>
-    </div>
-
-    <!-- ===== STATS BAR ===== -->
-    <div class="observe-me grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <% const stats = [
-            { icon: 'fa-star',       val: '4.9★', label: t.stats_rating,    color: 'text-amber-500' },
-            { icon: 'fa-users',      val: '5K+',   label: t.stats_customers, color: 'text-blue-500' },
-            { icon: 'fa-hat-cowboy', val: '100%',  label: t.stats_handmade,  color: 'text-green-600' },
-            { icon: 'fa-truck-fast', val: '2-4',   label: t.stats_delivery,  color: 'text-purple-500' },
-        ] %>
-        <% stats.forEach(s => { %>
-        <div class="glass-card rounded-2xl p-5 text-center hover:shadow-md transition">
-            <i class="fa-solid <%= s.icon %> text-xl <%= s.color %> mb-2 block"></i>
-            <p class="text-xl font-black text-brand-900 leading-none"><%= s.val %></p>
-            <p class="text-[10px] text-slate-500 mt-1 font-semibold"><%= s.label %></p>
-        </div>
-        <% }) %>
-    </div>
-
-    <!-- ===== VOUCHER TICKER & BANNER CHUYỂN ĐỘNG ===== -->
-    <section class="observe-me rounded-[2rem] overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-[#07241b] relative border border-emerald-500/20 shadow-2xl py-8 px-4 sm:px-8 space-y-6">
-        <!-- Họa tiết hoa văn nền mờ -->
-        <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(circle, #ffffff 2px, transparent 2px); background-size: 28px 28px;"></div>
-        
-        <!-- Header thông báo voucher -->
-        <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left px-2 sm:px-4">
-            <div class="space-y-1.5">
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold tracking-wide">
-                    <span class="relative flex h-2 w-2">
-                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
-                    </span>
-                    <%= t.voucher_badge %>
-                </div>
-                <h2 class="font-serif font-black text-2xl sm:text-3xl text-white tracking-tight flex items-center justify-center md:justify-start gap-2.5">
-                    <span><%= t.voucher_title %></span>
-                    <span class="text-amber-400 text-xl animate-bounce">🎁</span>
-                </h2>
-                    <p class="text-slate-300 text-xs sm:text-sm"><%= t.voucher_desc %></p>
-            </div>
-            <a href="/sanpham" class="flex-shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-brand-900 hover:bg-emerald-50 font-bold text-xs shadow-lg hover:shadow-emerald-500/20 hover:-translate-y-0.5 transition-all">
-                <span><%= t.voucher_shop_now %></span>
-                <i class="fa-solid fa-arrow-right text-[11px]"></i>
-            </a>
-        </div>
-
-        <!-- Dải Voucher chạy chuyển động ngang (Infinite Marquee) -->
-        <div class="relative z-10 overflow-hidden voucher-marquee-container py-2">
-            <!-- Gradient mờ 2 bên tạo hiệu ứng fade mượt -->
-            <div class="absolute left-0 top-0 bottom-0 w-8 sm:w-16 bg-gradient-to-r from-brand-950 to-transparent z-10 pointer-events-none"></div>
-            <div class="absolute right-0 top-0 bottom-0 w-8 sm:w-16 bg-gradient-to-l from-brand-950 to-transparent z-10 pointer-events-none"></div>
-
-            <div class="voucher-track flex gap-4 w-max">
-                <% 
-                   const displayCoupons = (typeof coupons !== 'undefined' && coupons && coupons.length > 0) ? coupons : [
-                       { ma_giam_gia: 'HCAP50K', muc_giam: 50000, loai: 'so_tien', gia_tri_toi_thieu: 300000 },
-                       { ma_giam_gia: 'FREESHIP', muc_giam: 30000, loai: 'so_tien', gia_tri_toi_thieu: 500000 },
-                       { ma_giam_gia: 'HCAPNEW10', muc_giam: 10, loai: 'phan_tram', gia_tri_toi_thieu: 200000 },
-                       { ma_giam_gia: 'VIP20K', muc_giam: 20000, loai: 'so_tien', gia_tri_toi_thieu: 150000 }
-                   ];
-                   // Nhân 3 lần để dải chuyển động chạy liền mạch vô tận
-                   const loopCoupons = [...displayCoupons, ...displayCoupons, ...displayCoupons];
-                %>
-
-                <% loopCoupons.forEach((c, idx) => { 
-                    const discountText = (c.loai === 'phan_tram') 
-                        ? `${t.voucher_discount_percent} ${c.muc_giam}%` 
-                        : `${t.voucher_discount_amount} ${(Number(c.muc_giam) || 0).toLocaleString('vi-VN')}₫`;
-                    const minOrderText = (c.gia_tri_toi_thieu && Number(c.gia_tri_toi_thieu) > 0)
-                        ? `${lang === 'en' ? 'Orders from' : 'Đơn từ'} ${(Number(c.gia_tri_toi_thieu)).toLocaleString('vi-VN')}₫`
-                        : t.voucher_min_order;
-                %>
-                <div class="voucher-card group relative flex items-stretch bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/15 hover:border-emerald-400/50 rounded-2xl p-3 sm:p-4 text-white min-w-[280px] sm:min-w-[320px] transition-all duration-300 hover:shadow-xl hover:shadow-emerald-950/50 cursor-pointer select-none"
-                     onclick="copyVoucherCode('<%= c.ma_giam_gia %>', this)"
-                     title="Click để sao chép mã <%= c.ma_giam_gia %>">
-                    
-                    <!-- Khuyết cạnh vé (Ticket cutout) -->
-                    <div class="absolute -left-2 top-1/2 -translate-y-1/2 w-4 h-4 bg-brand-950 rounded-full border-r border-white/10"></div>
-                    <div class="absolute -right-2 top-1/2 -translate-y-1/2 w-4 h-4 bg-brand-950 rounded-full border-l border-white/10"></div>
-
-                    <!-- Icon & Mức giảm -->
-                    <div class="flex items-center gap-3 border-r border-dashed border-white/20 pr-3 sm:pr-4">
-                        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-400 to-amber-200 text-brand-950 flex items-center justify-center font-black shadow-md flex-shrink-0">
-                            <i class="fa-solid fa-ticket text-sm"></i>
-                        </div>
-                        <div>
-                            <span class="text-[10px] uppercase font-bold tracking-wider text-emerald-300 block">Voucher</span>
-                            <span class="text-sm sm:text-base font-black text-amber-300 block whitespace-nowrap"><%= discountText %></span>
-                            <span class="text-[10px] text-slate-300 block"><%= minOrderText %></span>
-                        </div>
-                    </div>
-
-                    <!-- Mã Code & Nút Copy -->
-                    <div class="pl-3 sm:pl-4 flex flex-col justify-center items-end flex-1">
-                        <div class="flex items-center gap-1.5 bg-black/30 px-2.5 py-1 rounded-lg border border-white/10 group-hover:border-amber-400/60 transition">
-                            <span class="font-mono font-bold text-xs text-white tracking-wider"><%= c.ma_giam_gia %></span>
-                            <i class="fa-regular fa-copy text-[11px] text-emerald-300 group-hover:scale-110 transition-transform"></i>
-                        </div>
-                        <span class="copy-status text-[10px] text-emerald-300 font-semibold mt-1 opacity-80 group-hover:opacity-100 transition">
-                            <%= t.voucher_copy_btn %>
-                        </span>
                     </div>
                 </div>
                 <% }) %>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <style>
-        /* Hiệu ứng chuyển động mượt mà liên tục cho dải voucher */
-        @keyframes voucherMarqueeAnimation {
-            0% {
-                transform: translateX(0);
-            }
-            100% {
-                transform: translateX(-50%);
-            }
-        }
-        .voucher-track {
-            animation: voucherMarqueeAnimation 35s linear infinite;
-        }
-        .voucher-marquee-container:hover .voucher-track {
-            animation-play-state: paused;
-        }
-    </style>
-
-    <!-- ===== SẢN PHẨM TIÊU BIỂU ===== -->
-    <section id="featured-sec" class="observe-me space-y-8">
-        <div class="section-divider">
-            <div>
-                <p class="section-label mb-1"><%= t.featured_label %></p>
-                <h2 class="section-title"><%= t.featured_title %></h2>
-            </div>
-            <a href="/sanpham" class="ml-auto flex-shrink-0 flex items-center gap-1.5 text-xs font-bold text-brand-900 hover:text-brand-700 transition bg-brand-50 hover:bg-brand-100 px-4 py-2 rounded-full border border-brand-100">
-                <%= t.view_all %> <i class="fa-solid fa-arrow-right text-[10px]"></i>
-            </a>
-        </div>
-
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-            <% featuredProducts.forEach(product => { %>
-            <div class="product-card">
-                <!-- Hình ảnh sản phẩm -->
-                <div class="card-img-wrap aspect-square bg-slate-50">
-                    <a href="/sanphamchitiet/<%= product._id %>">
-                        <img src="/content/<%= product.hinh_anh || 'modern_black.jpg' %>"
-                             onerror="this.onerror=null; this.src='/content/modern_black.jpg';"
-                             alt="<%= product.ten_sanpham %>"
-                             class="w-full h-full object-cover"
-                             loading="lazy">
-                    </a>
-                    <!-- Huy hiệu chất liệu -->
-                    <div class="absolute top-3 left-3 flex flex-col gap-1">
-                        <span class="badge badge-brand text-[10px] shadow-sm bg-white/90 border border-brand-200">
-                            <%= translateMaterial(product.chat_lieu || (lang === 'en' ? 'Cap' : 'Nón')) %>
-                        </span>
-                    </div>
-                    <!-- Nút thêm nhanh vào giỏ hàng -->
-                    <button onclick="addToCartAjax('<%= product._id %>')"
-                            class="add-btn absolute bottom-3 right-3 w-9 h-9 rounded-full bg-brand-900 text-white flex items-center justify-center shadow-lg hover:bg-brand-700 transition"
-                            title="<%= t.add_to_cart_tooltip %>">
-                        <i class="fa-solid fa-plus text-xs"></i>
-                    </button>
+        <!-- ===== SẢN PHẨM MỚI RA MẮT ===== -->
+        <section class="observe-me space-y-7">
+            <div class="flex items-end justify-between border-b border-neutral-200 pb-4">
+                <div>
+                    <p class="section-label mb-1"><%= t.new_label %></p>
+                    <h2 class="section-title"><%= t.new_title %></h2>
                 </div>
+                <a href="/sanpham?sort=latest" class="text-xs font-medium uppercase tracking-[0.12em] text-[#6E1423] hover:underline flex items-center gap-1.5">
+                    <%= t.view_all %> <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                </a>
+            </div>
 
-                <!-- Thông tin sản phẩm -->
-                <div class="p-4 space-y-2">
-                    <span class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider"><%= product.thuong_hieu || 'H-CAP' %></span>
-                    <h3 class="text-sm font-bold text-slate-800 line-clamp-1 hover:text-brand-900 transition">
-                        <a href="/sanphamchitiet/<%= product._id %>"><%= (lang === 'en' && product.ten_sanpham_en) ? product.ten_sanpham_en : product.ten_sanpham %></a>
-                    </h3>
-                    <div class="flex items-center justify-between pt-1">
-                        <div>
-                            <span class="text-base font-extrabold text-brand-900"><%= formatMoney(product.gia) %></span>
-                            <% if (product.gia_cu) { %>
-                                <span class="text-[11px] text-slate-400 line-through ml-1"><%= formatMoney(product.gia_cu) %></span>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-8">
+                <% newProducts.slice(0, 8).forEach(product => {
+                    const secondImg = (Array.isArray(product.hinh_anh_phu) && product.hinh_anh_phu.length > 0) ? product.hinh_anh_phu[0] : null;
+                %>
+                <div class="group flex flex-col bg-white">
+                    <div class="relative aspect-[3/4] w-full overflow-hidden bg-[#F7F7F7] rounded-lg">
+                        <a href="/sanphamchitiet/<%= product._id %>" class="block w-full h-full">
+                            <img src="/content/<%= product.hinh_anh || 'chauanh_p1_1.jpg' %>"
+                                 onerror="this.onerror=null; this.src='/content/chauanh_p1_1.jpg';"
+                                 alt="<%= product.ten_sanpham %>"
+                                 class="w-full h-full object-cover object-top transition-all duration-500 <%= secondImg ? 'group-hover:opacity-0' : 'group-hover:scale-105' %>"
+                                 loading="lazy">
+                            <% if (secondImg) { %>
+                            <img src="/content/<%= secondImg %>"
+                                 alt="<%= product.ten_sanpham %>"
+                                 class="absolute inset-0 w-full h-full object-cover object-top opacity-0 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500"
+                                 loading="lazy">
+                            <% } %>
+                        </a>
+
+                        <span class="absolute top-3 left-3 px-2.5 py-0.5 bg-white/95 text-[#6E1423] text-[10px] font-semibold uppercase tracking-wider rounded-sm shadow-xs">
+                            <%= t.new %>
+                        </span>
+
+                        <button onclick="addToCartAjax('<%= product._id %>')"
+                                class="opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 absolute bottom-3 right-3 w-9 h-9 rounded-full bg-[#6E1423] hover:bg-[#540C18] text-white flex items-center justify-center shadow-md transition-all duration-200"
+                                title="<%= t.add_to_cart_tooltip %>">
+                            <i class="fa-solid fa-plus text-xs"></i>
+                        </button>
+                    </div>
+
+                    <div class="pt-3.5 text-center space-y-1">
+                        <h3 class="text-[13px] font-medium uppercase tracking-[0.04em] text-neutral-900 line-clamp-1 group-hover:text-[#6E1423] transition-colors">
+                            <a href="/sanphamchitiet/<%= product._id %>"><%= (lang === 'en' && product.ten_sanpham_en) ? product.ten_sanpham_en : product.ten_sanpham %></a>
+                        </h3>
+                        <div class="flex items-center justify-center gap-2">
+                            <span class="text-[13px] font-semibold text-[#6E1423]"><%= formatMoney(product.gia) %></span>
+                            <% if (product.gia_cu && product.gia_cu > product.gia) { %>
+                                <span class="text-[11px] text-neutral-400 line-through"><%= formatMoney(product.gia_cu) %></span>
                             <% } %>
                         </div>
-                        <a href="/sanphamchitiet/<%= product._id %>"
-                           class="text-[11px] text-brand-700 font-bold hover:underline">
-                            <%= t.view_details %> &rarr;
-                        </a>
                     </div>
                 </div>
+                <% }) %>
             </div>
-            <% }) %>
-        </div>
-    </section>
+        </section>
 
-    <!-- ===== BỘ SƯU TẬP MỚI VỀ ===== -->
-    <section class="observe-me space-y-8">
-        <div class="section-divider">
-            <div>
-                <p class="section-label mb-1"><%= t.new_label %></p>
-                <h2 class="section-title"><%= t.new_title %></h2>
+        <!-- ===== DẢI VOUCHER TỐI GIẢN (ĐỎ ĐÔ & TRẮNG) ===== -->
+        <!-- ===== ĐÁNH GIÁ TỪ KHÁCH HÀNG ===== -->
+        <% if (feedbacks && feedbacks.length > 0) { %>
+        <section class="observe-me border-t border-neutral-200 pt-12 space-y-8">
+            <div class="text-center max-w-xl mx-auto space-y-2">
+                <span class="section-label block"><%= t.customers_trust %></span>
+                <h2 class="section-title"><%= t.feedback_title %></h2>
             </div>
-            <a href="/sanpham?sort=latest" class="ml-auto flex-shrink-0 flex items-center gap-1.5 text-xs font-bold text-brand-900 hover:text-brand-700 transition bg-brand-50 hover:bg-brand-100 px-4 py-2 rounded-full border border-brand-100">
-                <%= t.view_all %> <i class="fa-solid fa-arrow-right text-[10px]"></i>
-            </a>
-        </div>
 
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-            <% newProducts.slice(0, 8).forEach(product => { %>
-            <div class="product-card">
-                <div class="card-img-wrap aspect-square bg-slate-50">
-                    <a href="/sanphamchitiet/<%= product._id %>">
-                        <img src="/content/<%= product.hinh_anh || 'modern_black.jpg' %>"
-                             onerror="this.onerror=null; this.src='/content/modern_black.jpg';"
-                             alt="<%= product.ten_sanpham %>"
-                             class="w-full h-full object-cover"
-                             loading="lazy">
-                    </a>
-                    <span class="absolute top-3 left-3 badge bg-green-500 text-white text-[10px] shadow">
-                        <i class="fa-solid fa-star-of-life text-[8px]"></i> <%= t.new %>
-                    </span>
-                    <button onclick="addToCartAjax('<%= product._id %>')"
-                            class="add-btn absolute bottom-3 right-3 w-9 h-9 rounded-full bg-brand-900 text-white flex items-center justify-center shadow-lg hover:bg-brand-700 transition"
-                            title="<%= t.add_to_cart_tooltip %>">
-                        <i class="fa-solid fa-plus text-xs"></i>
-                    </button>
-                </div>
-                <div class="p-4 space-y-2">
-                    <span class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider"><%= product.thuong_hieu || 'H-CAP' %></span>
-                    <h3 class="text-sm font-bold text-slate-800 line-clamp-1 hover:text-brand-900 transition">
-                        <a href="/sanphamchitiet/<%= product._id %>"><%= (lang === 'en' && product.ten_sanpham_en) ? product.ten_sanpham_en : product.ten_sanpham %></a>
-                    </h3>
-                    <div class="flex items-center justify-between pt-1">
-                        <span class="text-base font-extrabold text-brand-900"><%= formatMoney(product.gia) %></span>
-                        <a href="/sanphamchitiet/<%= product._id %>" class="text-[11px] text-brand-700 font-bold hover:underline"><%= t.view_details %> &rarr;</a>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <% feedbacks.slice(0, 3).forEach(fb => { %>
+                <div class="bg-white rounded-xl p-6 border border-neutral-200 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div class="stars flex gap-0.5">
+                            <% for(let s=0; s<(fb.so_sao || 5); s++) { %>
+                                <i class="fa-solid fa-star text-[#6E1423]"></i>
+                            <% } %>
+                        </div>
+                        <span class="text-[10px] text-neutral-400"><%= new Date(fb.created_at).toLocaleDateString('vi-VN') %></span>
+                    </div>
+                    <p class="text-sm text-neutral-600 italic leading-relaxed">"<%= fb.noi_dung %>"</p>
+                    <div class="flex items-center gap-3 pt-2 border-t border-neutral-100">
+                        <div class="w-8 h-8 rounded-full bg-[#FDF4F5] flex items-center justify-center text-[#6E1423] font-bold text-xs flex-shrink-0">
+                            <%= fb.ho_ten ? fb.ho_ten.charAt(0).toUpperCase() : 'K' %>
+                        </div>
+                        <span class="text-sm font-semibold text-neutral-900"><%= fb.ho_ten %></span>
                     </div>
                 </div>
+                <% }) %>
             </div>
-            <% }) %>
-        </div>
-    </section>
 
-    <!-- ===== ĐÁNH GIÁ TỪ KHÁCH HÀNG ===== -->
-    <% if (feedbacks && feedbacks.length > 0) { %>
-    <section class="observe-me glass-card rounded-[2rem] p-8 sm:p-12 space-y-8">
-        <div class="text-center max-w-xl mx-auto space-y-2">
-            <div class="inline-flex items-center gap-1 text-amber-400 text-sm mb-1">
-                <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
+            <div class="text-center">
+                <a href="/feedback" class="btn-ghost inline-flex">
+                    <i class="fa-regular fa-comment-dots"></i> <%= t.review_send %>
+                </a>
             </div>
-            <span class="section-label block"><%= t.customers_trust %></span>
-            <h2 class="section-title"><%= t.feedback_title %></h2>
-        </div>
+        </section>
+        <% } %>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <% feedbacks.slice(0, 3).forEach(fb => { %>
-            <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm space-y-4 hover:shadow-md transition">
-                <div class="flex items-center justify-between">
-                    <div class="stars flex gap-0.5">
-                        <% for(let s=0; s<(fb.so_sao || 5); s++) { %>
-                            <i class="fa-solid fa-star"></i>
-                        <% } %>
-                    </div>
-                    <span class="text-[10px] text-slate-400"><%= new Date(fb.created_at).toLocaleDateString('vi-VN') %></span>
-                </div>
-                <p class="text-sm text-slate-600 italic leading-relaxed">
-                    "<%= fb.noi_dung %>"
-                </p>
-                <div class="flex items-center gap-3 pt-2 border-t border-slate-100">
-                    <div class="w-8 h-8 rounded-full bg-brand-100 flex items-center justify-center text-brand-900 font-bold text-xs flex-shrink-0">
-                        <%= fb.ho_ten ? fb.ho_ten.charAt(0).toUpperCase() : 'K' %>
-                    </div>
-                    <span class="text-sm font-bold text-slate-800"><%= fb.ho_ten %></span>
-                </div>
-            </div>
-            <% }) %>
-        </div>
-
-        <div class="text-center">
-            <a href="/feedback" class="btn-ghost inline-flex">
-                <i class="fa-regular fa-comment-dots"></i> <%= t.review_send %>
-            </a>
-        </div>
-    </section>
-    <% } %>
-
+    </div>
 </div>
 
 <script>
-// ===== XỬ LÝ SAO CHÉP MÃ VOUCHER =====
+// Chuyển ảnh banner tự động mỗi 6 giây
+let activeHeroIdx = 1;
+function switchHeroBanner(idx) {
+    activeHeroIdx = idx;
+    const img = document.getElementById('hero-banner-img');
+    const d1 = document.getElementById('banner-dot-1');
+    const d2 = document.getElementById('banner-dot-2');
+    if (img) img.src = `/content/chauanh_banner_${idx}.jpg`;
+    if (d1 && d2) {
+        d1.className = idx === 1 ? 'w-6 h-1.5 rounded-full bg-white transition-all' : 'w-2.5 h-1.5 rounded-full bg-white/50 hover:bg-white/80 transition-all';
+        d2.className = idx === 2 ? 'w-6 h-1.5 rounded-full bg-white transition-all' : 'w-2.5 h-1.5 rounded-full bg-white/50 hover:bg-white/80 transition-all';
+    }
+}
+setInterval(() => switchHeroBanner(activeHeroIdx === 1 ? 2 : 1), 6000);
+
 function copyVoucherCode(code, cardElement) {
     if (!code) return;
-    
-    // Sao chép mã vào clipboard
     if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(code).then(() => {
-            handleCopySuccess(code, cardElement);
-        }).catch(() => {
-            fallbackCopy(code, cardElement);
-        });
+        navigator.clipboard.writeText(code).then(() => handleCopySuccess(code, cardElement)).catch(() => fallbackCopy(code, cardElement));
     } else {
         fallbackCopy(code, cardElement);
     }
@@ -419,72 +245,51 @@ function fallbackCopy(code, cardElement) {
     textArea.style.opacity = "0";
     document.body.appendChild(textArea);
     textArea.select();
-    try {
-        document.execCommand('copy');
-        handleCopySuccess(code, cardElement);
-    } catch (err) {
-        if (typeof showToast === 'function') {
-            showToast('Mã voucher: ' + code, 'info');
-        }
-    }
+    try { document.execCommand('copy'); handleCopySuccess(code, cardElement); } catch (err) {}
     document.body.removeChild(textArea);
 }
 
 function handleCopySuccess(code, cardElement) {
-    const tVoucherToast   = '<%= t.voucher_toast %>';
-    const tVoucherSuffix  = '<%= t.voucher_toast_suffix %>';
-    const tVoucherCopied  = '<%= t.voucher_copied %>';
     if (typeof showToast === 'function') {
-        showToast(`🎉 ${tVoucherToast} [ ${code} ]! ${tVoucherSuffix}`, 'success');
+        showToast(`<%= t.voucher_toast %> [ ${code} ]! <%= t.voucher_toast_suffix %>`, 'success');
     }
-    
     if (cardElement) {
         const statusSpan = cardElement.querySelector('.copy-status');
-        const icon = cardElement.querySelector('.fa-copy');
         if (statusSpan) {
             const originalText = statusSpan.innerHTML;
-            statusSpan.innerHTML = '<span class="text-amber-300 font-bold">✓ Đã sao chép!</span>';
-            if (icon) {
-                icon.className = 'fa-solid fa-check text-[11px] text-amber-300';
-            }
-            setTimeout(() => {
-                statusSpan.innerHTML = originalText;
-                if (icon) {
-                    icon.className = 'fa-regular fa-copy text-[11px] text-emerald-300 group-hover:scale-110 transition-transform';
-                }
-            }, 2000);
+            statusSpan.innerHTML = '<span class="text-white font-bold">✓ Đã sao chép!</span>';
+            setTimeout(() => { statusSpan.innerHTML = originalText; }, 2000);
         }
     }
 }
 
-// ===== XỬ LÝ THÊM VÀO GIỎ HÀNG =====
 async function addToCartAjax(productId) {
     try {
-        const res  = await fetch('/api/cart/add', {
-            method:  'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body:    JSON.stringify({ product_id: productId, quantity: 1 }),
+        const res = await fetch('/api/cart/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ product_id: productId, quantity: 1 }),
         });
         const data = await res.json();
-        if (data.requireColor) {
-            window.location.href = '/sanphamchitiet/' + productId;
+        if (data.requireLogin) {
+            if (typeof showToast === 'function') showToast(data.message || 'Vui lòng đăng nhập để thêm vào giỏ hàng!');
+            setTimeout(() => { window.location.href = '/login'; }, 900);
+            return;
+        }
+        if (data.requireSelection || data.requireColor || data.requireSize) {
+            if (typeof openQuickVariantModal === 'function') {
+                openQuickVariantModal(data);
+            } else {
+                window.location.href = '/sanphamchitiet/' + productId;
+            }
             return;
         }
         if (data.success) {
-            showToast('<%= t.toast_added_cart %>');
-            const badge = document.getElementById('cart-counter');
-            if (badge) {
-                badge.textContent = data.cartCount;
-            } else {
-                // Tạo huy hiệu số lượng giỏ hàng nếu chưa có
-                const cartIcon = document.querySelector('.cart-icon');
-                if (cartIcon) {
-                    const b = document.createElement('span');
-                    b.id = 'cart-counter';
-                    b.className = 'cart-badge';
-                    b.textContent = data.cartCount;
-                    cartIcon.appendChild(b);
-                }
+            if (typeof updateHeaderCartBadge === 'function') updateHeaderCartBadge(data.cartCount);
+            if (typeof openCartDrawer === 'function') {
+                openCartDrawer(data, productId);
+            } else if (typeof showToast === 'function') {
+                showToast('<%= t.toast_added_cart %>');
             }
         }
     } catch (err) {

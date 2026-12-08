@@ -16,7 +16,7 @@ export const getFeedback = async (req, res) => {
         const isEn = req.session?.lang === 'en';
 
         if (req.query.success === 'true' || req.query.success === '1') {
-            success = isEn ? 'Thank you for your feedback!' : 'Cảm ơn bạn đã gửi ý kiến đóng góp cho H-CAP!';
+            success = isEn ? 'Thank you for your feedback!' : 'Cảm ơn bạn đã gửi ý kiến đóng góp cho Châu Anh!';
         } else if (req.query.error === 'missing_fields') {
             error = isEn ? 'Please fill in both full name and feedback content!' : 'Vui lòng điền họ tên và nội dung góp ý!';
         } else if (req.query.error) {
@@ -30,7 +30,7 @@ export const getFeedback = async (req, res) => {
         }
 
         res.render('gopY', {
-            title: isEn ? 'Customer Feedback & Reviews — H-CAP' : 'Góp Ý & Đánh Giá — H-CAP',
+            title: isEn ? 'Customer Feedback & Reviews — Châu Anh' : 'Góp Ý & Đánh Giá — Châu Anh',
             feedbacks,
             error,
             success,
@@ -82,7 +82,7 @@ export const postFeedback = async (req, res) => {
         }
 
         if (req.xhr || (req.headers.accept && req.headers.accept.includes('application/json'))) {
-            return res.json({ success: true, message: 'Cảm ơn bạn đã gửi ý kiến đóng góp cho H-CAP!' });
+            return res.json({ success: true, message: 'Cảm ơn bạn đã gửi ý kiến đóng góp cho Châu Anh!' });
         }
 
         // Chỉ khi gửi thành công mới redirect sang ?success=true

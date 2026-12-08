@@ -1,30 +1,38 @@
         </div><!-- /#main-content -->
     </main>
 
-    <!-- ===== FOOTER ===== -->
-    <footer class="bg-brand-900 text-slate-300 border-t border-white/5">
+    <!-- ===== FOOTER Châu Anh (ĐỎ ĐÔ & TRẮNG) ===== -->
+    <footer class="bg-gradient-to-b from-[#4C0B17] via-[#3B0811] to-[#28040A] text-[#FFFFFF] border-t border-[#FFFFFF]/10">
         
         <!-- Phần trên chân trang -->
         <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 pt-16 pb-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
             
-            <!-- Giới thiệu thương hiệu -->
+            <!-- Giới thiệu thương hiệu Châu Anh -->
             <div class="sm:col-span-2 lg:col-span-1 space-y-4">
-                <div class="flex items-center gap-2">
-                    <span class="font-serif font-black text-2xl text-white flex items-center">
-                        H<span class="w-2 h-2 bg-green-400 rounded-full mx-1.5 inline-block"></span>CAP
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-[#FFFFFF] border border-[#E5E5E5] flex items-center justify-center shadow-md">
+                        <svg viewBox="0 0 64 60" class="w-8 h-8" aria-hidden="true">
+                            <path d="M 9 47 C 4.5 46, 5 39.5, 11.5 40 C 17.5 40.5, 23.5 29, 29 15.5 C 31.2 10, 33 7.5, 34.8 7.5 C 36.8 7.5, 38.8 14.5, 42 26.5 C 45 38, 47.8 46, 52.5 47.2 C 56.5 48, 58.5 44, 56.2 41"
+                                  fill="none" stroke="#6E1423" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M 11 33.5 C 20 24.5, 35 37.5, 49.5 25.5 C 53.5 22.2, 57 22.8, 55.8 26.2"
+                                  fill="none" stroke="#912035" stroke-width="2.4" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <span class="font-serif font-bold text-xl tracking-[0.14em] text-white uppercase">
+                        Châu Anh
                     </span>
                 </div>
-                <p class="text-xs text-slate-400 leading-relaxed max-w-xs">
+                <p class="text-xs text-[#FFFFFF] leading-relaxed max-w-xs">
                     <%= t.hero_desc %>
                 </p>
                 <div class="flex items-center gap-2 pt-1">
-                    <a href="#" aria-label="Facebook" class="w-9 h-9 rounded-full bg-white/06 border border-white/10 hover:bg-green-600 hover:border-green-600 hover:text-white flex items-center justify-center transition text-xs">
+                    <a href="#" aria-label="Facebook" class="w-9 h-9 rounded-full bg-[#FFFFFF]/10 border border-[#FFFFFF]/15 hover:bg-[#FFFFFF] hover:border-[#FFFFFF] hover:text-[#540C18] flex items-center justify-center transition text-xs">
                         <i class="fa-brands fa-facebook-f"></i>
                     </a>
-                    <a href="#" aria-label="Instagram" class="w-9 h-9 rounded-full bg-white/06 border border-white/10 hover:bg-green-600 hover:border-green-600 hover:text-white flex items-center justify-center transition text-xs">
+                    <a href="#" aria-label="Instagram" class="w-9 h-9 rounded-full bg-[#FFFFFF]/10 border border-[#FFFFFF]/15 hover:bg-[#FFFFFF] hover:border-[#FFFFFF] hover:text-[#540C18] flex items-center justify-center transition text-xs">
                         <i class="fa-brands fa-instagram"></i>
                     </a>
-                    <a href="#" aria-label="TikTok" class="w-9 h-9 rounded-full bg-white/06 border border-white/10 hover:bg-green-600 hover:border-green-600 hover:text-white flex items-center justify-center transition text-xs">
+                    <a href="#" aria-label="TikTok" class="w-9 h-9 rounded-full bg-[#FFFFFF]/10 border border-[#FFFFFF]/15 hover:bg-[#FFFFFF] hover:border-[#FFFFFF] hover:text-[#540C18] flex items-center justify-center transition text-xs">
                         <i class="fa-brands fa-tiktok"></i>
                     </a>
                 </div>
@@ -32,52 +40,53 @@
 
             <!-- Khám phá danh mục -->
             <div class="space-y-4">
-                <h4 class="text-[10px] font-bold text-white uppercase tracking-widest"><%= t.footer_explore %></h4>
+                <h4 class="text-[10px] font-bold text-[#FFFFFF] uppercase tracking-widest"><%= t.footer_explore %></h4>
                 <ul class="space-y-2.5 text-xs">
-                    <li><a href="/sanpham" class="text-slate-400 hover:text-green-300 transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-green-600"></i><%= t.products %></a></li>
-                    <li><a href="/sanpham?material=V%E1%BA%A3i" class="text-slate-400 hover:text-green-300 transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-green-600"></i><%= lang === 'en' ? 'Snapback & Fabric' : 'Nón Snapback & Vải' %></a></li>
-                    <li><a href="/sanpham?material=Da" class="text-slate-400 hover:text-green-300 transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-green-600"></i><%= lang === 'en' ? 'Premium Leather Hats' : 'Nón Da Cao Cấp' %></a></li>
-                    <li><a href="/sanpham?material=L%C6%B0%E1%BB%9Bi" class="text-slate-400 hover:text-green-300 transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-green-600"></i><%= lang === 'en' ? 'Sports Mesh Hats' : 'Nón Thể Thao Lưới' %></a></li>
-                    <li><a href="/feedback" class="text-slate-400 hover:text-green-300 transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-green-600"></i><%= t.feedback %></a></li>
+                    <li><a href="/sanpham" class="text-[#FFFFFF] hover:text-white/80 transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-[#FFFFFF]"></i><%= t.products %></a></li>
+                    <li><a href="/sanpham?category=1" class="text-[#FFFFFF] hover:text-white/80 transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-[#FFFFFF]"></i><%= lang === 'en' ? 'Dresses & Skirts' : 'Đầm, váy' %></a></li>
+                    <li><a href="/sanpham?category=2" class="text-[#FFFFFF] hover:text-white/80 transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-[#FFFFFF]"></i><%= lang === 'en' ? 'Matching Sets' : 'Set đồ nữ' %></a></li>
+                    <li><a href="/sanpham?category=3" class="text-[#FFFFFF] hover:text-white/80 transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-[#FFFFFF]"></i><%= lang === 'en' ? 'Designer Tops' : 'Áo thiết kế' %></a></li>
+                    <li><a href="/sanpham?category=4" class="text-[#FFFFFF] hover:text-white/80 transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-[#FFFFFF]"></i><%= lang === 'en' ? 'Tailored Pants' : 'Quần thời trang' %></a></li>
+                    <li><a href="/feedback" class="text-[#FFFFFF] hover:text-white/80 transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-[#FFFFFF]"></i><%= t.feedback %></a></li>
                 </ul>
             </div>
 
             <!-- Hỗ trợ khách hàng -->
             <div class="space-y-4">
-                <h4 class="text-[10px] font-bold text-white uppercase tracking-widest"><%= t.footer_support %></h4>
+                <h4 class="text-[10px] font-bold text-[#FFFFFF] uppercase tracking-widest"><%= t.footer_support %></h4>
                 <ul class="space-y-2.5 text-xs">
-                    <li><a href="/policy" class="text-slate-400 hover:text-green-300 transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-green-600"></i><%= t.footer_return %></a></li>
-                    <li><a href="/policy" class="text-slate-400 hover:text-green-300 transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-green-600"></i><%= t.footer_warranty %></a></li>
-                    <li><a href="/policy" class="text-slate-400 hover:text-green-300 transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-green-600"></i><%= t.footer_shipping %></a></li>
-                    <li><a href="/gioithieu" class="text-slate-400 hover:text-green-300 transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-green-600"></i><%= t.about %></a></li>
+                    <li><a href="/policy" class="text-[#FFFFFF] hover:text-[#FFFFFF] transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-[#FFFFFF]"></i><%= t.footer_return %></a></li>
+                    <li><a href="/policy" class="text-[#FFFFFF] hover:text-[#FFFFFF] transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-[#FFFFFF]"></i><%= t.footer_warranty %></a></li>
+                    <li><a href="/policy" class="text-[#FFFFFF] hover:text-[#FFFFFF] transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-[#FFFFFF]"></i><%= t.footer_shipping %></a></li>
+                    <li><a href="/gioithieu" class="text-[#FFFFFF] hover:text-[#FFFFFF] transition flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[8px] text-[#FFFFFF]"></i><%= t.about %></a></li>
                 </ul>
             </div>
 
             <!-- Thông tin liên hệ -->
             <div class="space-y-4">
-                <h4 class="text-[10px] font-bold text-white uppercase tracking-widest"><%= t.footer_connect %></h4>
-                <ul class="space-y-3 text-xs text-slate-400">
+                <h4 class="text-[10px] font-bold text-[#FFFFFF] uppercase tracking-widest"><%= t.footer_connect %></h4>
+                <ul class="space-y-3 text-xs text-[#FFFFFF]">
                     <li class="flex items-start gap-2.5">
-                        <i class="fa-solid fa-location-dot text-green-400 mt-0.5 w-4 text-center flex-shrink-0"></i>
-                        <span>TP. Hồ Chí Minh, Việt Nam</span>
+                        <i class="fa-solid fa-location-dot text-[#FFFFFF] mt-0.5 w-4 text-center flex-shrink-0"></i>
+                        <span><%= lang === 'en' ? 'Tan Binh, Ho Chi Minh City' : 'Tân Bình, Thành phố Hồ Chí Minh' %></span>
                     </li>
                     <li class="flex items-center gap-2.5">
-                        <i class="fa-solid fa-phone text-green-400 w-4 text-center flex-shrink-0"></i>
-                        <a href="tel:0354717445" class="hover:text-green-300 transition">0354 717 445</a>
+                        <i class="fa-solid fa-phone text-[#FFFFFF] w-4 text-center flex-shrink-0"></i>
+                        <a href="tel:0354717445" class="hover:text-[#FFFFFF] transition">0354 717 445</a>
                     </li>
                     <li class="flex items-center gap-2.5">
-                        <i class="fa-solid fa-envelope text-green-400 w-4 text-center flex-shrink-0"></i>
-                        <a href="mailto:dhuy93788@gmail.com" class="hover:text-green-300 transition" title="Gửi email đến dhuy93788@gmail.com">dhuy93788@gmail.com</a>
+                        <i class="fa-solid fa-envelope text-[#FFFFFF] w-4 text-center flex-shrink-0"></i>
+                        <a href="mailto:dhuy93788@gmail.com" class="hover:text-[#FFFFFF] transition" title="Gửi email đến dhuy93788@gmail.com">dhuy93788@gmail.com</a>
                     </li>
                 </ul>
 
                 <!-- Cam kết tin cậy -->
                 <div class="flex flex-wrap gap-2 pt-2">
-                    <span class="text-[10px] px-2.5 py-1 rounded-full bg-white/07 border border-white/10 text-slate-400">
-                        <i class="fa-solid fa-shield-check text-green-400 mr-1"></i><%= t.footer_quality %>
+                    <span class="text-[10px] px-2.5 py-1 rounded-full bg-[#FFFFFF]/10 border border-[#FFFFFF]/15 text-[#FFFFFF]">
+                        <i class="fa-solid fa-shield-check text-[#FFFFFF] mr-1"></i><%= t.footer_quality %>
                     </span>
-                    <span class="text-[10px] px-2.5 py-1 rounded-full bg-white/07 border border-white/10 text-slate-400">
-                        <i class="fa-solid fa-truck-fast text-green-400 mr-1"></i><%= t.footer_fast_ship %>
+                    <span class="text-[10px] px-2.5 py-1 rounded-full bg-[#FFFFFF]/10 border border-[#FFFFFF]/15 text-[#FFFFFF]">
+                        <i class="fa-solid fa-truck-fast text-[#FFFFFF] mr-1"></i><%= t.footer_fast_ship %>
                     </span>
                 </div>
             </div>
@@ -85,13 +94,13 @@
         </div>
 
         <!-- Dải thông tin bản quyền cuối trang -->
-        <div class="border-t border-white/06">
-            <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500">
-                <p>© 2026 H-CAP Brand. All rights reserved.</p>
+        <div class="border-t border-[#FFFFFF]/10">
+            <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#B89F8D]">
+                <p>© 2026 Châu Anh. All rights reserved.</p>
                 <div class="flex items-center gap-4">
-                    <a href="/policy" class="hover:text-slate-300 transition"><%= t.policy_privacy %></a>
-                    <span class="w-1 h-1 bg-slate-600 rounded-full"></span>
-                    <a href="/policy" class="hover:text-slate-300 transition"><%= t.policy_terms %></a>
+                    <a href="/policy" class="hover:text-[#FFFFFF] transition"><%= t.policy_privacy %></a>
+                    <span class="w-1 h-1 bg-[#B89F8D] rounded-full"></span>
+                    <a href="/policy" class="hover:text-[#FFFFFF] transition"><%= t.policy_terms %></a>
                 </div>
             </div>
         </div>
@@ -109,558 +118,1267 @@
         </button>
     </div>
 
-    <!-- ===== CỤM TIỆN ÍCH NỔI GÓC DƯỚI (Lên đầu trang + AI Stylist + Vòng quay + Zalo + Hotline) ===== -->
+    <!-- ===== CỤM TIỆN ÍCH NỔI GÓC DƯỚI (Lên đầu trang + Zalo + Hotline) ===== -->
     <div class="fixed bottom-6 right-5 sm:right-6 z-40 flex flex-col items-end gap-2.5 select-none">
-        
+
         <!-- Nút cuộn lên đầu trang -->
         <button id="back-top" aria-label="Lên đầu trang" title="Lên đầu trang"
-                class="w-10 h-10 rounded-full bg-white/90 backdrop-blur-md border border-slate-200 shadow-xl text-brand-900 hover:bg-brand-900 hover:text-white hover:border-brand-900 flex items-center justify-center transition-all duration-300 opacity-0 pointer-events-none translate-y-4 hover:scale-110">
+                class="w-10 h-10 rounded-full bg-white/95 backdrop-blur-md border border-neutral-200 shadow-lg text-[#6E1423] hover:bg-[#6E1423] hover:text-white hover:border-[#6E1423] flex items-center justify-center transition-all duration-300 opacity-0 pointer-events-none translate-y-4 hover:scale-105">
             <i class="fa-solid fa-chevron-up text-xs"></i>
-        </button>
-
-        <!-- Nút mở Trợ lý AI Stylist thông minh -->
-        <button type="button" onclick="openFloatingAiModal()" title="H-CAP AI Fashion Stylist" aria-label="AI Gợi Ý Sản Phẩm"
-                class="group relative flex items-center gap-2 pl-3 pr-4 py-2.5 rounded-full bg-gradient-to-r from-emerald-500 via-teal-500 to-green-500 hover:from-emerald-400 hover:to-green-400 text-slate-950 text-xs font-black shadow-xl hover:shadow-emerald-500/40 hover:scale-105 active:scale-95 transition-all duration-300 border border-white/40">
-            <span class="relative flex h-2.5 w-2.5">
-                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
-                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-white"></span>
-            </span>
-            <i class="fa-solid fa-wand-magic-sparkles text-xs group-hover:rotate-12 transition-transform"></i>
-            <span class="tracking-tight font-black whitespace-nowrap">AI Stylist</span>
-        </button>
-
-        <!-- Nút mở Vòng Quay May Mắn -->
-        <button type="button" onclick="openSpinModal()" title="Vòng Quay May Mắn Trúng Voucher" aria-label="Vòng Quay May Mắn"
-                class="group relative flex items-center gap-2 pl-3 pr-4 py-2.5 rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-amber-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 text-xs font-black shadow-xl hover:shadow-orange-500/40 hover:scale-105 active:scale-95 transition-all duration-300 border border-white/40">
-            <span class="text-sm leading-none group-hover:rotate-180 transition-transform duration-700">🎁</span>
-            <span class="tracking-tight font-black whitespace-nowrap">Vòng Quay</span>
         </button>
 
         <!-- Nút chat Zalo -->
         <a href="https://zalo.me/0354717445" target="_blank" rel="noopener" title="Chat Zalo: 0354 717 445" aria-label="Chat Zalo"
-           class="group flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#0068ff] hover:bg-blue-600 text-white text-xs font-bold shadow-xl hover:shadow-blue-500/30 hover:scale-105 active:scale-95 transition-all duration-300 border border-white/20">
+           class="group flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#0068ff] hover:bg-blue-600 text-white text-xs font-semibold shadow-lg hover:scale-105 active:scale-95 transition-all duration-300 border border-white/20">
             <span class="w-4 h-4 rounded-full bg-white text-[#0068ff] font-black text-[10px] flex items-center justify-center shadow-inner">Z</span>
-            <span class="tracking-tight font-black whitespace-nowrap">Zalo</span>
+            <span class="tracking-tight whitespace-nowrap">Zalo</span>
         </a>
 
         <!-- Nút gọi điện Hotline -->
         <a href="tel:0354717445" title="Hotline tư vấn: 0354 717 445" aria-label="Gọi điện hỗ trợ 0354 717 445"
-           class="group flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-brand-900/95 hover:bg-emerald-700 text-white text-xs font-semibold backdrop-blur-md shadow-xl hover:shadow-emerald-900/40 hover:scale-105 active:scale-95 transition-all duration-300 border border-white/20">
-            <span class="w-4 h-4 rounded-full bg-emerald-500/30 flex items-center justify-center text-emerald-300 group-hover:animate-bounce">
+           class="group flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#540C18] hover:bg-[#3B0811] text-white text-xs font-semibold shadow-lg hover:scale-105 active:scale-95 transition-all duration-300 border border-white/20">
+            <span class="w-4 h-4 rounded-full bg-white/15 flex items-center justify-center text-white">
                 <i class="fa-solid fa-phone text-[9px]"></i>
             </span>
-            <span class="text-[11px] font-bold tracking-tight whitespace-nowrap">0354 717 445</span>
+            <span class="text-[11px] font-semibold tracking-tight whitespace-nowrap">0354 717 445</span>
         </a>
     </div>
 
-    <!-- ===== CỬA SỔ TRỢ LÝ PHỐI ĐỒ AI THÔNG MINH TOÀN CỤC ===== -->
-    <div id="global-ai-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/70 backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300" role="dialog" aria-modal="true" aria-labelledby="ai-modal-title">
-        <div class="relative w-full max-w-2xl bg-white rounded-[2rem] shadow-2xl border border-white/80 overflow-hidden flex flex-col max-h-[90vh] transform scale-95 transition-all duration-300" id="global-ai-container">
-            
-            <!-- Tiêu đề cửa sổ AI Stylist -->
-            <div class="p-5 sm:p-6 bg-gradient-to-r from-brand-900 via-brand-800 to-slate-900 text-white relative flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-green-400 to-emerald-600 flex items-center justify-center text-slate-950 shadow-md">
-                        <i class="fa-solid fa-wand-magic-sparkles text-sm"></i>
+    <!-- ===== LINH VẬT ROBOT AI CHÂU ANH ĐỎ ĐÔ CHẠY QUANH MÀN HÌNH & CHỦ ĐỘNG TƯƠNG TÁC ===== -->
+    <style>
+        @keyframes aiFloatBob {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-7px); }
+        }
+        @keyframes aiBlink {
+            0%, 46%, 50%, 96%, 100% { transform: scaleY(1); }
+            48%, 98% { transform: scaleY(0.12); }
+        }
+        @keyframes aiWaveArm {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-18deg); }
+            50% { transform: rotate(8deg); }
+            75% { transform: rotate(-14deg); }
+        }
+        @keyframes aiShadowPulse {
+            0%, 100% { transform: scaleX(1); opacity: 0.35; }
+            50% { transform: scaleX(0.8); opacity: 0.18; }
+        }
+        #chauanh-ai-roamer {
+            position: fixed;
+            z-index: 45;
+            transition: left 2.4s cubic-bezier(0.4, 0, 0.2, 1), top 2.4s cubic-bezier(0.4, 0, 0.2, 1);
+            will-change: left, top;
+        }
+        #chauanh-ai-roamer.dragging {
+            transition: none !important;
+        }
+        .ai-orb-bob {
+            animation: aiFloatBob 3s ease-in-out infinite;
+        }
+        .ai-eye {
+            transform-origin: center;
+            animation: aiBlink 4.6s infinite;
+        }
+        .ai-arm-wave {
+            transform-origin: 54px 48px;
+            animation: aiWaveArm 2.8s ease-in-out infinite;
+        }
+        .ai-hover-shadow {
+            animation: aiShadowPulse 3s ease-in-out infinite;
+        }
+    </style>
+
+    <div id="chauanh-ai-roamer" style="left: 24px; top: calc(100vh - 120px);" class="select-none">
+        <div class="relative flex items-center">
+            <!-- Bong bóng lời chào chủ động hỏi thăm khách -->
+            <div id="ai-roam-bubble"
+                 class="absolute bottom-[calc(100%+8px)] left-0 w-[235px] sm:w-[255px] bg-white border border-[#6E1423]/25 rounded-2xl shadow-xl px-3.5 py-2.5 transition-all duration-300 opacity-0 pointer-events-none translate-y-2 cursor-pointer"
+                 onclick="openAiChat()">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="space-y-1">
+                        <span class="inline-flex items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-[#6E1423]">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            <%= lang === 'en' ? 'Châu Anh AI Robot' : 'Robot AI Châu Anh' %>
+                        </span>
+                        <p id="ai-roam-bubble-text" class="text-xs text-neutral-700 leading-snug font-medium">
+                            <%= lang === 'en' ? 'Hi there! Looking for a design or need help choosing your size?' : 'Chào bạn! Bạn đang tìm mẫu đồ hay cần tư vấn size theo cân nặng không?' %>
+                        </p>
                     </div>
-                    <div>
-                        <h3 id="ai-modal-title" class="text-base sm:text-lg font-black tracking-tight text-white flex items-center gap-2">
-                            H-CAP AI Fashion Stylist
-                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-500/20 text-green-300 border border-green-500/30">Smart AI 3.0</span>
-                        </h3>
-                        <p class="text-xs text-slate-300"><%= t.ai_modal_sub %></p>
-                    </div>
+                    <button type="button" onclick="event.stopPropagation(); dismissRoamBubble();"
+                            class="text-neutral-300 hover:text-[#6E1423] text-xs p-0.5 leading-none shrink-0 cursor-pointer" title="<%= lang === 'en' ? 'Dismiss' : 'Ẩn lời nhắn' %>">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
                 </div>
-                <button onclick="closeFloatingAiModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white flex items-center justify-center transition" aria-label="Đóng">
+                <div class="mt-1.5 flex items-center gap-1 text-[10px] font-semibold text-[#6E1423]">
+                    <span><%= lang === 'en' ? 'Chat now for styling advice' : 'Nhắn ngay để được tư vấn' %></span>
+                    <i class="fa-solid fa-arrow-right text-[9px]"></i>
+                </div>
+                <!-- Mũi nhọn bong bóng -->
+                <span id="ai-roam-bubble-arrow" class="absolute -bottom-1.5 left-6 w-3 h-3 bg-white border-r border-b border-[#6E1423]/25 rotate-45"></span>
+            </div>
+
+            <!-- Linh vật Robot AI Đỏ Đô Châu Anh -->
+            <button type="button" id="ai-roam-orb" onclick="handleRoamOrbClick()"
+                    title="Robot AI Châu Anh — Nhấn để chat hoặc kéo di chuyển"
+                    aria-label="Mở Robot AI Châu Anh"
+                    class="group relative w-[68px] h-[82px] bg-transparent border-0 p-0 flex flex-col items-center justify-center cursor-pointer hover:scale-110 active:scale-95 transition-transform focus:outline-none">
+
+                <svg viewBox="0 0 72 86" class="ai-orb-bob w-full h-full drop-shadow-[0_10px_14px_rgba(84,12,24,0.32)]" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="caRobotBurgundy" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#8B1D30"/>
+                            <stop offset="55%" stop-color="#6E1423"/>
+                            <stop offset="100%" stop-color="#450913"/>
+                        </linearGradient>
+                        <linearGradient id="caRobotVisor" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#FFFFFF"/>
+                            <stop offset="100%" stop-color="#FDF4F5"/>
+                        </linearGradient>
+                    </defs>
+
+                    <!-- Ăng-ten trên đỉnh đầu -->
+                    <line x1="36" y1="14" x2="36" y2="7" stroke="#6E1423" stroke-width="2.8" stroke-linecap="round"/>
+                    <circle cx="36" cy="5.5" r="3.6" fill="#6E1423" stroke="#FFFFFF" stroke-width="1.5"/>
+
+                    <!-- Tai robot 2 bên -->
+                    <rect x="8" y="23" width="6" height="12" rx="3" fill="#540C18" stroke="#FFFFFF" stroke-width="1.3"/>
+                    <rect x="58" y="23" width="6" height="12" rx="3" fill="#540C18" stroke="#FFFFFF" stroke-width="1.3"/>
+
+                    <!-- Đầu robot đỏ đô -->
+                    <rect x="13" y="13" width="46" height="31" rx="14" fill="url(#caRobotBurgundy)" stroke="#FFFFFF" stroke-width="2"/>
+
+                    <!-- Mặt kính trắng tinh tế -->
+                    <rect x="19" y="19" width="34" height="19" rx="9.5" fill="url(#caRobotVisor)"/>
+
+                    <!-- Đôi mắt đỏ đô có hiệu ứng chớp -->
+                    <circle class="ai-eye" cx="29" cy="27.5" r="3" fill="#6E1423"/>
+                    <circle class="ai-eye" cx="43" cy="27.5" r="3" fill="#6E1423"/>
+                    <!-- Điểm sáng trong mắt -->
+                    <circle cx="30" cy="26.4" r="0.9" fill="#FFFFFF"/>
+                    <circle cx="44" cy="26.4" r="0.9" fill="#FFFFFF"/>
+
+                    <!-- Nụ cười thân thiện -->
+                    <path d="M 32.5 32.5 Q 36 35.2 39.5 32.5" fill="none" stroke="#6E1423" stroke-width="1.9" stroke-linecap="round"/>
+
+                    <!-- Cổ nối -->
+                    <rect x="31" y="43" width="10" height="4" rx="2" fill="#450913"/>
+
+                    <!-- Tay trái robot -->
+                    <path d="M 18 49 C 11 51, 10 58, 15 62" fill="none" stroke="url(#caRobotBurgundy)" stroke-width="5.5" stroke-linecap="round"/>
+                    <circle cx="15" cy="62" r="2.8" fill="#FFFFFF" stroke="#6E1423" stroke-width="1.4"/>
+
+                    <!-- Tay phải robot vẫy chào -->
+                    <g class="ai-arm-wave">
+                        <path d="M 54 49 C 61 46, 63 39, 60 35" fill="none" stroke="url(#caRobotBurgundy)" stroke-width="5.5" stroke-linecap="round"/>
+                        <circle cx="60" cy="35" r="2.8" fill="#FFFFFF" stroke="#6E1423" stroke-width="1.4"/>
+                    </g>
+
+                    <!-- Thân robot đỏ đô bo tròn thanh lịch -->
+                    <path d="M 20 46 H 52 C 55 46, 56 50, 55 56 L 52 68 C 51 73, 45 76, 36 76 C 27 76, 21 73, 20 68 L 17 56 C 16 50, 17 46, 20 46 Z"
+                          fill="url(#caRobotBurgundy)" stroke="#FFFFFF" stroke-width="2"/>
+
+                    <!-- Biểu tượng chữ A Châu Anh trên ngực robot -->
+                    <circle cx="36" cy="59" r="7.5" fill="#FFFFFF"/>
+                    <text x="36" y="62.5" text-anchor="middle" font-family="Playfair Display, Georgia, serif" font-weight="700" font-size="10.5" fill="#6E1423">A</text>
+
+                    <!-- Luồng bay nhẹ dưới chân robot -->
+                    <ellipse cx="36" cy="78" rx="7" ry="2.2" fill="#9E2A3B" opacity="0.75"/>
+                </svg>
+
+                <!-- Bóng bay phía dưới -->
+                <span class="ai-hover-shadow w-9 h-1.5 rounded-full bg-[#540C18]/35 blur-[2px] -mt-1 pointer-events-none"></span>
+
+                <!-- Chấm xanh Online -->
+                <span class="absolute top-2 right-2 w-3 h-3 rounded-full bg-emerald-400 border-2 border-white shadow-xs"></span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ===== MODAL CHỌN NHANH SIZE & MÀU SẮC KHI SẢN PHẨM CÓ NHIỀU PHÂN LOẠI ===== -->
+    <div id="chauanh-variant-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-neutral-950/50 backdrop-blur-xs" role="dialog" aria-modal="true" onclick="if(event.target===this) closeQuickVariantModal()">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-neutral-200 overflow-hidden">
+            <div class="px-6 py-4 bg-[#540C18] text-white flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] uppercase tracking-[0.2em] text-white/75 block">Châu Anh</span>
+                    <h3 class="font-serif font-semibold text-lg"><%= lang === 'en' ? 'Select Size & Color' : 'Chọn Size & Màu Sắc' %></h3>
+                </div>
+                <button type="button" onclick="closeQuickVariantModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer">
                     <i class="fa-solid fa-xmark text-sm"></i>
                 </button>
             </div>
 
-            <!-- Nội dung chính cửa sổ AI Stylist -->
-            <div class="p-5 sm:p-6 overflow-y-auto space-y-5">
-                
-                <!-- Ô nhập nội dung tư vấn -->
-                <div class="space-y-2">
-                    <div class="relative flex items-center">
-                        <i class="fa-solid fa-sparkles absolute left-4 text-emerald-600 text-sm pointer-events-none"></i>
-                        <input type="text" id="global-ai-input"
-                               placeholder="<%= t.ai_modal_input_placeholder %>"
-                               class="w-full pl-11 pr-24 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm focus:bg-white focus:border-green-600 focus:ring-2 focus:ring-green-500/20 outline-none transition text-slate-800 font-medium">
-                        <button onclick="runGlobalAiStylist()" id="global-ai-btn"
-                                class="absolute right-2 px-4 py-2 bg-brand-900 hover:bg-brand-800 text-white font-bold rounded-xl text-xs transition flex items-center gap-1.5 shadow-sm">
-                            <i class="fa-solid fa-arrow-right"></i>
-                            <span><%= t.ai_suggest_btn %></span>
-                        </button>
-                    </div>
-
-                    <!-- Các thẻ gợi ý phong cách nhanh -->
-                    <div class="flex flex-wrap items-center gap-1.5 pt-1">
-                        <span class="text-[11px] font-semibold text-slate-400 mr-1"><i class="fa-solid fa-bolt text-amber-500 mr-1"></i><%= t.ai_suggest_quick %></span>
-                        <button onclick="setAiPromptAndRun('Minimalist tối giản basic màu đen')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-brand-50 hover:text-brand-900 hover:border-brand-200 border border-slate-200 text-slate-600 font-medium transition">🕶️ #Tối_Giản</button>
-                        <button onclick="setAiPromptAndRun('Streetwear hiphop ngầu cá tính')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-brand-50 hover:text-brand-900 hover:border-brand-200 border border-slate-200 text-slate-600 font-medium transition">🛹 #Streetwear</button>
-                        <button onclick="setAiPromptAndRun('Nón da cao cấp vintage sang trọng')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-brand-50 hover:text-brand-900 hover:border-brand-200 border border-slate-200 text-slate-600 font-medium transition">👑 #Nón_Da_Luxe</button>
-                        <button onclick="setAiPromptAndRun('Nón thể thao lưới thoáng khí chạy bộ')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-brand-50 hover:text-brand-900 hover:border-brand-200 border border-slate-200 text-slate-600 font-medium transition">⚡ #Thể_Thao_Lưới</button>
-                        <button onclick="setAiPromptAndRun('Nón đi biển du lịch che nắng mùa hè')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-brand-50 hover:text-brand-900 hover:border-brand-200 border border-slate-200 text-slate-600 font-medium transition">🌴 #Đi_Biển_Nắng</button>
-                        <button onclick="setAiPromptAndRun('Mặt tròn đội nón gì đẹp nhất')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-brand-50 hover:text-brand-900 hover:border-brand-200 border border-slate-200 text-slate-600 font-medium transition">🧢 #Mặt_Tròn</button>
-                        <button onclick="setAiPromptAndRun('Quà tặng bạn trai nón cao cấp')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-brand-50 hover:text-brand-900 hover:border-brand-200 border border-slate-200 text-slate-600 font-medium transition">🎁 #Quà_Tặng</button>
-                        <button onclick="setAiPromptAndRun('Nón giá rẻ dưới 200k')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-brand-50 hover:text-brand-900 hover:border-brand-200 border border-slate-200 text-slate-600 font-medium transition">💰 #Dưới_200k</button>
+            <div class="p-6 space-y-5">
+                <div class="flex items-center gap-3.5 pb-4 border-b border-neutral-100">
+                    <img id="qv-img" src="/content/chauanh_p1_1.jpg" alt="" class="w-16 h-20 rounded-xl object-cover object-top bg-neutral-100 border border-neutral-200 shrink-0">
+                    <div class="min-w-0">
+                        <p id="qv-name" class="text-sm font-semibold text-neutral-900 line-clamp-2"></p>
+                        <p id="qv-price" class="text-base font-semibold text-[#6E1423] mt-1"></p>
                     </div>
                 </div>
 
-                <!-- Khung kết quả đề xuất AI -->
-                <div id="global-ai-result" class="space-y-4">
-                    <!-- Lời khuyên phối đồ từ Stylist AI -->
-                    <div id="global-ai-advice-card" class="p-4 sm:p-5 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 space-y-2.5">
-                        <div class="flex items-center justify-between">
-                            <span id="global-ai-tag" class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-600 text-white shadow-sm">
-                                <%= t.ai_ready_tag %>
-                            </span>
-                            <span class="text-[11px] text-emerald-700 font-bold flex items-center gap-1">
-                                <i class="fa-solid fa-shield-halved"></i> 100% Match Gu
-                            </span>
-                        </div>
-                        <p id="global-ai-text" class="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
-                            <%= t.ai_ready_text %>
-                        </p>
-                        <ul id="global-ai-tips" class="text-[11px] text-slate-600 space-y-1 list-disc list-inside pt-1 hidden"></ul>
-                    </div>
-
-                    <!-- Lưới sản phẩm được đề xuất -->
-                    <div>
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center justify-between">
-                            <span><%= t.ai_products_label %></span>
-                            <span id="global-ai-count" class="text-[11px] text-brand-900 font-semibold lowercase"></span>
-                        </h4>
-                        <div id="global-ai-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4"></div>
-                    </div>
+                <!-- Chọn màu sắc -->
+                <div id="qv-color-section" class="space-y-2 hidden">
+                    <label class="text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-600 block">
+                        <%= lang === 'en' ? 'Color' : 'Màu sắc' %> <span class="text-[#6E1423]">*</span>
+                    </label>
+                    <div id="qv-color-options" class="flex flex-wrap gap-2"></div>
                 </div>
 
+                <!-- Chọn kích thước -->
+                <div id="qv-size-section" class="space-y-2 hidden">
+                    <label class="text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-600 block">
+                        <%= lang === 'en' ? 'Size' : 'Kích thước (Size)' %> <span class="text-[#6E1423]">*</span>
+                    </label>
+                    <div id="qv-size-options" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <p id="qv-error" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2"></p>
+
+                <button type="button" id="qv-submit-btn" onclick="confirmQuickVariantAdd()"
+                        class="w-full py-3.5 rounded-full bg-[#6E1423] hover:bg-[#540C18] text-white text-xs font-semibold uppercase tracking-[0.16em] shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-bag-shopping"></i>
+                    <span><%= lang === 'en' ? 'Add to Bag' : 'Thêm Vào Giỏ Hàng' %></span>
+                </button>
             </div>
         </div>
     </div>
 
-    <!-- ===== TRÒ CHƠI TƯƠNG TÁC: CỬA SỔ VÒNG QUAY MAY MẮN ===== -->
-    <div id="gamification-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
-        <div class="absolute inset-0 bg-slate-950/70 backdrop-blur-md transition-opacity duration-300" onclick="closeSpinModal()"></div>
-        <div class="relative w-full max-w-md bg-gradient-to-b from-stone-900 via-[#0d2a21] to-stone-900 text-white rounded-3xl shadow-2xl p-6 border border-emerald-500/30 transform scale-95 opacity-0 transition-all duration-300 z-10" id="spin-modal-content">
-            <button onclick="closeSpinModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white flex items-center justify-center transition-colors text-sm" aria-label="Đóng">
-                &times;
-            </button>
-            
-            <div class="text-center mb-5">
-                <h3 class="text-2xl font-black text-white uppercase tracking-tight">
-                    Vòng Quay <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-orange-400">May Mắn</span>
-                </h3>
-                <p class="text-xs text-slate-300 mt-1">Quay thưởng nhận ngay Voucher tiền mặt áp dụng trực tiếp khi đặt nón</p>
-                <% if (typeof user !== 'undefined' && user) { %>
-                    <p class="text-[11px] text-slate-400 mt-1">Xin chào, <b class="text-emerald-300"><%= user.ho_ten || user.email %></b> • <span id="spin-spins-left-text" class="text-amber-300 font-bold">2 lượt hôm nay</span></p>
-                <% } %>
+    <!-- ===== GIỎ HÀNG DẠNG TRƯỢT TỪ BÊN PHẢI (SLIDE-OVER MINI CART — CHÂU ANH) ===== -->
+    <div id="chauanh-cart-backdrop" onclick="closeCartDrawer()"
+         class="fixed inset-0 z-50 bg-neutral-950/40 backdrop-blur-[2px] opacity-0 pointer-events-none transition-opacity duration-300"
+         aria-hidden="true"></div>
+
+    <aside id="chauanh-cart-drawer" role="dialog" aria-modal="true" aria-label="Giỏ hàng Châu Anh"
+           class="fixed top-0 right-0 z-50 h-full w-full max-w-[420px] bg-white shadow-2xl border-l border-neutral-200 flex flex-col translate-x-full transition-transform duration-300 ease-out">
+
+        <!-- Header giỏ hàng trượt -->
+        <div class="px-6 py-5 bg-white border-b border-neutral-200 flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-[#FDF4F5] text-[#6E1423] flex items-center justify-center">
+                    <i class="fa-solid fa-bag-shopping text-sm"></i>
+                </div>
+                <div>
+                    <h3 class="font-serif font-semibold text-xl text-neutral-900 leading-none flex items-center gap-2">
+                        <span><%= lang === 'en' ? 'Your Bag' : 'Giỏ Hàng' %></span>
+                        <span id="drawer-cart-count" class="text-[11px] font-sans font-semibold px-2 py-0.5 rounded-full bg-[#6E1423] text-white">0</span>
+                    </h3>
+                    <p class="text-[11px] text-neutral-400 mt-1 tracking-wide">Châu Anh</p>
+                </div>
             </div>
 
-            <!-- Vòng Quay Container -->
-            <div class="relative w-64 h-64 sm:w-72 sm:h-72 mx-auto my-3">
-                <!-- Kim Chỉ (Arrow Pointer) -->
-                <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-2 w-7 h-9 z-30 drop-shadow-[0_4px_8px_rgba(0,0,0,0.8)] pointer-events-none">
-                    <svg viewBox="0 0 24 32" class="w-full h-full fill-amber-400 stroke-amber-200 stroke-1">
-                        <polygon points="12,32 1,2 23,2"/>
+            <button type="button" onclick="closeCartDrawer()" aria-label="Đóng giỏ hàng"
+                    class="w-9 h-9 rounded-full bg-neutral-100 hover:bg-[#FDF4F5] text-neutral-600 hover:text-[#6E1423] flex items-center justify-center transition cursor-pointer">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+
+        <!-- Thanh tiến độ miễn phí vận chuyển -->
+        <div id="drawer-shipping-bar" class="px-6 py-3 bg-[#FDF4F5]/80 border-b border-[#6E1423]/10 shrink-0">
+            <div class="flex items-center justify-between text-[11px] font-medium text-[#540C18] mb-1.5">
+                <span id="drawer-shipping-text" class="flex items-center gap-1.5">
+                    <i class="fa-solid fa-truck-fast text-[#6E1423]"></i>
+                    <span><%= lang === 'en' ? 'Free shipping on orders from 1,000,000₫' : 'Miễn phí vận chuyển cho đơn từ 1.000.000₫' %></span>
+                </span>
+                <span id="drawer-shipping-pct" class="font-semibold text-[#6E1423]">0%</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-[#6E1423]/10 overflow-hidden">
+                <div id="drawer-shipping-progress" class="h-full rounded-full bg-[#6E1423] transition-all duration-500" style="width: 0%;"></div>
+            </div>
+        </div>
+
+        <!-- Danh sách sản phẩm trong giỏ -->
+        <div id="drawer-cart-items" class="flex-1 overflow-y-auto px-6 py-4 space-y-3.5 bg-white"></div>
+
+        <!-- Chân giỏ hàng: Tạm tính + Nút thanh toán -->
+        <div id="drawer-cart-footer" class="px-6 py-5 bg-white border-t border-neutral-200 space-y-4 shrink-0">
+            <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-xs text-neutral-500">
+                    <span><%= lang === 'en' ? 'Shipping' : 'Vận chuyển' %></span>
+                    <span id="drawer-shipping-fee" class="font-medium text-neutral-700"><%= lang === 'en' ? 'Calculated at checkout' : 'Tính khi thanh toán' %></span>
+                </div>
+                <div class="flex items-baseline justify-between pt-1">
+                    <span class="text-xs font-semibold uppercase tracking-[0.14em] text-neutral-700"><%= lang === 'en' ? 'Subtotal' : 'Tạm tính' %></span>
+                    <span id="drawer-cart-subtotal" class="font-serif font-semibold text-2xl text-[#6E1423]">0₫</span>
+                </div>
+            </div>
+
+            <div class="space-y-2.5">
+                <a href="/order"
+                   class="w-full py-3.5 px-6 rounded-full bg-[#6E1423] hover:bg-[#540C18] text-white text-xs font-semibold uppercase tracking-[0.16em] shadow-md transition flex items-center justify-center gap-2">
+                    <span><%= lang === 'en' ? 'Proceed to Checkout' : 'Tiến Hành Thanh Toán' %></span>
+                    <i class="fa-solid fa-arrow-right text-[11px]"></i>
+                </a>
+                <a href="/giohang"
+                   class="w-full py-3 px-6 rounded-full bg-white hover:bg-[#FDF4F5] text-[#6E1423] border border-[#6E1423]/30 text-xs font-semibold uppercase tracking-[0.14em] transition flex items-center justify-center">
+                    <%= lang === 'en' ? 'View Full Bag' : 'Xem Giỏ Hàng Chi Tiết' %>
+                </a>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===== KHUNG CHAT TRỢ LÝ AI CHÂU ANH (TƯ VẤN SIZE SỐ, CÂN NẶNG & SẢN PHẨM TRỰC TIẾP) ===== -->
+    <div id="chauanh-ai-chatbox"
+         class="fixed bottom-24 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] sm:w-[400px] h-[560px] max-h-[78vh] bg-white rounded-2xl shadow-2xl border border-neutral-200 flex flex-col overflow-hidden opacity-0 pointer-events-none translate-y-4 scale-95 transition-all duration-300"
+         role="dialog" aria-label="Trợ lý AI Châu Anh">
+
+        <!-- Header khung chat -->
+        <div class="px-5 py-4 bg-[#540C18] text-white flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-white flex items-center justify-center shadow-sm shrink-0">
+                    <svg viewBox="0 0 64 60" class="w-6 h-6" aria-hidden="true">
+                        <path d="M 9 47 C 4.5 46, 5 39.5, 11.5 40 C 17.5 40.5, 23.5 29, 29 15.5 C 31.2 10, 33 7.5, 34.8 7.5 C 36.8 7.5, 38.8 14.5, 42 26.5 C 45 38, 47.8 46, 52.5 47.2 C 56.5 48, 58.5 44, 56.2 41"
+                              fill="none" stroke="#6E1423" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M 11 33.5 C 20 24.5, 35 37.5, 49.5 25.5 C 53.5 22.2, 57 22.8, 55.8 26.2"
+                              fill="none" stroke="#912035" stroke-width="2.6" stroke-linecap="round"/>
                     </svg>
                 </div>
-                
-                <!-- Viền sáng ngoài -->
-                <div class="absolute inset-0 rounded-full border-4 border-amber-400/80 shadow-[0_0_20px_rgba(245,158,11,0.35)] pointer-events-none z-20"></div>
-
-                <!-- Vòng quay CSS Conic-Gradient -->
-                <div id="spin-wheel" class="w-full h-full rounded-full overflow-hidden relative shadow-2xl transition-transform duration-[4000ms] ease-[cubic-bezier(0.15,0.85,0.15,1)]" style="background: conic-gradient(#059669 0deg 60deg, #d97706 60deg 120deg, #7c3aed 120deg 180deg, #e11d48 180deg 240deg, #334155 240deg 300deg, #0284c7 300deg 360deg);">
-                    
-                    <!-- Nhãn các phần thưởng hiển thị sắc nét (căn đúng chính giữa từng ô 60 độ) -->
-                    <div class="absolute inset-0 select-none">
-                        <!-- 10k (0-60deg) -> center 30deg -->
-                        <span class="absolute top-0 left-1/2 origin-bottom h-1/2 flex flex-col items-center pt-3 text-white font-black text-xs drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style="transform: translateX(-50%) rotate(30deg);">
-                            <span>10K</span>
-                        </span>
-                        <!-- 20k (60-120deg) -> center 90deg -->
-                        <span class="absolute top-0 left-1/2 origin-bottom h-1/2 flex flex-col items-center pt-3 text-white font-black text-xs drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style="transform: translateX(-50%) rotate(90deg);">
-                            <span>20K</span>
-                        </span>
-                        <!-- 100k (120-180deg) -> center 150deg -->
-                        <span class="absolute top-0 left-1/2 origin-bottom h-1/2 flex flex-col items-center pt-3 text-white font-black text-xs drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style="transform: translateX(-50%) rotate(150deg);">
-                            <span>100K</span>
-                        </span>
-                        <!-- 200k (180-240deg) -> center 210deg -->
-                        <span class="absolute top-0 left-1/2 origin-bottom h-1/2 flex flex-col items-center pt-3 text-white font-black text-xs drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style="transform: translateX(-50%) rotate(210deg);">
-                            <span>200K</span>
-                        </span>
-                        <!-- Chúc may mắn (240-300deg) -> center 270deg -->
-                        <span class="absolute top-0 left-1/2 origin-bottom h-1/2 flex flex-col items-center pt-3 text-slate-200 font-bold text-[10px] whitespace-nowrap drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style="transform: translateX(-50%) rotate(270deg);">
-                            <span>May mắn</span>
-                        </span>
-                        <!-- 50k (300-360deg) -> center 330deg -->
-                        <span class="absolute top-0 left-1/2 origin-bottom h-1/2 flex flex-col items-center pt-3 text-white font-black text-xs drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style="transform: translateX(-50%) rotate(330deg);">
-                            <span>50K</span>
-                        </span>
-                    </div>
+                <div>
+                    <h3 class="font-serif font-semibold text-base leading-tight text-white"><%= lang === 'en' ? 'Châu Anh AI Assistant' : 'Trợ lý AI Châu Anh' %></h3>
+                    <p class="text-[11px] text-white/80 flex items-center gap-1.5 mt-0.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
+                        <span><%= lang === 'en' ? 'Live size & styling consultation' : 'Tư vấn size số & sản phẩm trực tiếp' %></span>
+                    </p>
                 </div>
-                
-                <!-- Nút Quay ở Tâm -->
-                <button id="spin-btn" onclick="handleSpinClick()" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 sm:w-18 sm:h-18 rounded-full bg-gradient-to-tr from-amber-400 via-yellow-300 to-amber-500 border-4 border-slate-900 text-slate-950 font-black shadow-[0_0_15px_rgba(245,158,11,0.6)] uppercase text-xs sm:text-sm tracking-wider hover:scale-105 active:scale-95 transition-all z-20 flex flex-col items-center justify-center cursor-pointer select-none">
-                    <span>QUAY</span>
-                    <span class="text-[9px] font-bold opacity-80 -mt-0.5">NGAY</span>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+                <button type="button" onclick="resetAiChat()" title="Làm mới cuộc trò chuyện"
+                        class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white/85 hover:text-white flex items-center justify-center transition cursor-pointer">
+                    <i class="fa-solid fa-rotate-right text-xs"></i>
+                </button>
+                <button type="button" onclick="closeAiChat()" title="Đóng"
+                        class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white/85 hover:text-white flex items-center justify-center transition cursor-pointer">
+                    <i class="fa-solid fa-xmark text-sm"></i>
                 </button>
             </div>
+        </div>
 
-            <!-- Khung Khi Chưa Đăng Nhập -->
-            <% if (typeof user === 'undefined' || !user) { %>
-                <div id="spin-login-required-box" class="mt-2 p-3.5 bg-gradient-to-r from-amber-950/40 via-stone-900/60 to-amber-950/40 border border-amber-500/30 rounded-2xl text-center space-y-2.5">
-                    <p class="text-xs text-amber-200/90 font-medium leading-relaxed">
-                        🎁 Đăng nhập tài khoản H-CAP để nhận ngay <b>2 lượt quay/ngày</b> và áp dụng giảm tiền mặt trực tiếp khi mua nón!
-                    </p>
-                    <a href="/login" class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg shadow-orange-950/50 transition active:scale-95 cursor-pointer">
-                        <span>🔑</span> Đăng Nhập Để Quay Thưởng
-                    </a>
-                </div>
-            <% } else { %>
-                <!-- Tóm Tắt Phần Thưởng Khi Đã Đăng Nhập -->
-                <div id="spin-summary-chips" class="mt-1 space-y-1.5 text-center">
-                    <p class="text-[11px] text-slate-400 font-medium">
-                        Mỗi tài khoản được <b>2 lượt/ngày</b> • Tiền giảm trừ trực tiếp ở đơn hàng
-                    </p>
-                    <div class="flex flex-wrap items-center justify-center gap-1.5 pt-0.5">
-                        <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[10px] font-bold border border-emerald-500/30">10k</span>
-                        <span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-[10px] font-bold border border-amber-500/30">20k</span>
-                        <span class="px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 text-[10px] font-bold border border-sky-500/30">50k</span>
-                        <span class="px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-300 text-[10px] font-bold border border-purple-500/30">100k</span>
-                        <span class="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 text-[10px] font-bold border border-rose-500/30">200k</span>
-                    </div>
-                </div>
-            <% } %>
+        <!-- Danh sách tin nhắn -->
+        <div id="ai-chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3.5 bg-neutral-50/70 scroll-smooth"></div>
 
-            <!-- Khung Kết Quả Trúng Thưởng (Dynamic) -->
-            <div id="spin-result" class="hidden mt-3 p-3.5 rounded-2xl bg-gradient-to-r from-emerald-950/80 via-stone-900 to-emerald-950/80 border border-emerald-500/40 shadow-xl text-center space-y-2">
-                <div id="spin-result-icon" class="text-2xl animate-bounce">🎉</div>
-                <div id="spin-result-text" class="text-xs font-bold text-emerald-200 leading-snug">...</div>
-                <div class="flex items-center justify-center gap-2 pt-1">
-                    <a href="/sanpham" id="spin-use-now-btn" class="px-4 py-2 bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 text-slate-950 font-black text-xs rounded-xl shadow-md transition active:scale-95">
-                        🛒 Dùng Ngay
-                    </a>
-                    <button type="button" onclick="closeSpinModal()" class="px-3.5 py-2 bg-white/10 hover:bg-white/20 text-white font-bold text-xs rounded-xl transition">
-                        Đóng
-                    </button>
+        <!-- Gợi ý câu hỏi nhanh -->
+        <div id="ai-chat-quick-replies" class="px-3.5 py-2 bg-white border-t border-neutral-100 flex items-center gap-1.5 overflow-x-auto scrollbar-none shrink-0"></div>
+
+        <!-- Xem trước ảnh đính kèm tìm kiếm bằng hình ảnh -->
+        <div id="ai-chat-img-preview-bar" class="hidden px-3.5 py-2 bg-[#FDF4F5] border-t border-[#6E1423]/15 items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <img id="ai-chat-img-thumb" src="" alt="Preview" class="w-10 h-10 rounded-lg object-cover border border-[#6E1423]/25 shrink-0">
+                <div class="min-w-0">
+                    <span class="text-[11px] font-semibold text-[#540C18] block truncate"><%= lang === 'en' ? 'Image ready for AI visual search' : 'Ảnh sẵn sàng tìm mẫu tương tự' %></span>
+                    <span class="text-[10px] text-neutral-500 block"><%= lang === 'en' ? 'Press send to match colors & designs' : 'Nhấn gửi để AI nhận diện màu sắc & kiểu dáng' %></span>
                 </div>
             </div>
-
+            <button type="button" onclick="clearCustomerAiImage()" class="w-6 h-6 rounded-full bg-white text-neutral-500 hover:text-[#6E1423] border border-neutral-200 flex items-center justify-center text-[10px] cursor-pointer shrink-0">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
         </div>
+
+        <!-- Ô nhập tin nhắn + nút gửi ảnh tìm kiếm -->
+        <form id="ai-chat-form" onsubmit="handleAiChatSubmit(event)" class="p-3 bg-white border-t border-neutral-200 flex items-center gap-2 shrink-0">
+            <input type="file" id="ai-chat-image-input" accept="image/*" class="hidden" onchange="handleCustomerAiImageSelect(this)">
+            <button type="button" onclick="document.getElementById('ai-chat-image-input').click()"
+                    title="<%= lang === 'en' ? 'Search by image' : 'Gửi ảnh tìm sản phẩm tương tự' %>"
+                    aria-label="Tìm bằng hình ảnh"
+                    class="w-10 h-10 rounded-full bg-[#FDF4F5] hover:bg-[#6E1423] text-[#6E1423] hover:text-white border border-[#6E1423]/20 flex items-center justify-center transition shrink-0 cursor-pointer">
+                <i class="fa-solid fa-camera text-xs"></i>
+            </button>
+            <input type="text" id="ai-chat-input" autocomplete="off"
+                   placeholder="<%= lang === 'en' ? 'Size, weight, or send a photo...' : 'VD: 1m58 48kg hoặc gửi ảnh tìm mẫu...' %>"
+                   class="flex-1 bg-neutral-50 focus:bg-white border border-neutral-200 focus:border-[#6E1423] rounded-full px-4 py-2.5 text-xs sm:text-[13px] text-neutral-800 placeholder-neutral-400 focus:outline-none transition">
+            <button type="submit" id="ai-chat-send-btn" aria-label="Gửi tin nhắn"
+                    class="w-10 h-10 rounded-full bg-[#6E1423] hover:bg-[#540C18] text-white flex items-center justify-center transition shadow-sm shrink-0 cursor-pointer disabled:opacity-50">
+                <i class="fa-solid fa-paper-plane text-xs"></i>
+            </button>
+        </form>
     </div>
 
     <script>
-        // ===== BỘ ĐIỀU KHIỂN TRÒ CHƠI VÒNG QUAY MAY MẮN =====
-        const HCAP_IS_LOGGED = "<%= (typeof user !== 'undefined' && user) ? 'true' : 'false' %>" === 'true';
-        const HCAP_USER_ID = "<%= (typeof user !== 'undefined' && user) ? (user._id || user.id || 'usr') : 'guest' %>";
+        // ===== TRỢ LÝ AI CHAT CHÂU ANH (TƯ VẤN SIZE SỐ, CÂN NẶNG & SẢN PHẨM TRỰC TIẾP) =====
+        const SITE_LANG = '<%= lang === "en" ? "en" : "vi" %>';
+        const IS_EN = SITE_LANG === 'en';
+        let aiChatHistory = [];
+        let aiChatInitialized = false;
+        let customerPendingImage = null; // { base64, mime, dataUrl }
 
-        let isSpinning = false;
-        let spinWheelRotation = 0;
-
-        const spinRewards = [
-            { label: "Giảm 10.000đ", value: 10000, type: "discount", index: 0 }, // 30deg
-            { label: "Giảm 20.000đ", value: 20000, type: "discount", index: 1 }, // 90deg
-            { label: "Giảm 100.000đ", value: 100000, type: "discount", index: 2 }, // 150deg
-            { label: "Giảm 200.000đ", value: 200000, type: "discount", index: 3 }, // 210deg
-            { label: "Chúc bạn may mắn lần sau!", value: 0, type: "none", index: 4 }, // 270deg
-            { label: "Giảm 50.000đ", value: 50000, type: "discount", index: 5 } // 330deg
-        ];
-
-        function getSpinStorageKey() {
-            const today = new Date().toISOString().slice(0, 10);
-            return `hcap_spin_v2_${HCAP_USER_ID}_${today}`;
+        function resizeImageFileToBase64(file, maxDim = 768) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let w = img.width, h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            const ratio = Math.min(maxDim / w, maxDim / h);
+                            w = Math.round(w * ratio);
+                            h = Math.round(h * ratio);
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+                        resolve({ dataUrl, base64: dataUrl.split(',')[1], mime: 'image/jpeg' });
+                    };
+                    img.onerror = reject;
+                    img.src = ev.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
         }
 
-        function getTodayUserSpinCount() {
-            if (!HCAP_IS_LOGGED) return 0;
-            return parseInt(localStorage.getItem(getSpinStorageKey())) || 0;
-        }
-
-        function updateSpinStatusBadge() {
-            if (!HCAP_IS_LOGGED) return;
-            const count = getTodayUserSpinCount();
-            const left = Math.max(0, 2 - count);
-            const badge = document.getElementById('spin-spins-left-text');
-            if (badge) {
-                badge.innerText = left > 0 ? `Còn ${left} lượt hôm nay` : 'Đã hết lượt hôm nay';
-                badge.className = left > 0 ? 'text-amber-300 font-bold' : 'text-rose-400 font-bold';
+        async function handleCustomerAiImageSelect(input) {
+            const file = input?.files?.[0];
+            if (!file) return;
+            try {
+                customerPendingImage = await resizeImageFileToBase64(file);
+                const bar = document.getElementById('ai-chat-img-preview-bar');
+                const thumb = document.getElementById('ai-chat-img-thumb');
+                if (thumb) thumb.src = customerPendingImage.dataUrl;
+                if (bar) {
+                    bar.classList.remove('hidden');
+                    bar.classList.add('flex');
+                }
+                document.getElementById('ai-chat-input')?.focus();
+            } catch (err) {
+                console.error('Lỗi đọc ảnh:', err);
+            } finally {
+                input.value = '';
             }
         }
 
-        function openSpinModal() {
-            const modal = document.getElementById('gamification-modal');
-            const content = document.getElementById('spin-modal-content');
-            if (!modal || !content) return;
+        function clearCustomerAiImage() {
+            customerPendingImage = null;
+            const bar = document.getElementById('ai-chat-img-preview-bar');
+            if (bar) {
+                bar.classList.add('hidden');
+                bar.classList.remove('flex');
+            }
+        }
 
-            updateSpinStatusBadge();
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function formatAiText(raw) {
+            let safe = escapeHtml(raw);
+            safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-neutral-900">$1</strong>');
+            safe = safe.replace(/\*(.+?)\*/g, '<em class="italic">$1</em>');
+            safe = safe.replace(/\n/g, '<br>');
+            return safe;
+        }
+
+        function openAiChat(prefillText) {
+            const box = document.getElementById('chauanh-ai-chatbox');
+            const input = document.getElementById('ai-chat-input');
+            if (!box) return;
+            box.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4', 'scale-95');
+            box.classList.add('opacity-100', 'pointer-events-auto', 'translate-y-0', 'scale-100');
+
+            if (!aiChatInitialized) {
+                initAiChatWelcome();
+            }
+            if (prefillText && input) {
+                input.value = prefillText;
+                sendAiChatMessage(prefillText);
+                input.value = '';
+            } else {
+                setTimeout(() => input?.focus(), 160);
+            }
+        }
+
+        function closeAiChat() {
+            const box = document.getElementById('chauanh-ai-chatbox');
+            if (!box) return;
+            box.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4', 'scale-95');
+            box.classList.remove('opacity-100', 'pointer-events-auto', 'translate-y-0', 'scale-100');
+        }
+
+        function toggleAiChat() {
+            const box = document.getElementById('chauanh-ai-chatbox');
+            if (!box) return;
+            if (box.classList.contains('pointer-events-none')) {
+                openAiChat();
+            } else {
+                closeAiChat();
+            }
+        }
+
+        function initAiChatWelcome() {
+            aiChatInitialized = true;
+            const feed = document.getElementById('ai-chat-messages');
+            if (!feed) return;
+            feed.innerHTML = '';
+            aiChatHistory = [];
+
+            appendAiMessage(
+                IS_EN
+                    ? 'Welcome to **Châu Anh**! I am your live AI fashion & sizing assistant.\n\nJust share your **height & weight** (e.g. *160cm 50kg*) or the **style you are looking for**, and I will recommend your ideal size and matching pieces in stock!'
+                    : 'Xin chào bạn đến với **Châu Anh**! Mình là trợ lý AI tư vấn trực tiếp theo các thiết kế đang có tại shop.\n\nBạn chỉ cần nhắn **chiều cao & cân nặng** (ví dụ: *1m58 nặng 48kg*) hoặc **mẫu đồ bạn cần tìm**, mình sẽ báo **size chuẩn nhất** và gợi ý ngay mẫu phù hợp nhé!',
+                [],
+                null
+            );
+
+            renderQuickReplies(IS_EN ? [
+                'I am 160cm 50kg, which size fits me?',
+                'Châu Anh size chart',
+                'Suggest an evening dress under 1M VND',
+                'Office chic matching sets'
+            ] : [
+                'Cao 1m58 nặng 48kg mặc size gì?',
+                'Bảng size chuẩn Châu Anh',
+                'Gợi ý đầm đi tiệc dưới 1.5 triệu',
+                'Tư vấn set đồ nữ thanh lịch'
+            ]);
+        }
+
+        function resetAiChat() {
+            aiChatInitialized = false;
+            initAiChatWelcome();
+        }
+
+        function renderQuickReplies(replies) {
+            const wrap = document.getElementById('ai-chat-quick-replies');
+            if (!wrap) return;
+            const list = Array.isArray(replies) && replies.length ? replies : [
+                'Cao 1m60 nặng 52kg mặc size gì?',
+                'Bảng size chuẩn Châu Anh',
+                'Gợi ý đầm đi tiệc'
+            ];
+            wrap.innerHTML = list.map(q => `
+                <button type="button" onclick="sendQuickAiPrompt(${JSON.stringify(q).replace(/"/g, '&quot;')})"
+                        class="px-3 py-1.5 rounded-full bg-white hover:bg-[#FDF4F5] border border-neutral-200 hover:border-[#6E1423]/40 text-[11px] font-medium text-neutral-700 hover:text-[#6E1423] whitespace-nowrap transition cursor-pointer shrink-0">
+                    ${escapeHtml(q)}
+                </button>
+            `).join('');
+        }
+
+        function sendQuickAiPrompt(text) {
+            sendAiChatMessage(text);
+        }
+
+        function appendUserMessage(text, imageDataUrl) {
+            const feed = document.getElementById('ai-chat-messages');
+            if (!feed) return;
+            const row = document.createElement('div');
+            row.className = 'flex justify-end';
+            const imgHtml = imageDataUrl ? `<img src="${imageDataUrl}" alt="Uploaded" class="w-36 max-h-44 object-cover rounded-xl mb-1.5 border border-white/25 block">` : '';
+            const txtHtml = text ? `<div>${escapeHtml(text)}</div>` : '';
+            row.innerHTML = `
+                <div class="max-w-[82%] px-3.5 py-2.5 rounded-2xl rounded-br-sm bg-[#6E1423] text-white text-xs sm:text-[13px] leading-relaxed shadow-xs">
+                    ${imgHtml}${txtHtml}
+                </div>
+            `;
+            feed.appendChild(row);
+            feed.scrollTop = feed.scrollHeight;
+        }
+
+        function appendAiMessage(text, products, recommendedSize, detectedColors, detectedStyle) {
+            const feed = document.getElementById('ai-chat-messages');
+            if (!feed) return;
+            const row = document.createElement('div');
+            row.className = 'flex items-start gap-2';
+
+            const sizeBadgeHtml = recommendedSize ? `
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FDF4F5] border border-[#6E1423]/25 text-[#6E1423] text-[11px] font-semibold mb-2">
+                    <i class="fa-solid fa-ruler-combined text-[10px]"></i>
+                    <span>${IS_EN ? 'Recommended Fit: Size' : 'Gợi ý chuẩn: Size'} ${escapeHtml(recommendedSize)}</span>
+                </div>
+            ` : '';
+
+            const visualTagsHtml = ((Array.isArray(detectedColors) && detectedColors.length > 0) || detectedStyle) ? `
+                <div class="flex flex-wrap items-center gap-1 mb-2">
+                    ${detectedStyle ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-[#FDF4F5] text-[#6E1423] border border-[#6E1423]/20 font-semibold"><i class="fa-solid fa-wand-magic-sparkles text-[9px] mr-1"></i>${escapeHtml(detectedStyle)}</span>` : ''}
+                    ${(detectedColors || []).map(c => `<span class="text-[10px] px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-700 font-medium">${escapeHtml(c)}</span>`).join('')}
+                </div>
+            ` : '';
+
+            const productsHtml = (Array.isArray(products) && products.length > 0) ? `
+                <div class="mt-2.5 space-y-2">
+                    ${products.map(p => {
+                        const price = Number(p.gia || 0).toLocaleString('vi-VN');
+                        const imgSrc = p.hinh_anh && p.hinh_anh.startsWith('/') ? p.hinh_anh : ('/content/' + (p.hinh_anh || 'chauanh_p1_1.jpg'));
+                        return `
+                            <a href="/sanphamchitiet/${p._id}" class="group flex items-center gap-2.5 p-2 rounded-xl bg-white border border-neutral-200 hover:border-[#6E1423]/50 hover:shadow-sm transition">
+                                <img src="${imgSrc}" onerror="this.onerror=null;this.src='/content/chauanh_p1_1.jpg';"
+                                     alt="${escapeHtml(p.ten_sanpham)}"
+                                     class="w-12 h-16 rounded-lg object-cover object-top bg-neutral-100 shrink-0">
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-xs font-semibold text-neutral-900 group-hover:text-[#6E1423] line-clamp-1 transition">${escapeHtml(p.ten_sanpham)}</p>
+                                    <p class="text-[11px] text-neutral-500 mt-0.5 line-clamp-1">${escapeHtml(p.mau_sac || p.chat_lieu || 'Châu Anh')}${p.recommended_size ? ' • Size ' + escapeHtml(p.recommended_size) : (p.kich_thuoc ? ' • ' + escapeHtml(p.kich_thuoc) : '')}</p>
+                                    <p class="text-xs font-semibold text-[#6E1423] mt-0.5">${price}₫</p>
+                                </div>
+                                <i class="fa-solid fa-chevron-right text-[10px] text-neutral-400 group-hover:text-[#6E1423] pr-1"></i>
+                            </a>
+                        `;
+                    }).join('')}
+                </div>
+            ` : '';
+
+            row.innerHTML = `
+                <div class="w-7 h-7 rounded-full bg-[#540C18] text-white font-serif font-semibold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                    A
+                </div>
+                <div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl rounded-tl-sm bg-white border border-neutral-200/90 text-neutral-700 text-xs sm:text-[13px] leading-relaxed shadow-2xs">
+                    ${sizeBadgeHtml}${visualTagsHtml}
+                    <div>${formatAiText(text)}</div>
+                    ${productsHtml}
+                </div>
+            `;
+            feed.appendChild(row);
+            feed.scrollTop = feed.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            const feed = document.getElementById('ai-chat-messages');
+            if (!feed) return null;
+            const row = document.createElement('div');
+            row.id = 'ai-typing-indicator';
+            row.className = 'flex items-start gap-2';
+            row.innerHTML = `
+                <div class="w-7 h-7 rounded-full bg-[#540C18] text-white font-serif font-semibold text-xs flex items-center justify-center shrink-0">A</div>
+                <div class="px-3.5 py-2.5 rounded-2xl rounded-tl-sm bg-white border border-neutral-200 text-neutral-400 text-xs flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#6E1423]/60 animate-bounce"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#6E1423]/60 animate-bounce" style="animation-delay:0.15s"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#6E1423]/60 animate-bounce" style="animation-delay:0.3s"></span>
+                </div>
+            `;
+            feed.appendChild(row);
+            feed.scrollTop = feed.scrollHeight;
+            return row;
+        }
+
+        async function sendAiChatMessage(text, imgObj) {
+            const cleanText = (text || '').trim();
+            const attached = imgObj || customerPendingImage;
+            if (!cleanText && !attached) return;
+
+            const sendBtn = document.getElementById('ai-chat-send-btn');
+            appendUserMessage(cleanText || (IS_EN ? 'Find matching designs from this photo' : 'Tìm mẫu tương tự theo hình ảnh này'), attached?.dataUrl || null);
+            clearCustomerAiImage();
+            aiChatHistory.push({ role: 'user', text: cleanText || '[Hình ảnh sản phẩm]' });
+
+            const typingEl = showTypingIndicator();
+            if (sendBtn) sendBtn.disabled = true;
+
+            try {
+                const res = await fetch('/api/ai-chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({
+                        message: cleanText,
+                        lang: SITE_LANG,
+                        mode: 'customer',
+                        imageBase64: attached?.base64 || '',
+                        imageMime: attached?.mime || 'image/jpeg',
+                        history: aiChatHistory.slice(-6)
+                    })
+                });
+                const data = await res.json();
+                typingEl?.remove();
+
+                const replyText = data.reply || 'Mình đã ghi nhận yêu cầu của bạn. Bạn có thể nhắn thêm chiều cao và cân nặng để mình chọn size chuẩn hơn nhé!';
+                appendAiMessage(replyText, data.products || [], data.recommendedSize || null, data.detectedColors || [], data.detectedStyle || '');
+                aiChatHistory.push({ role: 'assistant', text: replyText });
+                if (data.quickReplies) renderQuickReplies(data.quickReplies);
+            } catch (err) {
+                typingEl?.remove();
+                appendAiMessage('Kết nối tạm gián đoạn. Bạn vui lòng thử nhắn lại hoặc gọi hotline **0354 717 445** để được tư vấn ngay nhé!', [], null);
+            } finally {
+                if (sendBtn) sendBtn.disabled = false;
+                document.getElementById('ai-chat-input')?.focus();
+            }
+        }
+
+        function handleAiChatSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('ai-chat-input');
+            const text = input ? input.value.trim() : '';
+            if (!text && !customerPendingImage) return;
+            if (input) input.value = '';
+            sendAiChatMessage(text, customerPendingImage);
+        }
+
+        // Đóng khung chat / giỏ hàng / modal chọn phân loại khi nhấn phím Escape (ESC)
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeAiChat();
+                closeCartDrawer();
+                closeQuickVariantModal();
+            }
+        });
+
+        // ===== MODAL CHỌN NHANH SIZE & MÀU SẮC CHO SẢN PHẨM NHIỀU PHÂN LOẠI =====
+        let qvState = { productId: null, selectedColor: '', selectedSize: '', needColor: false, needSize: false };
+
+        function openQuickVariantModal(data) {
+            const modal = document.getElementById('chauanh-variant-modal');
+            if (!modal || !data) return;
+
+            const prod = data.product || {};
+            const colors = Array.isArray(data.colors) ? data.colors : [];
+            const sizes = Array.isArray(data.sizes) ? data.sizes : [];
+
+            qvState = {
+                productId: data.product_id || prod._id,
+                selectedColor: colors.length === 1 ? colors[0] : '',
+                selectedSize: sizes.length === 1 ? sizes[0] : '',
+                needColor: colors.length > 1,
+                needSize: sizes.length > 1
+            };
+
+            const imgEl = document.getElementById('qv-img');
+            const nameEl = document.getElementById('qv-name');
+            const priceEl = document.getElementById('qv-price');
+            const errEl = document.getElementById('qv-error');
+            if (errEl) errEl.classList.add('hidden');
+
+            if (imgEl) imgEl.src = '/content/' + (prod.hinh_anh || 'chauanh_p1_1.jpg');
+            if (nameEl) nameEl.textContent = (IS_EN && prod.ten_sanpham_en) ? prod.ten_sanpham_en : (prod.ten_sanpham || '');
+            if (priceEl) priceEl.textContent = (Number(prod.gia) || 0).toLocaleString('vi-VN') + '₫';
+
+            const colorSec = document.getElementById('qv-color-section');
+            const colorWrap = document.getElementById('qv-color-options');
+            if (qvState.needColor && colorSec && colorWrap) {
+                colorSec.classList.remove('hidden');
+                colorWrap.innerHTML = colors.map(c => `
+                    <button type="button" onclick="selectQvColor(${JSON.stringify(c).replace(/"/g, '&quot;')}, this)"
+                            class="qv-color-btn px-4 py-2 rounded-xl border-2 border-neutral-200 bg-white hover:border-[#6E1423]/50 text-xs font-semibold text-neutral-800 transition cursor-pointer">
+                        ${escapeHtml(c)}
+                    </button>
+                `).join('');
+            } else if (colorSec) {
+                colorSec.classList.add('hidden');
+            }
+
+            const sizeSec = document.getElementById('qv-size-section');
+            const sizeWrap = document.getElementById('qv-size-options');
+            if (qvState.needSize && sizeSec && sizeWrap) {
+                sizeSec.classList.remove('hidden');
+                sizeWrap.innerHTML = sizes.map(s => `
+                    <button type="button" onclick="selectQvSize(${JSON.stringify(s).replace(/"/g, '&quot;')}, this)"
+                            class="qv-size-btn min-w-[52px] px-4 py-2 rounded-xl border-2 border-neutral-200 bg-white hover:border-[#6E1423]/50 text-xs font-semibold text-neutral-800 transition cursor-pointer">
+                        ${escapeHtml(s)}
+                    </button>
+                `).join('');
+            } else if (sizeSec) {
+                sizeSec.classList.add('hidden');
+            }
 
             modal.classList.remove('hidden');
             modal.classList.add('flex');
-            setTimeout(() => {
-                content.classList.remove('scale-95', 'opacity-0');
-                content.classList.add('scale-100', 'opacity-100');
-            }, 15);
         }
 
-        function closeSpinModal() {
-            if (isSpinning) return;
-            const modal = document.getElementById('gamification-modal');
-            const content = document.getElementById('spin-modal-content');
-            if (!modal || !content) return;
-
-            content.classList.remove('scale-100', 'opacity-100');
-            content.classList.add('scale-95', 'opacity-0');
-            setTimeout(() => {
-                modal.classList.remove('flex');
-                modal.classList.add('hidden');
-            }, 250);
+        function closeQuickVariantModal() {
+            const modal = document.getElementById('chauanh-variant-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
         }
 
-        function handleSpinClick() {
-            if (!HCAP_IS_LOGGED) {
-                if (confirm('🔒 Bạn cần đăng nhập tài khoản H-CAP để tham gia Vòng Quay May Mắn.\n\nChuyển đến trang Đăng nhập ngay bây giờ?')) {
-                    window.location.href = '/login';
+        function selectQvColor(color, btn) {
+            qvState.selectedColor = color;
+            document.querySelectorAll('.qv-color-btn').forEach(b => {
+                b.classList.remove('border-[#6E1423]', 'bg-[#6E1423]', 'text-white');
+                b.classList.add('border-neutral-200', 'bg-white', 'text-neutral-800');
+            });
+            btn.classList.remove('border-neutral-200', 'bg-white', 'text-neutral-800');
+            btn.classList.add('border-[#6E1423]', 'bg-[#6E1423]', 'text-white');
+            document.getElementById('qv-error')?.classList.add('hidden');
+        }
+
+        function selectQvSize(size, btn) {
+            qvState.selectedSize = size;
+            document.querySelectorAll('.qv-size-btn').forEach(b => {
+                b.classList.remove('border-[#6E1423]', 'bg-[#6E1423]', 'text-white');
+                b.classList.add('border-neutral-200', 'bg-white', 'text-neutral-800');
+            });
+            btn.classList.remove('border-neutral-200', 'bg-white', 'text-neutral-800');
+            btn.classList.add('border-[#6E1423]', 'bg-[#6E1423]', 'text-white');
+            document.getElementById('qv-error')?.classList.add('hidden');
+        }
+
+        async function confirmQuickVariantAdd() {
+            const errEl = document.getElementById('qv-error');
+            if ((qvState.needColor && !qvState.selectedColor) || (qvState.needSize && !qvState.selectedSize)) {
+                if (errEl) {
+                    errEl.textContent = IS_EN
+                        ? 'Please select all required options (color / size) before adding to bag.'
+                        : 'Vui lòng chọn đầy đủ màu sắc và kích thước (size) trước khi thêm vào giỏ.';
+                    errEl.classList.remove('hidden');
                 }
                 return;
             }
-            startSpinWheel();
-        }
 
-        function startSpinWheel() {
-            if (isSpinning) return;
-
-            const currentSpins = getTodayUserSpinCount();
-            if (currentSpins >= 2) {
-                alert('Bạn đã sử dụng hết 2 lượt quay may mắn trong ngày hôm nay. Hãy quay lại vào ngày mai nhé!');
-                return;
-            }
-
-            isSpinning = true;
-            const wheel = document.getElementById('spin-wheel');
-            const resultDiv = document.getElementById('spin-result');
-            const resultIcon = document.getElementById('spin-result-icon');
-            const resultText = document.getElementById('spin-result-text');
-            const chipsDiv = document.getElementById('spin-summary-chips');
-
-            if (resultDiv) resultDiv.classList.add('hidden');
-            if (chipsDiv) chipsDiv.classList.remove('hidden');
-
-            // TỶ LỆ XÁC SUẤT TRÚNG THƯỞNG:
-            // - Trượt (Chúc may mắn lần sau): 65%
-            // - Giảm 10k: 25%
-            // - Giảm 20k: 8%
-            // - Giảm 50k: 1.5%
-            // - Giảm 100k: 0.4%
-            // - Giảm 200k: 0.1%
-            const rand = Math.random() * 100;
-            let selectedReward = null;
-
-            if (rand < 65) selectedReward = spinRewards[4]; // Chúc may mắn lần sau (65% trượt)
-            else if (rand < 90) selectedReward = spinRewards[0]; // 10k (25%)
-            else if (rand < 98) selectedReward = spinRewards[1]; // 20k (8%)
-            else if (rand < 99.5) selectedReward = spinRewards[5]; // 50k (1.5%)
-            else if (rand < 99.9) selectedReward = spinRewards[2]; // 100k (0.4%)
-            else selectedReward = spinRewards[3]; // 200k (0.1%)
-
-            // Góc tâm chuẩn xác của ô trúng thưởng (cộng dao động nhỏ ±12 độ để luôn nằm sâu bên trong ô, không bao giờ đè vạch ranh giới)
-            const safeOffset = Math.floor(Math.random() * 25) - 12; // [-12, +12] độ, cách mép ô ít nhất 18 độ
-            const targetSectorAngle = (selectedReward.index * 60) + 30 + safeOffset;
-            
-            // Tính góc bù trừ đi góc dư hiện tại (spinWheelRotation % 360) để mọi lượt quay thứ 1, 2, 3... đều dừng khớp 100% với kim chỉ 12h!
-            const desiredFinalMod = ((360 - (targetSectorAngle % 360)) % 360 + 360) % 360;
-            const currentMod = ((spinWheelRotation % 360) + 360) % 360;
-            const deltaToTarget = (desiredFinalMod - currentMod + 360) % 360;
-            const extraRounds = 5 * 360;
-            spinWheelRotation += extraRounds + deltaToTarget;
-
-            wheel.style.transform = `rotate(${spinWheelRotation}deg)`;
-
-            setTimeout(() => {
-                isSpinning = false;
-
-                // Tăng số lượt quay trong ngày cho tài khoản
-                const newCount = currentSpins + 1;
-                localStorage.setItem(getSpinStorageKey(), newCount);
-                updateSpinStatusBadge();
-
-                const spinUseBtn = document.getElementById('spin-use-now-btn');
-
-                if (selectedReward.type === 'discount') {
-                    // Áp dụng voucher tiền mặt vào localStorage & đồng bộ thẳng vào phiên giỏ hàng server
-                    localStorage.setItem('hcap_active_discount', selectedReward.value);
-                    fetch('/api/spin-claim', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ amount: selectedReward.value })
-                    }).catch(() => {});
-
-                    if (resultIcon) resultIcon.innerText = '🎉';
-                    if (resultText) {
-                        resultText.innerHTML = `Chúc mừng bạn đã trúng voucher giảm ngay <span class="text-emerald-400 font-black text-sm">${selectedReward.value.toLocaleString('vi-VN')}đ</span> tiền mặt cho đơn hàng!`;
-                    }
-                    // Hiển thị nút Dùng Ngay khi trúng voucher giảm giá
-                    if (spinUseBtn) spinUseBtn.style.display = 'inline-flex';
-                } else {
-                    if (resultIcon) resultIcon.innerText = '🍀';
-                    if (resultText) {
-                        resultText.innerText = selectedReward.label;
-                    }
-                    // Khi quay tới ô may mắn (chúc may mắn lần sau): KHÔNG hiển thị 'Dùng Ngay'
-                    if (spinUseBtn) spinUseBtn.style.display = 'none';
-                }
-
-                if (chipsDiv) chipsDiv.classList.add('hidden');
-                if (resultDiv) {
-                    resultDiv.classList.remove('hidden');
-                    resultDiv.classList.add('animate-bounce');
-                    setTimeout(() => resultDiv.classList.remove('animate-bounce'), 800);
-                }
-
-            }, 4100);
-        }
-
-        document.addEventListener('DOMContentLoaded', () => {
-            updateSpinStatusBadge();
-        });
-
-        // ===== BỘ ĐIỀU KHIỂN CỬA SỔ TRỢ LÝ PHỐI ĐỒ AI =====
-        function openFloatingAiModal() {
-            const modal = document.getElementById('global-ai-modal');
-            const container = document.getElementById('global-ai-container');
-            const input = document.getElementById('global-ai-input');
-            if (!modal) return;
-            modal.classList.remove('opacity-0', 'pointer-events-none');
-            container?.classList.remove('scale-95');
-            container?.classList.add('scale-100');
-            setTimeout(() => input?.focus(), 150);
-
-            // Tự động tải danh sách đề xuất mặc định nếu khung hiển thị đang trống
-            const grid = document.getElementById('global-ai-grid');
-            if (grid && !grid.hasChildNodes()) {
-                runGlobalAiStylist('nón bán chạy nhất');
-            }
-        }
-
-        function closeFloatingAiModal() {
-            const modal = document.getElementById('global-ai-modal');
-            const container = document.getElementById('global-ai-container');
-            if (!modal) return;
-            modal.classList.add('opacity-0', 'pointer-events-none');
-            container?.classList.remove('scale-100');
-            container?.classList.add('scale-95');
-        }
-
-        // Đóng cửa sổ khi click vào vùng mờ bên ngoài
-        document.getElementById('global-ai-modal')?.addEventListener('click', (e) => {
-            if (e.target.id === 'global-ai-modal') closeFloatingAiModal();
-        });
-
-        // Đóng cửa sổ khi nhấn phím Escape (ESC)
-        window.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeFloatingAiModal();
-        });
-
-        function setAiPromptAndRun(promptText) {
-            const input = document.getElementById('global-ai-input');
-            if (input) input.value = promptText;
-            runGlobalAiStylist(promptText);
-        }
-
-        async function runGlobalAiStylist(customQuery) {
-            const input = document.getElementById('global-ai-input');
-            const btn = document.getElementById('global-ai-btn');
-            const query = (customQuery || input?.value || '').trim();
-            if (!query) { input?.focus(); return; }
-
+            const btn = document.getElementById('qv-submit-btn');
+            const origHtml = btn ? btn.innerHTML : '';
             if (btn) {
                 btn.disabled = true;
-                btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             }
 
             try {
-                const res = await fetch(`/api/ai-stylist?prompt=${encodeURIComponent(query)}`, {
-                    headers: { 'Accept': 'application/json' }
+                const res = await fetch('/api/cart/add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({
+                        product_id: qvState.productId,
+                        quantity: 1,
+                        color: qvState.selectedColor,
+                        size: qvState.selectedSize
+                    })
                 });
                 const data = await res.json();
-
                 if (data.success) {
-                    const tagEl = document.getElementById('global-ai-tag');
-                    const textEl = document.getElementById('global-ai-text');
-                    const tipsEl = document.getElementById('global-ai-tips');
-                    const countEl = document.getElementById('global-ai-count');
-                    const gridEl = document.getElementById('global-ai-grid');
-
-                    if (tagEl) tagEl.textContent = data.advice.tag || '<%= t.ai_ready_tag %>';
-                    if (textEl) textEl.textContent = data.advice.text || '';
-                    
-                    if (tipsEl && data.advice.tips && data.advice.tips.length > 0) {
-                        tipsEl.innerHTML = data.advice.tips.map(tip => `<li class="leading-relaxed">${tip}</li>`).join('');
-                        tipsEl.classList.remove('hidden');
-                    } else if (tipsEl) {
-                        tipsEl.classList.add('hidden');
-                    }
-
-                    if (countEl) countEl.textContent = `(${data.products.length} ${'<%= t.ai_compatible_count %>'})`;
-
-                    if (gridEl) {
-                        if (data.products.length === 0) {
-                            gridEl.innerHTML = `<p class="col-span-full text-center text-xs text-slate-500 py-6">${'<%= t.ai_no_product %>'}</p>`;
-                        } else {
-                            gridEl.innerHTML = data.products.map(p => {
-                                const priceNum = Number(p.gia) || 0;
-                                const match = p.match_rate || 95;
-                                const reason = p.ai_reason || 'Form nón chuẩn 6 múi, tone màu hài hòa tôn dáng';
-                                return `
-                                <a href="/sanphamchitiet/${p._id}" class="group p-3 bg-white hover:bg-emerald-50/40 rounded-2xl border border-slate-200/90 hover:border-emerald-300 hover:shadow-lg transition-all duration-300 flex flex-col">
-                                    <div class="aspect-square rounded-xl overflow-hidden bg-slate-100 mb-2.5 relative border border-slate-100">
-                                        <img src="/content/${p.hinh_anh || 'modern_black.jpg'}" 
-                                             onerror="this.onerror=null; this.src='/content/modern_black.jpg';"
-                                             class="w-full h-full object-cover group-hover:scale-105 transition duration-500" 
-                                             alt="${p.ten_sanpham}" loading="lazy">
-                                        
-                                        <!-- Huy hiệu mức độ phù hợp AI -->
-                                        <span class="absolute top-1.5 left-1.5 text-[9px] font-black px-2 py-0.5 rounded-full bg-emerald-600/95 text-white shadow-sm backdrop-blur-xs flex items-center gap-1">
-                                            <i class="fa-solid fa-sparkles text-[8px] text-amber-300"></i> ${match}% Match
-                                        </span>
-
-                                        <span class="absolute top-1.5 right-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/60 text-white backdrop-blur-xs">
-                                            ${p.chat_lieu || 'Kaki'}
-                                        </span>
-                                    </div>
-
-                                    <p class="text-xs font-black text-slate-900 line-clamp-1 group-hover:text-emerald-700 transition mb-1">${p.ten_sanpham}</p>
-                                    
-                                    <!-- Lý do AI gợi ý sản phẩm -->
-                                    <p class="text-[10px] text-slate-500 leading-snug line-clamp-2 bg-slate-50 group-hover:bg-emerald-50/70 p-1.5 rounded-lg border border-slate-100 mb-2 font-medium">
-                                        <span class="text-emerald-700 font-bold">💡</span> ${reason}
-                                    </p>
-
-                                    <div class="flex items-center justify-between mt-auto pt-1 border-t border-slate-100">
-                                        <span class="text-xs font-black text-emerald-800">${priceNum.toLocaleString('vi-VN')}₫</span>
-                                        <span class="text-[10px] font-extrabold text-white bg-slate-900 group-hover:bg-emerald-600 px-2 py-1 rounded-lg transition-colors flex items-center gap-1">
-                                            ${'<%= t.ai_view_btn %>'} <i class="fa-solid fa-arrow-right text-[8px]"></i>
-                                        </span>
-                                    </div>
-                                </a>
-                            `}).join('');
-                        }
-                    }
+                    closeQuickVariantModal();
+                    if (typeof updateHeaderCartBadge === 'function') updateHeaderCartBadge(data.cartCount);
+                    if (typeof openCartDrawer === 'function') openCartDrawer(data, qvState.productId);
+                } else if (errEl) {
+                    errEl.textContent = data.message || 'Không thể thêm vào giỏ hàng';
+                    errEl.classList.remove('hidden');
                 }
-            } catch (err) {
-                console.error('Error in Global AI Stylist:', err);
+            } catch (e) {
+                window.location.href = '/giohang';
             } finally {
                 if (btn) {
                     btn.disabled = false;
-                    btn.innerHTML = `<i class="fa-solid fa-arrow-right"></i> <span>${'<%= t.ai_suggest_btn %>'}</span>`;
+                    btn.innerHTML = origHtml;
                 }
             }
         }
 
-        document.getElementById('global-ai-input')?.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') runGlobalAiStylist();
-        });
+        // ===== GIỎ HÀNG DẠNG TRƯỢT TỪ BÊN PHẢI (CHÂU ANH SLIDE-OVER CART DRAWER) =====
+        function updateHeaderCartBadge(count) {
+            const num = Number(count) || 0;
+            const badge = document.getElementById('cart-counter');
+            if (badge) {
+                badge.textContent = num;
+                badge.style.display = num > 0 ? '' : 'none';
+            } else if (num > 0) {
+                const cartLink = document.querySelector('a[href="/giohang"]');
+                if (cartLink) {
+                    const span = document.createElement('span');
+                    span.id = 'cart-counter';
+                    span.className = 'absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#6E1423] text-white text-[10px] font-bold flex items-center justify-center shadow-sm';
+                    span.textContent = num;
+                    cartLink.appendChild(span);
+                }
+            }
+        }
+
+        function renderCartDrawer(cartData, highlightProductId) {
+            const items = Array.isArray(cartData?.cart) ? cartData.cart : [];
+            const subtotal = Number(cartData?.subtotal) || items.reduce((s, i) => s + (Number(i.gia || 0) * Number(i.so_luong || 1)), 0);
+            const totalQty = Number(cartData?.cartCount) || items.reduce((s, i) => s + Number(i.so_luong || 1), 0);
+
+            const countEl = document.getElementById('drawer-cart-count');
+            const subtotalEl = document.getElementById('drawer-cart-subtotal');
+            const itemsWrap = document.getElementById('drawer-cart-items');
+            const footerEl = document.getElementById('drawer-cart-footer');
+            const shipBar = document.getElementById('drawer-shipping-bar');
+            const shipText = document.getElementById('drawer-shipping-text');
+            const shipPct = document.getElementById('drawer-shipping-pct');
+            const shipProg = document.getElementById('drawer-shipping-progress');
+            const shipFee = document.getElementById('drawer-shipping-fee');
+
+            if (countEl) countEl.textContent = totalQty;
+            if (subtotalEl) subtotalEl.textContent = subtotal.toLocaleString('vi-VN') + '₫';
+            updateHeaderCartBadge(totalQty);
+
+            // Tiến độ miễn phí vận chuyển (mốc 1.000.000₫)
+            const freeShipThreshold = 1000000;
+            const pct = Math.min(100, Math.round((subtotal / freeShipThreshold) * 100));
+            if (shipProg) shipProg.style.width = pct + '%';
+            if (shipPct) shipPct.textContent = pct + '%';
+            if (shipText) {
+                if (subtotal >= freeShipThreshold) {
+                    shipText.innerHTML = IS_EN
+                        ? '<i class="fa-solid fa-circle-check text-[#6E1423]"></i><span>Congrats! Your order qualifies for <b>free shipping</b></span>'
+                        : '<i class="fa-solid fa-circle-check text-[#6E1423]"></i><span>Chúc mừng! Đơn hàng được <b>miễn phí vận chuyển</b></span>';
+                    if (shipFee) shipFee.textContent = IS_EN ? 'Free' : 'Miễn phí';
+                } else {
+                    const remain = (freeShipThreshold - subtotal).toLocaleString('vi-VN');
+                    shipText.innerHTML = IS_EN
+                        ? `<i class="fa-solid fa-truck-fast text-[#6E1423]"></i><span>Add <b>${remain}₫</b> more for free shipping</span>`
+                        : `<i class="fa-solid fa-truck-fast text-[#6E1423]"></i><span>Thêm <b>${remain}₫</b> để được miễn phí vận chuyển</span>`;
+                    if (shipFee) shipFee.textContent = IS_EN ? 'Calculated at checkout' : 'Tính khi thanh toán';
+                }
+            }
+
+            if (!itemsWrap) return;
+
+            if (items.length === 0) {
+                if (shipBar) shipBar.classList.add('hidden');
+                if (footerEl) footerEl.classList.add('hidden');
+                itemsWrap.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center py-12 space-y-4">
+                        <div class="w-16 h-16 rounded-full bg-[#FDF4F5] text-[#6E1423] flex items-center justify-center text-2xl">
+                            <i class="fa-solid fa-bag-shopping"></i>
+                        </div>
+                        <div class="space-y-1">
+                            <p class="font-serif font-semibold text-lg text-neutral-900">${IS_EN ? 'Your bag is empty' : 'Giỏ hàng đang trống'}</p>
+                            <p class="text-xs text-neutral-500 max-w-[240px]">${IS_EN ? 'Explore the latest pieces from the Châu Anh collection!' : 'Hãy khám phá những thiết kế mới nhất từ bộ sưu tập Châu Anh nhé!'}</p>
+                        </div>
+                        <a href="/sanpham" onclick="closeCartDrawer()"
+                           class="px-6 py-2.5 rounded-full bg-[#6E1423] hover:bg-[#540C18] text-white text-xs font-semibold uppercase tracking-[0.14em] transition">
+                            ${IS_EN ? 'Explore Now' : 'Khám Phá Ngay'}
+                        </a>
+                    </div>
+                `;
+                return;
+            }
+
+            if (shipBar) shipBar.classList.remove('hidden');
+            if (footerEl) footerEl.classList.remove('hidden');
+
+            itemsWrap.innerHTML = items.map((item, idx) => {
+                const isJustAdded = highlightProductId && String(item.sanpham_id) === String(highlightProductId);
+                const itemTitle = (IS_EN && item.ten_sanpham_en) ? item.ten_sanpham_en : item.ten_sanpham;
+                const imgSrc = item.hinh_anh && String(item.hinh_anh).startsWith('/')
+                    ? item.hinh_anh
+                    : ('/content/' + (item.hinh_anh || 'chauanh_p1_1.jpg'));
+                const unitPrice = Number(item.gia || 0);
+                const qty = Number(item.so_luong || 1);
+                const lineTotal = (unitPrice * qty).toLocaleString('vi-VN');
+
+                return `
+                    <div class="group flex gap-3.5 p-3 rounded-2xl border transition-all duration-300 ${isJustAdded ? 'bg-[#FDF4F5]/70 border-[#6E1423]/40 shadow-xs' : 'bg-white border-neutral-200/80 hover:border-[#6E1423]/30'}">
+                        <a href="/sanphamchitiet/${item.sanpham_id}" class="w-18 h-24 rounded-xl overflow-hidden bg-neutral-100 border border-neutral-100 shrink-0 block">
+                            <img src="${imgSrc}" onerror="this.onerror=null;this.src='/content/chauanh_p1_1.jpg';"
+                                 alt="${escapeHtml(itemTitle)}"
+                                 class="w-full h-full object-cover object-top">
+                        </a>
+
+                        <div class="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+                            <div>
+                                <div class="flex items-start justify-between gap-2">
+                                    <a href="/sanphamchitiet/${item.sanpham_id}" class="text-xs sm:text-[13px] font-semibold text-neutral-900 hover:text-[#6E1423] line-clamp-2 leading-snug transition">
+                                        ${escapeHtml(itemTitle)}
+                                    </a>
+                                    <button type="button" onclick="updateCartDrawerQty(${idx}, 0)" title="${IS_EN ? 'Remove' : 'Xóa khỏi giỏ'}"
+                                            class="text-neutral-300 hover:text-[#6E1423] transition p-0.5 shrink-0 cursor-pointer">
+                                        <i class="fa-regular fa-trash-can text-xs"></i>
+                                    </button>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                    ${item.mau_sac && item.mau_sac !== 'Mặc định' ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-600 font-medium">${escapeHtml(item.mau_sac)}</span>` : ''}
+                                    ${item.kich_thuoc ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-[#FDF4F5] text-[#6E1423] font-medium">${escapeHtml(item.kich_thuoc)}</span>` : ''}
+                                    ${isJustAdded ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-[#6E1423] text-white font-semibold">${IS_EN ? 'Just added' : 'Vừa thêm'}</span>` : ''}
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between pt-2">
+                                <div class="inline-flex items-center rounded-full border border-neutral-200 bg-white overflow-hidden">
+                                    <button type="button" onclick="updateCartDrawerQty(${idx}, ${qty - 1})" aria-label="Giảm số lượng"
+                                            class="w-7 h-7 flex items-center justify-center text-neutral-600 hover:bg-[#FDF4F5] hover:text-[#6E1423] transition text-xs cursor-pointer">
+                                        <i class="fa-solid fa-minus text-[9px]"></i>
+                                    </button>
+                                    <span class="w-7 text-center text-xs font-semibold text-neutral-900 select-none">${qty}</span>
+                                    <button type="button" onclick="updateCartDrawerQty(${idx}, ${qty + 1})" aria-label="Tăng số lượng"
+                                            class="w-7 h-7 flex items-center justify-center text-neutral-600 hover:bg-[#FDF4F5] hover:text-[#6E1423] transition text-xs cursor-pointer">
+                                        <i class="fa-solid fa-plus text-[9px]"></i>
+                                    </button>
+                                </div>
+
+                                <span class="text-sm font-semibold text-[#6E1423]">${lineTotal}₫</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function openCartDrawer(preloadedData, highlightProductId) {
+            const drawer = document.getElementById('chauanh-cart-drawer');
+            const backdrop = document.getElementById('chauanh-cart-backdrop');
+            if (!drawer || !backdrop) return;
+
+            // Đóng khung chat AI nếu đang mở để tránh chồng chéo
+            closeAiChat();
+
+            if (preloadedData && Array.isArray(preloadedData.cart)) {
+                renderCartDrawer(preloadedData, highlightProductId);
+            } else {
+                try {
+                    const res = await fetch('/api/cart', { headers: { 'Accept': 'application/json' } });
+                    const data = await res.json();
+                    renderCartDrawer(data, highlightProductId);
+                } catch (e) {
+                    renderCartDrawer({ cart: [], subtotal: 0, cartCount: 0 });
+                }
+            }
+
+            backdrop.classList.remove('opacity-0', 'pointer-events-none');
+            backdrop.classList.add('opacity-100', 'pointer-events-auto');
+            drawer.classList.remove('translate-x-full');
+            drawer.classList.add('translate-x-0');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeCartDrawer() {
+            const drawer = document.getElementById('chauanh-cart-drawer');
+            const backdrop = document.getElementById('chauanh-cart-backdrop');
+            if (!drawer || !backdrop) return;
+            backdrop.classList.add('opacity-0', 'pointer-events-none');
+            backdrop.classList.remove('opacity-100', 'pointer-events-auto');
+            drawer.classList.add('translate-x-full');
+            drawer.classList.remove('translate-x-0');
+            document.body.style.overflow = '';
+        }
+
+        async function updateCartDrawerQty(index, newQty) {
+            try {
+                const res = await fetch('/api/cart/update', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ index, quantity: newQty })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    renderCartDrawer(data, null);
+                }
+            } catch (e) {
+                console.error('Lỗi cập nhật giỏ hàng:', e);
+            }
+        }
+
+        // ===== BỘ ĐIỀU KHIỂN LINH VẬT AI CHẠY QUANH MÀN HÌNH & CHỦ ĐỘNG HỎI THĂM =====
+        (function initChauAnhRoamer() {
+            const roamer = document.getElementById('chauanh-ai-roamer');
+            const bubble = document.getElementById('ai-roam-bubble');
+            const bubbleText = document.getElementById('ai-roam-bubble-text');
+            const bubbleArrow = document.getElementById('ai-roam-bubble-arrow');
+            if (!roamer) return;
+
+            const path = window.location.pathname || '/';
+            const prompts = IS_EN
+                ? (path.includes('/sanphamchitiet')
+                    ? [
+                        'Share your height & weight — I will pick your ideal size for this piece!',
+                        'Need styling tips for this design? Chat with me anytime!',
+                        'Between two sizes? Tell me your measurements and I will help!'
+                    ]
+                    : path.includes('/sanpham')
+                    ? [
+                        'Looking for a party dress, matching set, or tailored top?',
+                        'Tell me your height & weight and I will suggest flattering pieces!',
+                        'Looking for designs under 1M VND? Tap me for instant picks!'
+                    ]
+                    : [
+                        'Hi there! What occasion are you shopping for today?',
+                        'Share your height & weight for your exact Châu Anh size!',
+                        'Need an evening dress or chic office set? Ask me anytime!'
+                    ])
+                : (path.includes('/sanphamchitiet')
+                    ? [
+                        'Bạn cao & nặng bao nhiêu? Mình chọn size chuẩn mẫu này cho nhé!',
+                        'Cần mình tư vấn cách phối phụ kiện với thiết kế này không?',
+                        'Phân vân giữa 2 size? Nhắn mình số đo để mình chốt giúp nha!'
+                    ]
+                    : path.includes('/sanpham')
+                    ? [
+                        'Bạn đang tìm đầm đi tiệc, set công sở hay áo thiết kế nào?',
+                        'Nhắn chiều cao & cân nặng, mình lọc mẫu tôn dáng nhất cho bạn!',
+                        'Cần tìm mẫu dưới 1 triệu? Nhấn mình để xem gợi ý ngay nhé!'
+                    ]
+                    : [
+                        'Chào bạn! Hôm nay bạn đang cần tìm trang phục cho dịp gì nào?',
+                        'Bạn cao & nặng bao nhiêu? Nhắn mình chọn size chuẩn Châu Anh nhé!',
+                        'Cần gợi ý đầm đi tiệc hay set đồ thanh lịch không bạn ơi?',
+                        'Có thắc mắc về size số hay mẫu đồ? Hỏi mình trả lời ngay nhé!'
+                    ]);
+
+            let waypointIndex = 0;
+            let promptIndex = 0;
+            let isHovering = false;
+            let isDragging = false;
+            let didDrag = false;
+            let bubbleMuted = false;
+
+            function getSafeWaypoints() {
+                const vw = window.innerWidth;
+                const vh = window.innerHeight;
+                const isMobile = vw < 640;
+                const orbSize = 60;
+                const marginX = isMobile ? 16 : 28;
+                const rightSafeX = Math.max(marginX, vw - orbSize - (isMobile ? 16 : 155));
+                const bottomY = Math.max(120, vh - orbSize - 28);
+                const midY = Math.max(120, Math.round(vh * 0.48));
+                const topSafeY = Math.max(105, Math.round(vh * 0.22));
+
+                if (isMobile) {
+                    return [
+                        { x: marginX, y: bottomY },
+                        { x: marginX, y: midY },
+                        { x: marginX, y: bottomY }
+                    ];
+                }
+
+                return [
+                    { x: marginX, y: bottomY },       // Góc dưới trái
+                    { x: marginX, y: midY },          // Cạnh giữa trái
+                    { x: rightSafeX, y: topSafeY },   // Cạnh trên phải (tránh navbar)
+                    { x: rightSafeX, y: midY },       // Cạnh giữa phải
+                    { x: rightSafeX, y: bottomY },    // Cạnh dưới phải (tránh Zalo/Hotline)
+                    { x: Math.round(vw * 0.45), y: bottomY } // Giữa cạnh dưới
+                ];
+            }
+
+            function alignBubbleDirection(xPos, yPos) {
+                if (!bubble || !bubbleArrow) return;
+                const vw = window.innerWidth;
+                const onRightSide = xPos > vw / 2;
+                const nearTop = yPos < 210;
+
+                if (onRightSide) {
+                    bubble.style.left = 'auto';
+                    bubble.style.right = '0px';
+                    bubbleArrow.style.left = 'auto';
+                    bubbleArrow.style.right = '20px';
+                } else {
+                    bubble.style.right = 'auto';
+                    bubble.style.left = '0px';
+                    bubbleArrow.style.right = 'auto';
+                    bubbleArrow.style.left = '20px';
+                }
+
+                if (nearTop) {
+                    bubble.style.bottom = 'auto';
+                    bubble.style.top = 'calc(100% + 10px)';
+                    bubbleArrow.style.bottom = 'auto';
+                    bubbleArrow.style.top = '-6px';
+                    bubbleArrow.style.transform = 'rotate(-135deg)';
+                } else {
+                    bubble.style.top = 'auto';
+                    bubble.style.bottom = 'calc(100% + 10px)';
+                    bubbleArrow.style.top = 'auto';
+                    bubbleArrow.style.bottom = '-6px';
+                    bubbleArrow.style.transform = 'rotate(45deg)';
+                }
+            }
+
+            function isChatOrCartOpen() {
+                const chat = document.getElementById('chauanh-ai-chatbox');
+                const cart = document.getElementById('chauanh-cart-drawer');
+                const chatOpen = chat && !chat.classList.contains('pointer-events-none');
+                const cartOpen = cart && cart.classList.contains('translate-x-0');
+                return chatOpen || cartOpen;
+            }
+
+            function showRoamBubble(customText) {
+                if (!bubble || bubbleMuted || isChatOrCartOpen()) return;
+                if (bubbleText) {
+                    bubbleText.textContent = customText || prompts[promptIndex % prompts.length];
+                    promptIndex++;
+                }
+                const rect = roamer.getBoundingClientRect();
+                alignBubbleDirection(rect.left, rect.top);
+                bubble.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
+                bubble.classList.add('opacity-100', 'pointer-events-auto', 'translate-y-0');
+            }
+
+            function hideRoamBubble() {
+                if (!bubble) return;
+                bubble.classList.add('opacity-0', 'pointer-events-none', 'translate-y-2');
+                bubble.classList.remove('opacity-100', 'pointer-events-auto', 'translate-y-0');
+            }
+
+            window.dismissRoamBubble = function() {
+                bubbleMuted = true;
+                hideRoamBubble();
+                // Mở lại lời hỏi thăm sau 45 giây nếu khách vẫn đang lướt
+                setTimeout(() => { bubbleMuted = false; }, 45000);
+            };
+
+            window.handleRoamOrbClick = function() {
+                if (didDrag) { didDrag = false; return; }
+                hideRoamBubble();
+                toggleAiChat();
+            };
+
+            function moveToNextWaypoint() {
+                if (isHovering || isDragging || isChatOrCartOpen()) return;
+                const pts = getSafeWaypoints();
+                waypointIndex = (waypointIndex + 1) % pts.length;
+                const target = pts[waypointIndex];
+                hideRoamBubble();
+                roamer.style.left = target.x + 'px';
+                roamer.style.top = target.y + 'px';
+                // Khi chạy tới điểm mới (~2.5s), bật bong bóng hỏi thăm khách
+                setTimeout(() => {
+                    if (!isHovering && !isDragging && !isChatOrCartOpen()) {
+                        showRoamBubble();
+                    }
+                }, 2500);
+            }
+
+            // Vị trí khởi đầu gọn gàng + lời chào đầu tiên sau 2.2s
+            const initialPts = getSafeWaypoints();
+            roamer.style.left = initialPts[0].x + 'px';
+            roamer.style.top = initialPts[0].y + 'px';
+            setTimeout(() => showRoamBubble(prompts[0]), 2200);
+
+            // Chạy quanh màn hình định kỳ mỗi 9.5 giây
+            setInterval(moveToNextWaypoint, 9500);
+
+            // Dừng lại khi di chuột vào để khách dễ bấm
+            roamer.addEventListener('mouseenter', () => {
+                isHovering = true;
+                if (!bubbleMuted && !isChatOrCartOpen()) showRoamBubble();
+            });
+            roamer.addEventListener('mouseleave', () => {
+                isHovering = false;
+            });
+
+            // Hỗ trợ kéo thả linh vật AI tới bất kỳ vị trí nào trên màn hình
+            const orb = document.getElementById('ai-roam-orb');
+            let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+            orb?.addEventListener('pointerdown', (e) => {
+                isDragging = true;
+                didDrag = false;
+                startX = e.clientX;
+                startY = e.clientY;
+                const rect = roamer.getBoundingClientRect();
+                origLeft = rect.left;
+                origTop = rect.top;
+                roamer.classList.add('dragging');
+            });
+
+            window.addEventListener('pointermove', (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+                if (Math.abs(dx) > 5 || Math.abs(dy) > 5) didDrag = true;
+                const maxX = window.innerWidth - 64;
+                const maxY = window.innerHeight - 64;
+                const nextX = Math.max(12, Math.min(maxX, origLeft + dx));
+                const nextY = Math.max(84, Math.min(maxY, origTop + dy));
+                roamer.style.left = nextX + 'px';
+                roamer.style.top = nextY + 'px';
+                alignBubbleDirection(nextX, nextY);
+            });
+
+            window.addEventListener('pointerup', () => {
+                if (!isDragging) return;
+                isDragging = false;
+                roamer.classList.remove('dragging');
+            });
+
+            // Giữ linh vật luôn nằm trong khung khi đổi kích thước màn hình
+            window.addEventListener('resize', () => {
+                const pts = getSafeWaypoints();
+                const cur = pts[waypointIndex % pts.length];
+                roamer.style.left = cur.x + 'px';
+                roamer.style.top = cur.y + 'px';
+            });
+        })();
 
         // ===== TOAST =====
         let toastTimer;
@@ -698,5 +1416,87 @@
         }, { threshold: 0.12 });
         document.querySelectorAll('.observe-me').forEach(el => observer.observe(el));
     </script>
+
+    <% if (typeof seasonalTheme !== 'undefined' && seasonalTheme) { %>
+    <!-- ===== HIỆU ỨNG TRANG TRÍ LỄ HỘI TỰ ĐỘNG (NOEL, TẾT, VALENTINE, 8/3, TRUNG THU, 20/10) ===== -->
+    <style>
+        @keyframes seasonalFall {
+            0% { transform: translate3d(0, -10vh, 0) rotate(0deg); opacity: 0; }
+            12% { opacity: 0.85; }
+            85% { opacity: 0.75; }
+            100% { transform: translate3d(var(--drift, 35px), 108vh, 0) rotate(360deg); opacity: 0; }
+        }
+        #chauanh-seasonal-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 35;
+            overflow: hidden;
+        }
+        .seasonal-particle {
+            position: absolute;
+            top: -8vh;
+            user-select: none;
+            pointer-events: none;
+            animation-name: seasonalFall;
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+            text-shadow: 0 1px 4px rgba(84, 12, 24, 0.18);
+        }
+    </style>
+    <div id="chauanh-seasonal-layer" aria-hidden="true"></div>
+    <script>
+        (function initSeasonalEffects() {
+            const theme = <%- JSON.stringify({
+                id: seasonalTheme.id,
+                symbols: seasonalTheme.particleSymbols,
+                colors: seasonalTheme.particleColors,
+                count: seasonalTheme.particleCount || 18
+            }) %>;
+            const layer = document.getElementById('chauanh-seasonal-layer');
+            const labelEl = document.getElementById('seasonal-fx-label');
+            const isEn = '<%= lang === "en" ? "1" : "0" %>' === '1';
+            if (!layer) return;
+
+            const STORAGE_KEY = 'chauanh_seasonal_fx_off';
+            let isOff = localStorage.getItem(STORAGE_KEY) === '1';
+
+            function renderParticles() {
+                layer.innerHTML = '';
+                if (isOff) {
+                    if (labelEl) labelEl.textContent = isEn ? 'FX Off' : 'Đã tắt';
+                    return;
+                }
+                if (labelEl) labelEl.textContent = isEn ? 'FX On' : 'Hiệu ứng';
+                const total = window.innerWidth < 640 ? Math.min(12, theme.count) : theme.count;
+                for (let i = 0; i < total; i++) {
+                    const el = document.createElement('span');
+                    el.className = 'seasonal-particle';
+                    el.textContent = theme.symbols[i % theme.symbols.length];
+                    const left = (Math.random() * 98).toFixed(2);
+                    const size = (10 + Math.random() * 12).toFixed(0);
+                    const duration = (9 + Math.random() * 10).toFixed(2);
+                    const delay = (Math.random() * -18).toFixed(2);
+                    const drift = ((Math.random() * 90) - 45).toFixed(0) + 'px';
+                    el.style.left = left + 'vw';
+                    el.style.fontSize = size + 'px';
+                    el.style.color = theme.colors[i % theme.colors.length];
+                    el.style.animationDuration = duration + 's';
+                    el.style.animationDelay = delay + 's';
+                    el.style.setProperty('--drift', drift);
+                    layer.appendChild(el);
+                }
+            }
+
+            window.toggleSeasonalEffects = function() {
+                isOff = !isOff;
+                localStorage.setItem(STORAGE_KEY, isOff ? '1' : '0');
+                renderParticles();
+            };
+
+            renderParticles();
+        })();
+    </script>
+    <% } %>
 </body>
 </html>

@@ -115,7 +115,7 @@
 
                                             <!-- Nút Xóa tài khoản (Chỉ Admin chính toàn quyền) -->
                                             <% const isCurrentLoggedIn = adminUser && (String(adminUser._id) === String(u._id) || String(adminUser.id) === String(u._id)); %>
-                                            <% const isSystemDefaultAdmin = (u.email === 'admin' || u.email === 'admin@hcap.vn'); %>
+                                            <% const isSystemDefaultAdmin = (u.email === 'admin' || u.email === 'admin@Châu Anh.vn'); %>
 
                                             <% if (isCurrentLoggedIn) { %>
                                                 <span class="px-2 py-1 rounded-xl text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-200" title="Tài khoản bạn đang đăng nhập">

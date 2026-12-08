@@ -148,7 +148,7 @@ export const getCart = async (req, res) => {
     }
 
     res.render('gioHang', {
-        title: 'Giỏ Hàng — H-CAP',
+        title: 'Giỏ Hàng — Châu Anh',
         cart,
         subtotal,
         discount,
@@ -167,7 +167,8 @@ export const getCart = async (req, res) => {
 export const addToCart = async (req, res) => {
     // Bắt buộc đăng nhập mới được thêm vào giỏ hàng
     if (!req.session.user) {
-        if (req.xhr || req.headers.accept?.includes('json')) {
+        const isJsonReq = req.xhr || req.headers.accept?.includes('json') || req.headers['content-type']?.includes('json');
+        if (isJsonReq) {
             return res.status(401).json({ 
                 success: false, 
                 requireLogin: true,
@@ -190,40 +191,72 @@ export const addToCart = async (req, res) => {
             ]
         }).lean();
 
+        const isJsonReq = req.xhr || req.headers.accept?.includes('json') || req.headers['content-type']?.includes('json');
+
         if (!product) {
-            if (req.xhr || req.headers.accept?.includes('json')) {
+            if (isJsonReq) {
                 return res.status(404).json({ success: false, message: 'Sản phẩm không tồn tại' });
             }
             return res.redirect('/sanpham');
         }
 
-        // Trích xuất danh sách màu của sản phẩm
-        let availableColors = [];
+        // Trích xuất danh sách màu sắc của sản phẩm (hỗ trợ tách dấu phẩy, chấm phẩy, gạch chéo, &)
+        let rawColors = [];
         if (product.danh_sach_mau && product.danh_sach_mau.length > 0) {
-            availableColors = product.danh_sach_mau.map(c => c.trim()).filter(Boolean);
+            rawColors = product.danh_sach_mau.flatMap(c => String(c).split(/[,;\/&]+/)).map(s => s.trim()).filter(Boolean);
         } else if (product.mau_sac) {
-            availableColors = product.mau_sac.split(/[,;\/]+/).map(s => s.trim()).filter(Boolean);
+            rawColors = String(product.mau_sac).split(/[,;\/&]+/).map(s => s.trim()).filter(Boolean);
         }
+        const availableColors = [...new Set(rawColors)];
+
+        // Trích xuất danh sách kích thước của sản phẩm (VD: "S, M, L" -> ["S", "M", "L"]; "Freesize" -> ["Freesize"])
+        const availableSizes = [...new Set(
+            String(product.kich_thuoc || 'Freesize')
+                .split(/[,;\/]+/)
+                .map(s => s.trim())
+                .filter(Boolean)
+        )];
 
         const hasMultipleColors = availableColors.length > 1;
+        const hasMultipleSizes = availableSizes.length > 1;
         const selectedColor = (color || '').trim();
+        const selectedSize = (size || '').trim();
 
-        // BẮT BUỘC CHỌN MÀU: Nếu sản phẩm có từ 2 màu trở lên mà khách chưa chọn
-        if (hasMultipleColors && (!selectedColor || selectedColor === 'Mặc định')) {
-            if (req.xhr || req.headers.accept?.includes('json')) {
+        const missingColor = hasMultipleColors && (!selectedColor || selectedColor === 'Mặc định');
+        const missingSize = hasMultipleSizes && (!selectedSize || selectedSize === 'One size' || !availableSizes.includes(selectedSize));
+
+        // BẮT BUỘC CHỌN MÀU / SIZE: Nếu sản phẩm có nhiều màu hoặc nhiều size mà khách chưa chọn
+        if (missingColor || missingSize) {
+            if (isJsonReq) {
+                const msg = (missingColor && missingSize)
+                    ? 'Vui lòng chọn màu sắc và kích thước trước khi thêm vào giỏ hàng!'
+                    : (missingColor
+                        ? 'Sản phẩm có nhiều màu sắc, vui lòng chọn màu bạn muốn mua!'
+                        : 'Sản phẩm có nhiều kích thước, vui lòng chọn size phù hợp!');
                 return res.status(400).json({
                     success: false,
-                    requireColor: true,
+                    requireSelection: true,
+                    requireColor: missingColor,
+                    requireSize: missingSize,
                     product_id: product._id,
+                    product: {
+                        _id: product._id,
+                        ten_sanpham: product.ten_sanpham,
+                        ten_sanpham_en: product.ten_sanpham_en || '',
+                        hinh_anh: product.hinh_anh || 'chauanh_p1_1.jpg',
+                        gia: typeof product.gia === 'number' ? product.gia : parseFloat(product.gia?.toString() || 0)
+                    },
                     colors: availableColors,
-                    message: 'Sản phẩm này có nhiều màu sắc, vui lòng chọn màu bạn muốn mua!'
+                    sizes: availableSizes,
+                    message: msg
                 });
             }
-            return res.redirect(`/sanphamchitiet/${product.slug || product._id}?error_color=1`);
+            return res.redirect(`/sanphamchitiet/${product.slug || product._id}?error_variant=1`);
         }
 
-        // Nếu chỉ có 1 màu hoặc đã chọn màu, gán màu chuẩn xác
+        // Nếu chỉ có 1 màu / 1 size hoặc khách đã chọn đầy đủ -> thêm thẳng vào giỏ hàng
         const finalColor = selectedColor || (availableColors[0] || product.mau_sac || 'Tiêu chuẩn');
+        const finalSize = selectedSize || (availableSizes[0] || product.kich_thuoc || 'Freesize');
 
         if (!req.session.cart) {
             req.session.cart = [];
@@ -235,7 +268,7 @@ export const addToCart = async (req, res) => {
         const existingIndex = req.session.cart.findIndex(item => 
             String(item.sanpham_id) === String(product._id) &&
             item.mau_sac === finalColor &&
-            item.kich_thuoc === size
+            item.kich_thuoc === finalSize
         );
 
         if (existingIndex > -1) {
@@ -249,7 +282,7 @@ export const addToCart = async (req, res) => {
                 gia: price,
                 so_luong: qty,
                 mau_sac: finalColor,
-                kich_thuoc: size || product.kich_thuoc || 'One size'
+                kich_thuoc: finalSize
             });
         }
 
@@ -259,12 +292,17 @@ export const addToCart = async (req, res) => {
         }
 
         // Trả kết quả JSON nếu gọi qua AJAX
-        if (req.xhr || req.headers.accept?.includes('json')) {
-            const count = req.session.cart.reduce((sum, item) => sum + item.so_luong, 0);
+        if (isJsonReq) {
+            const cart = req.session.cart || [];
+            const count = cart.reduce((sum, item) => sum + item.so_luong, 0);
+            const subtotal = cart.reduce((sum, item) => sum + (item.gia * item.so_luong), 0);
             return res.json({ 
                 success: true, 
                 message: 'Đã thêm vào giỏ hàng thành công!',
-                cartCount: count 
+                cartCount: count,
+                subtotal,
+                cart,
+                addedProductId: product._id
             });
         }
 
@@ -310,16 +348,31 @@ export const updateCart = async (req, res) => {
             await syncCartToDb(req.session.user._id, req.session.cart);
         }
 
-        if (req.xhr || req.headers.accept?.includes('json')) {
+        if (req.xhr || req.headers.accept?.includes('json') || req.headers['content-type']?.includes('json')) {
             const cart = req.session.cart || [];
             const subtotal = cart.reduce((sum, item) => sum + (item.gia * item.so_luong), 0);
-            return res.json({ success: true, subtotal, cart });
+            const cartCount = cart.reduce((sum, item) => sum + item.so_luong, 0);
+            return res.json({ success: true, subtotal, cartCount, cart });
         }
 
         res.redirect('/giohang');
     } catch (error) {
         console.error('Error updating cart:', error);
         res.redirect('/giohang');
+    }
+};
+
+export const getCartJson = async (req, res) => {
+    try {
+        if (req.session.user && (!req.session.cart || req.session.cart.length === 0)) {
+            req.session.cart = await restoreAndMergeCart(req.session.user._id, []);
+        }
+        const cart = req.session.cart || [];
+        const subtotal = cart.reduce((sum, item) => sum + (item.gia * item.so_luong), 0);
+        const cartCount = cart.reduce((sum, item) => sum + item.so_luong, 0);
+        return res.json({ success: true, cart, cartCount, subtotal });
+    } catch (error) {
+        return res.status(500).json({ success: false, cart: [], cartCount: 0, subtotal: 0 });
     }
 };
 

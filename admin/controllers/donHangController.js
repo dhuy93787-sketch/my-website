@@ -52,7 +52,7 @@ export const getOrders = async (req, res) => {
         const totalPages = Math.ceil(totalOrders / limit);
 
         res.render('donHang', {
-            title: 'H.CAP Admin — Quản Lý Đơn Hàng',
+            title: 'Châu Anh Admin — Quản Lý Đơn Hàng',
             orders,
             totalOrders,
             totalPages,
@@ -251,8 +251,8 @@ export const deleteOrder = async (req, res) => {
             // Gửi email thông báo hủy đơn tới khách hàng
             sendOrderCancelledEmail({
                 order,
-                reason: 'Đơn hàng đã được hủy bởi Quản trị viên H-CAP',
-                cancelledBy: req.session.adminUser?.ho_ten || 'Ban Quản Trị H-CAP'
+                reason: 'Đơn hàng đã được hủy bởi Quản trị viên Châu Anh',
+                cancelledBy: req.session.adminUser?.ho_ten || 'Ban Quản Trị Châu Anh'
             }).catch(err => console.error('[Mailer] Lỗi gửi email hủy đơn từ Admin:', err.message));
         }
 
@@ -276,7 +276,7 @@ export const printInvoice = async (req, res) => {
         if (!order) return res.redirect('/admin/orders');
 
         res.render('hoaDon', {
-            title: `Hóa Đơn Bán Lẻ #${order.ma_donhang} — H-CAP`,
+            title: `Hóa Đơn Bán Lẻ #${order.ma_donhang} — Châu Anh`,
             order
         });
     } catch (error) {

@@ -3,169 +3,169 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><%= typeof title !== 'undefined' ? title : 'H.CAP Admin — Trung Tâm Điều Hành Cao Cấp' %></title>
-    
-    <!-- Phông chữ Google Fonts -->
+    <title><%= typeof title !== 'undefined' ? title.replace(/H[-.]?CAP(\s*Studio|\s*Admin)?/gi, 'Châu Anh Admin') : 'Châu Anh Admin — Trung Tâm Quản Trị' %></title>
+
+    <!-- Favicon chữ A đỏ đô uốn lượn đồng bộ với Trang Khách -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23FFFFFF' stroke='%236E1423' stroke-width='2'/%3E%3Cpath d='M12 49 C8 48 9 42 15 42.5 C20.5 43 26 31 31 18 C33 13 34.5 10.5 36.2 10.5 C38 10.5 39.8 17 42.8 28.5 C45.5 39 48 47 52.5 48 C56 49 57.5 45 55.5 42.5' fill='none' stroke='%236E1423' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M14 35.5 C22 27 36 39 49.5 28' fill='none' stroke='%23912035' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+
+    <!-- Phông chữ đồng bộ tuyệt đối với Storefront Châu Anh -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    
-    <!-- Thư viện Tailwind CSS CDN -->
+
+    <!-- Tailwind CSS CDN với bảng màu Đỏ Đô & Trắng đồng bộ Châu Anh -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Thư viện Chart.js vẽ biểu đồ phân tích -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#FDF4F5',
+                            100: '#FCE7EA',
+                            200: '#F7CFD6',
+                            300: '#EEA8B5',
+                            400: '#DF7589',
+                            500: '#C4455D',
+                            600: '#9E2A3B',
+                            700: '#821B2C',
+                            800: '#6E1423',
+                            900: '#540C18',
+                            950: '#3B0811',
+                        },
+                        emerald: {
+                            50: '#FDF4F5',
+                            100: '#FCE7EA',
+                            200: '#F7CFD6',
+                            300: '#EEA8B5',
+                            400: '#DF7589',
+                            500: '#9E2A3B',
+                            600: '#6E1423',
+                            700: '#540C18',
+                            800: '#450913',
+                            900: '#3B0811',
+                            950: '#26040A',
+                        },
+                        teal: {
+                            50: '#FDF4F5',
+                            100: '#FCE7EA',
+                            200: '#F7CFD6',
+                            300: '#EEA8B5',
+                            400: '#C4455D',
+                            500: '#912035',
+                            600: '#6E1423',
+                            700: '#540C18',
+                            800: '#450913',
+                            900: '#3B0811',
+                        },
+                        green: {
+                            50: '#FDF4F5',
+                            100: '#FCE7EA',
+                            200: '#F7CFD6',
+                            300: '#EEA8B5',
+                            400: '#C4455D',
+                            500: '#821B2C',
+                            600: '#6E1423',
+                            700: '#540C18',
+                            800: '#450913',
+                            900: '#3B0811',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-    <!-- Hệ thống giao diện kính mờ tân tiến H-CAP -->
+    <!-- CSS Hệ thống Quản Trị Châu Anh -->
     <link rel="stylesheet" href="/content/admin-ai-modern.css">
-    <link rel="stylesheet" href="/content/admin_style.css">
-
-    <style>
-        :root {
-            --font-heading: 'Plus Jakarta Sans', sans-serif;
-            --font-body: 'Be Vietnam Pro', sans-serif;
-        }
-        body {
-            font-family: var(--font-body);
-            background-color: #f8fafc;
-            background-image: 
-                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.08) 0px, transparent 50%),
-                radial-gradient(at 100% 0%, rgba(14, 165, 233, 0.06) 0px, transparent 50%),
-                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.07) 0px, transparent 50%),
-                radial-gradient(at 0% 100%, rgba(99, 102, 241, 0.04) 0px, transparent 50%);
-            background-attachment: fixed;
-        }
-        .glass-sidebar {
-            background: linear-gradient(180deg, #021a13 0%, #062b21 50%, #031c15 100%);
-            border-right: 1px solid rgba(16, 185, 129, 0.2);
-            box-shadow: 10px 0 35px rgba(0, 0, 0, 0.35);
-        }
-        .glass-nav-item {
-            display: flex;
-            align-items: center;
-            gap: 0.85rem;
-            padding: 0.75rem 1rem;
-            border-radius: 1rem;
-            color: #cbd5e1;
-            font-weight: 600;
-            font-size: 0.875rem;
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-            position: relative;
-            overflow: hidden;
-            border: 1px solid transparent;
-        }
-        .glass-nav-item:hover {
-            color: #ffffff;
-            background: rgba(255, 255, 255, 0.08);
-            border-color: rgba(52, 211, 153, 0.3);
-            transform: translateX(4px);
-        }
-        .glass-nav-item.active {
-            color: #ffffff;
-            background: linear-gradient(135deg, rgba(16, 185, 129, 0.25) 0%, rgba(6, 78, 59, 0.4) 100%);
-            border-color: rgba(52, 211, 153, 0.5);
-            box-shadow: 0 4px 20px rgba(16, 185, 129, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.2);
-        }
-        .custom-scrollbar::-webkit-scrollbar {
-            width: 5px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: rgba(16, 185, 129, 0.2);
-            border-radius: 10px;
-        }
-    </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased selection:bg-emerald-500 selection:text-white">
+<body class="bg-[#FAFAFA] text-neutral-800 antialiased selection:bg-[#6E1423] selection:text-white">
 
 <div class="flex h-screen overflow-hidden">
-    <!-- THANH ĐIỀU HƯỚNG BÊN TRÁI HIỆU ỨNG KÍNH MỜ (SIDEBAR) -->
+    <!-- ===== THANH ĐIỀU HƯỚNG BÊN TRÁI (SIDEBAR ĐỎ ĐÔ CHÂU ANH) ===== -->
     <aside class="fixed left-0 top-0 h-screen w-72 glass-sidebar text-white flex flex-col z-50 transition-all duration-300">
-        
-        <!-- Hiệu ứng bóng sáng đa sắc phát quang -->
-        <div class="absolute -top-12 -left-12 w-48 h-48 bg-emerald-500/25 rounded-full blur-3xl pointer-events-none animate-pulse"></div>
-        <div class="absolute top-1/2 -right-14 w-52 h-52 bg-teal-400/20 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="absolute -bottom-10 -left-10 w-44 h-44 bg-emerald-600/20 rounded-full blur-3xl pointer-events-none"></div>
 
-        <!-- LOGO VÀ THƯƠNG HIỆU H-CAP -->
-        <div class="p-6 pb-3 relative z-10">
-            <a href="/admin/dashboard" class="flex items-center gap-3 group p-2.5 rounded-3xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-emerald-400/30 backdrop-blur-xl transition-all shadow-[inset_0_1px_2px_rgba(255,255,255,0.15)]">
-                <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-emerald-500 via-teal-400 to-emerald-300 flex items-center justify-center font-black text-slate-950 text-xl shadow-[0_0_25px_rgba(16,185,129,0.5),inset_0_2px_4px_rgba(255,255,255,0.7)] group-hover:scale-105 transition-transform shrink-0">
-                    H
+        <!-- LOGO CHỮ A ĐỎ ĐÔ & THƯƠNG HIỆU CHÂU ANH -->
+        <div class="px-5 pt-6 pb-4 relative z-10 border-b border-white/10">
+            <a href="/admin/dashboard" class="flex items-center gap-3 group">
+                <div class="w-11 h-11 rounded-2xl bg-white border border-white/80 flex items-center justify-center shadow-md group-hover:scale-105 transition-transform shrink-0">
+                    <svg viewBox="0 0 64 60" class="w-7 h-7" aria-hidden="true">
+                        <path d="M 9 47 C 4.5 46, 5 39.5, 11.5 40 C 17.5 40.5, 23.5 29, 29 15.5 C 31.2 10, 33 7.5, 34.8 7.5 C 36.8 7.5, 38.8 14.5, 42 26.5 C 45 38, 47.8 46, 52.5 47.2 C 56.5 48, 58.5 44, 56.2 41"
+                              fill="none" stroke="#6E1423" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M 11 33.5 C 20 24.5, 35 37.5, 49.5 25.5 C 53.5 22.2, 57 22.8, 55.8 26.2"
+                              fill="none" stroke="#912035" stroke-width="2.4" stroke-linecap="round"/>
+                    </svg>
                 </div>
                 <div class="overflow-hidden">
-                    <div class="flex items-center gap-1.5">
-                        <span class="text-xl font-black tracking-tight text-white group-hover:text-emerald-300 transition-colors">H.CAP</span>
-                        <span class="relative flex h-2 w-2">
-                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
-                        </span>
+                    <div class="flex items-center gap-2">
+                        <span class="font-serif text-xl font-semibold tracking-[0.14em] text-white uppercase">Châu Anh</span>
                     </div>
-                    <span class="text-[9px] uppercase tracking-[0.22em] text-emerald-300/80 font-bold block truncate">Control Center • Node.js</span>
+                    <span class="text-[10px] uppercase tracking-[0.22em] text-white/65 font-medium block truncate">Admin Management</span>
                 </div>
             </a>
         </div>
-        
+
         <!-- DANH MỤC ĐIỀU HƯỚNG CHÍNH -->
-        <nav class="flex-1 px-3.5 py-3 space-y-1.5 overflow-y-auto custom-scrollbar relative z-10">
-            
-            <!-- Bảng điều khiển AI -->
+        <nav class="flex-1 px-3.5 py-4 space-y-1 overflow-y-auto custom-scrollbar relative z-10">
+
+            <div class="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">Tổng quan</div>
+
+            <!-- Bảng điều khiển -->
             <a href="/admin/dashboard" class="glass-nav-item <%= (typeof activeTab !== 'undefined' && activeTab === 'dashboard') ? 'active' : '' %>">
-                <div class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-emerald-300 group-hover:text-white shrink-0 shadow-inner">
-                    <i class="fa-solid fa-chart-pie text-sm"></i>
+                <div class="nav-icon-wrap w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-white/90 shrink-0">
+                    <i class="fa-solid fa-chart-pie text-xs"></i>
                 </div>
-                <span>Bảng điều khiển AI</span>
+                <span>Tổng quan kinh doanh</span>
             </a>
 
-            <!-- Chiến dịch Tiếp thị & Quảng cáo -->
-            <a href="/admin/marketing" class="glass-nav-item <%= (typeof activeTab !== 'undefined' && activeTab === 'marketing') ? 'active' : '' %>">
-                <div class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-emerald-300 shrink-0 shadow-inner">
-                    <i class="fa-solid fa-arrow-trend-up text-sm"></i>
-                </div>
-                <div class="flex items-center justify-between flex-1">
-                    <span>Marketing & Ads</span>
-                    <span class="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 tracking-wider shadow-[0_0_10px_rgba(52,211,153,0.7)]">Trends</span>
-                </div>
-            </a>
-            
+            <div class="px-3 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">Cửa hàng</div>
+
             <!-- Sản phẩm -->
             <a href="/admin/products" class="glass-nav-item <%= (typeof activeTab !== 'undefined' && activeTab === 'products') ? 'active' : '' %>">
-                <div class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-emerald-300 shrink-0 shadow-inner">
-                    <i class="fa-solid fa-hat-cowboy-side text-sm"></i>
+                <div class="nav-icon-wrap w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-white/90 shrink-0">
+                    <i class="fa-solid fa-shirt text-xs"></i>
                 </div>
-                <span>Sản phẩm</span>
+                <span>Sản phẩm thời trang</span>
             </a>
 
             <!-- Danh mục -->
             <a href="/admin/categories" class="glass-nav-item <%= (typeof activeTab !== 'undefined' && activeTab === 'categories') ? 'active' : '' %>">
-                <div class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-emerald-300 shrink-0 shadow-inner">
-                    <i class="fa-solid fa-layer-group text-sm"></i>
+                <div class="nav-icon-wrap w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-white/90 shrink-0">
+                    <i class="fa-solid fa-layer-group text-xs"></i>
                 </div>
                 <span>Danh mục</span>
             </a>
 
             <!-- Kho hàng -->
             <a href="/admin/inventory" class="glass-nav-item <%= (typeof activeTab !== 'undefined' && activeTab === 'inventory') ? 'active' : '' %>">
-                <div class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-emerald-300 shrink-0 shadow-inner">
-                    <i class="fa-solid fa-boxes-stacked text-sm"></i>
+                <div class="nav-icon-wrap w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-white/90 shrink-0">
+                    <i class="fa-solid fa-boxes-stacked text-xs"></i>
                 </div>
                 <span>Kho hàng & Nhập kho</span>
             </a>
 
+            <div class="px-3 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">Bán hàng & Khách</div>
+
             <!-- Đơn hàng -->
             <a href="/admin/orders" class="glass-nav-item justify-between <%= (typeof activeTab !== 'undefined' && activeTab === 'orders') ? 'active' : '' %>">
                 <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-emerald-300 shrink-0 shadow-inner">
-                        <i class="fa-solid fa-receipt text-sm"></i>
+                    <div class="nav-icon-wrap w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-white/90 shrink-0">
+                        <i class="fa-solid fa-receipt text-xs"></i>
                     </div>
                     <span>Đơn hàng</span>
                 </div>
                 <span id="order-badge-container">
                     <% if (typeof newOrdersCount !== 'undefined' && newOrdersCount > 0) { %>
-                        <span class="flex h-5 w-5 relative">
-                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                            <span class="relative inline-flex rounded-full h-5 w-5 bg-gradient-to-r from-emerald-400 to-teal-400 text-[10px] font-black items-center justify-center text-slate-950 shadow-[0_0_12px_rgba(52,211,153,0.9)]">
-                                <%= newOrdersCount %>
-                            </span>
+                        <span class="inline-flex rounded-full h-5 min-w-[20px] px-1.5 bg-white text-[10px] font-bold items-center justify-center text-[#540C18] shadow-sm">
+                            <%= newOrdersCount %>
                         </span>
                     <% } %>
                 </span>
@@ -174,18 +174,15 @@
             <!-- Vận chuyển -->
             <a href="/admin/shipping" class="glass-nav-item justify-between <%= (typeof activeTab !== 'undefined' && activeTab === 'shipping') ? 'active' : '' %>">
                 <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-emerald-300 shrink-0 shadow-inner">
-                        <i class="fa-solid fa-truck-fast text-sm"></i>
+                    <div class="nav-icon-wrap w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-white/90 shrink-0">
+                        <i class="fa-solid fa-truck-fast text-xs"></i>
                     </div>
                     <span>Vận chuyển & Vận đơn</span>
                 </div>
                 <span id="shipping-badge-container">
                     <% if (typeof activeShippingCount !== 'undefined' && activeShippingCount > 0) { %>
-                        <span class="flex h-5 min-w-[20px] px-1 relative">
-                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-60"></span>
-                            <span class="relative inline-flex rounded-full h-5 min-w-[20px] px-1 bg-gradient-to-r from-blue-400 to-indigo-500 text-[10px] font-black items-center justify-center text-white shadow-[0_0_12px_rgba(99,102,241,0.7)]">
-                                <%= activeShippingCount %>
-                            </span>
+                        <span class="inline-flex rounded-full h-5 min-w-[20px] px-1.5 bg-white/20 text-[10px] font-bold items-center justify-center text-white">
+                            <%= activeShippingCount %>
                         </span>
                     <% } %>
                 </span>
@@ -193,35 +190,32 @@
 
             <!-- Mã giảm giá -->
             <a href="/admin/coupons" class="glass-nav-item <%= (typeof activeTab !== 'undefined' && activeTab === 'coupons') ? 'active' : '' %>">
-                <div class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-emerald-300 shrink-0 shadow-inner">
-                    <i class="fa-solid fa-ticket text-sm"></i>
+                <div class="nav-icon-wrap w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-white/90 shrink-0">
+                    <i class="fa-solid fa-ticket text-xs"></i>
                 </div>
                 <span>Mã giảm giá</span>
             </a>
 
             <!-- Thành viên -->
             <a href="/admin/users" class="glass-nav-item <%= (typeof activeTab !== 'undefined' && activeTab === 'users') ? 'active' : '' %>">
-                <div class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-emerald-300 shrink-0 shadow-inner">
-                    <i class="fa-solid fa-users text-sm"></i>
+                <div class="nav-icon-wrap w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-white/90 shrink-0">
+                    <i class="fa-solid fa-users text-xs"></i>
                 </div>
                 <span>Thành viên</span>
             </a>
 
-            <!-- Góp ý & Khiếu nại -->
+            <!-- Góp ý & Đánh giá -->
             <a href="/admin/feedback" class="glass-nav-item justify-between <%= (typeof activeTab !== 'undefined' && activeTab === 'feedback') ? 'active' : '' %>">
                 <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-emerald-300 shrink-0 shadow-inner">
-                        <i class="fa-solid fa-comments text-sm"></i>
+                    <div class="nav-icon-wrap w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-white/90 shrink-0">
+                        <i class="fa-solid fa-comments text-xs"></i>
                     </div>
                     <span>Đánh giá & Góp ý</span>
                 </div>
                 <span id="feedback-badge-container">
                     <% if (typeof unreadFeedbackCount !== 'undefined' && unreadFeedbackCount > 0) { %>
-                        <span class="flex h-5 w-5 relative">
-                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                            <span class="relative inline-flex rounded-full h-5 w-5 bg-gradient-to-r from-emerald-400 to-teal-400 text-[10px] font-black items-center justify-center text-slate-950 shadow-[0_0_12px_rgba(52,211,153,0.9)]">
-                                <%= unreadFeedbackCount %>
-                            </span>
+                        <span class="inline-flex rounded-full h-5 min-w-[20px] px-1.5 bg-white text-[10px] font-bold items-center justify-center text-[#540C18] shadow-sm">
+                            <%= unreadFeedbackCount %>
                         </span>
                     <% } %>
                 </span>
@@ -229,25 +223,26 @@
 
         </nav>
 
-        <!-- THÔNG TIN TÀI KHOẢN ĐANG ĐĂNG NHẬP (FOOTER SIDEBAR) -->
-        <div class="p-4 border-t border-white/10 relative z-10 bg-black/20">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center font-bold text-slate-950 text-xs shadow-md">
-                        <i class="fa-solid fa-user-shield"></i>
+        <!-- THÔNG TIN TÀI KHOẢN QUẢN TRỊ -->
+        <div class="p-4 border-t border-white/10 relative z-10 bg-black/15">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-full bg-white text-[#540C18] flex items-center justify-center font-serif font-bold text-sm shadow-sm shrink-0">
+                        A
                     </div>
                     <div class="overflow-hidden">
-                        <div class="text-xs font-bold text-white truncate"><%= (typeof adminUser !== 'undefined' && adminUser) ? (adminUser.ho_ten || adminUser.email) : ((typeof user !== 'undefined' && user) ? (user.ho_ten || user.email) : 'Administrator') %></div>
-                        <div class="text-[10px] text-emerald-400 flex items-center gap-1 font-semibold">
-                            <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full inline-block"></span> Online (Node.js)
+                        <div class="text-xs font-semibold text-white truncate"><%= (typeof adminUser !== 'undefined' && adminUser) ? (adminUser.ho_ten || adminUser.email) : ((typeof user !== 'undefined' && user) ? (user.ho_ten || user.email) : 'Administrator') %></div>
+                        <div class="text-[10px] text-white/70 flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 bg-white rounded-full inline-block"></span>
+                            <span>Châu Anh Admin</span>
                         </div>
                     </div>
                 </div>
-                <div class="flex items-center gap-1">
-                    <a href="/" target="_blank" title="Xem Storefront" class="p-2 text-slate-400 hover:text-emerald-400 hover:bg-white/10 rounded-xl transition">
+                <div class="flex items-center gap-1 shrink-0">
+                    <a href="/" target="_blank" title="Xem Cửa Hàng Châu Anh" class="p-2 text-white/70 hover:text-white hover:bg-white/10 rounded-xl transition">
                         <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
                     </a>
-                    <a href="/admin/logout" title="Đăng xuất Admin" class="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-xl transition">
+                    <a href="/admin/logout" title="Đăng xuất Admin" class="p-2 text-white/70 hover:text-white hover:bg-white/10 rounded-xl transition">
                         <i class="fa-solid fa-power-off text-xs"></i>
                     </a>
                 </div>
@@ -256,37 +251,34 @@
 
     </aside>
 
-    <!-- VÙNG NỘI DUNG CHÍNH CUỘN TRANG -->
+    <!-- VÙNG NỘI DUNG CHÍNH -->
     <div class="flex-1 flex flex-col pl-72 h-screen overflow-hidden">
-        
-        <!-- THANH ĐIỀU HƯỚNG TRÊN CÙNG (TOP NAVBAR) -->
-        <header class="h-16 bg-white/80 backdrop-blur-xl border-b border-slate-200/80 px-8 flex items-center justify-between flex-shrink-0 z-30 shadow-sm">
-            <div class="flex items-center gap-3">
-                <h1 class="text-lg font-extrabold text-slate-800 tracking-tight flex items-center gap-2">
-                    <%= typeof title !== 'undefined' ? title : 'Bảng Quản Trị H-CAP' %>
+
+        <!-- THANH ĐIỀU HƯỚNG TRÊN CÙNG (PURE WHITE TOPBAR) -->
+        <header class="h-16 bg-white border-b border-neutral-200 px-8 flex items-center justify-between flex-shrink-0 z-30">
+            <div class="flex items-center gap-3 min-w-0">
+                <h1 class="font-serif text-lg sm:text-xl font-semibold text-neutral-900 tracking-tight truncate">
+                    <%= typeof title !== 'undefined' ? title.replace(/H[-.]?CAP(\s*Studio|\s*Admin)?/gi, 'Châu Anh') : 'Bảng Quản Trị Châu Anh' %>
                 </h1>
             </div>
 
-            <div class="flex items-center gap-4">
-                <!-- Trạng thái hoạt động máy chủ -->
-                <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 text-xs font-bold">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span>H-CAP Core 2.0 (Active)</span>
+            <div class="flex items-center gap-3 shrink-0">
+                <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#FDF4F5] border border-[#6E1423]/15 text-[#6E1423] text-[11px] font-semibold">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#6E1423] animate-pulse"></span>
+                    <span>Châu Anh System</span>
                 </div>
 
-                <!-- Phím tắt ra ngoài cửa hàng -->
-                <a href="/" target="_blank" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
-                    <i class="fa-solid fa-store text-emerald-600"></i>
-                    <span>Cửa Hàng</span>
+                <a href="/" target="_blank" class="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white hover:bg-[#FDF4F5] border border-neutral-200 hover:border-[#6E1423]/30 text-neutral-700 hover:text-[#6E1423] text-xs font-semibold transition">
+                    <i class="fa-solid fa-store text-[#6E1423] text-[11px]"></i>
+                    <span>Xem Cửa Hàng</span>
                 </a>
 
-                <!-- Huy hiệu đại diện Admin -->
-                <div class="flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-slate-100 text-xs font-bold text-slate-700 border border-slate-200/80">
-                    <i class="fa-solid fa-shield-halved text-emerald-600"></i>
-                    <span><%= user ? (user.ho_ten || user.email) : 'Quản trị viên' %></span>
+                <div class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#540C18] text-xs font-medium text-white">
+                    <i class="fa-solid fa-shield-halved text-[11px]"></i>
+                    <span><%= (typeof adminUser !== 'undefined' && adminUser) ? (adminUser.ho_ten || adminUser.email) : ((typeof user !== 'undefined' && user) ? (user.ho_ten || user.email) : 'Quản trị viên') %></span>
                 </div>
             </div>
         </header>
 
         <!-- NỘI DUNG GIAO DIỆN TỪNG TRANG -->
-        <main class="flex-1 overflow-y-auto p-8 custom-scrollbar">
+        <main class="flex-1 overflow-y-auto p-6 sm:p-8 custom-scrollbar">

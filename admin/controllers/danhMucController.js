@@ -6,7 +6,7 @@ import Category from '../../models/danhMuc.js';
 export const getCategories = async (req, res) => {
     const categories = await Category.find({}).lean();
     res.render('danhMuc', {
-        title: 'H.CAP Admin — Quản Lý Danh Mục Bộ Sưu Tập',
+        title: 'Châu Anh Admin — Quản Lý Danh Mục Bộ Sưu Tập',
         categories,
         activeTab: 'categories'
     });

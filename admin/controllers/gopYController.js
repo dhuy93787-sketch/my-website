@@ -21,7 +21,7 @@ export const getAdminFeedback = async (req, res) => {
         res.locals.unreadFeedbackCount = 0;
 
         res.render('quanLyGopY', {
-            title: 'H.CAP Admin — Quản Lý Góp Ý & Đánh Giá Khách Hàng',
+            title: 'Châu Anh Admin — Quản Lý Góp Ý & Đánh Giá Khách Hàng',
             feedbacks,
             comments,
             unreadFeedbackCount: 0,

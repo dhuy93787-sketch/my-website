@@ -59,7 +59,7 @@ export const getShipping = async (req, res) => {
         statusStats.forEach(s => { if (s._id) countsByStatus[s._id] = s.count; });
 
         res.render('vanChuyen', {
-            title: 'H.CAP Logistics — Quản Lý & Điều Phối Vận Chuyển',
+            title: 'Châu AnhLogistics — Quản Lý & Điều Phối Vận Chuyển',
             activeTab: 'shipping',
             orders,
             totalOrders,
@@ -81,7 +81,7 @@ export const getShipping = async (req, res) => {
 export const postAddShippingLog = async (req, res) => {
     try {
         const { donhang_id, trang_thai_vc, mo_ta, dia_diem, ma_van_don, don_vi_vc } = req.body;
-        const updater = req.session.adminUser?.ho_ten || req.session.adminUser?.email || 'Admin H-CAP';
+        const updater = req.session.adminUser?.ho_ten || req.session.adminUser?.email || 'Admin Châu Anh';
 
         if (!donhang_id || !trang_thai_vc || !mo_ta) {
             if (req.xhr || req.headers.accept?.includes('json') || req.query.ajax) {
@@ -104,7 +104,7 @@ export const postAddShippingLog = async (req, res) => {
         const logEntry = {
             trang_thai_vc,
             mo_ta,
-            dia_diem: dia_diem || 'Trung tâm khai thác H-CAP',
+            dia_diem: dia_diem || 'Trung tâm khai thác Châu Anh',
             nguoi_cap_nhat: updater,
             ma_van_don: ma_van_don || order.ma_van_don || '',
             created_at: new Date()

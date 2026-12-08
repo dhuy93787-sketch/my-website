@@ -2,75 +2,72 @@
 
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-16">
 
-    <!-- ===== 1. PHẦN MỞ ĐẦU: TIÊU ĐỀ THƯƠNG HIỆU H-CAP ===== -->
-    <div class="relative text-center max-w-4xl mx-auto space-y-5 pt-10 sm:pt-14 pb-2">
-        <!-- Chữ chìm làm nền nghệ thuật (Watermark) -->
-        <div class="absolute top-2 sm:top-3 lg:top-4 left-1/2 -translate-x-1/2 font-sans font-black text-xl sm:text-3xl md:text-4xl lg:text-[3.4rem] text-transparent select-none pointer-events-none whitespace-nowrap tracking-[0.05em] sm:tracking-[0.12em] uppercase -z-0"
-             style="-webkit-text-stroke: 1.2px rgba(175, 160, 135, 0.5);">
-            <%= (lang === 'vi') ? 'H•CAP XƯỞNG CHẾ TÁC & DI SẢN' : (t.about_watermark || 'H•CAP ATELIER & HERITAGE') %>
-        </div>
-
+    <!-- ===== 1. PHẦN MỞ ĐẦU: TIÊU ĐỀ THƯƠNG HIỆU Châu Anh ===== -->
+    <div class="relative text-center max-w-4xl mx-auto space-y-5 pt-4 sm:pt-6 pb-2">
         <div class="relative z-10 space-y-4">
-            <!-- Thẻ phụ đề thương hiệu dạng viên thuốc -->
+            <!-- Chữ viền mảnh nghệ thuật (cách thoáng, không dính nhãn) -->
+            <div class="font-serif font-semibold text-3xl sm:text-5xl md:text-6xl text-transparent leading-none select-none pointer-events-none whitespace-nowrap tracking-[0.22em] uppercase mb-3"
+                 style="-webkit-text-stroke: 1.25px rgba(110, 20, 35, 0.34);">
+                CHÂU ANH
+            </div>
+
+            <!-- Thẻ phụ đề thương hiệu tối giản -->
             <div>
-                <span class="inline-flex items-center px-4 py-1.5 rounded-full bg-white/80 backdrop-blur-md border border-stone-200/80 shadow-xs text-stone-600 text-[11px] tracking-[0.2em] font-medium uppercase">
+                <span class="inline-flex items-center px-4 py-1.5 rounded-full bg-white border border-neutral-200 text-[#6E1423] text-[10px] tracking-[0.22em] font-semibold uppercase">
                     <%= t.about_tag %>
                 </span>
             </div>
 
-            <!-- Tiêu đề biên tập chính (Kết hợp font Serif cổ điển) -->
-            <h1 class="text-4xl sm:text-5xl md:text-6xl tracking-tight leading-[1.18] text-center">
-                <span class="block font-serif font-black text-stone-900"><%= t.about_h1_line1 %></span>
-                <span class="block font-serif italic font-normal text-[#064E3B] mt-1"><%= t.about_h1_line2 %></span>
+            <!-- Tiêu đề biên tập chính đồng điệu với Trang Chủ (Playfair Display) -->
+            <h1 class="text-3xl sm:text-5xl tracking-[0.02em] leading-[1.2] text-center">
+                <span class="block font-serif font-semibold text-neutral-900"><%= t.about_h1_line1 %></span>
+                <span class="block font-serif italic font-normal text-[#6E1423] mt-1"><%= t.about_h1_line2 %></span>
             </h1>
 
             <!-- Đoạn văn giới thiệu phụ -->
-            <p class="text-stone-600 text-sm md:text-base leading-relaxed max-w-2xl mx-auto font-normal">
+            <p class="text-neutral-600 text-sm md:text-[15px] leading-relaxed max-w-2xl mx-auto font-normal">
                 <%- t.about_intro %>
             </p>
         </div>
     </div>
 
-    <!-- ===== 2. TRƯNG BÀY NÓN & CÁC CHỈ SỐ GIÁ TRỊ CỐT LÕI ===== -->
+    <!-- ===== 2. ẢNH TRƯNG BÀY TRỌN KHUNG & CÁC CHỈ SỐ GIÁ TRỊ CỐT LÕI ===== -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-2">
-        <!-- Bục trưng bày mẫu nón độc bản -->
-        <div class="lg:col-span-6 relative flex flex-col items-center justify-center py-6 sm:py-10 group cursor-pointer">
-            <div class="relative z-10 w-full flex items-center justify-center">
-                <img src="/content/banner_hcap.png" 
-                     onerror="this.onerror=null; this.src='/content/banner.jpg';"
-                     alt="H-CAP Signature Hat" 
-                     class="max-h-[280px] sm:max-h-[340px] w-auto object-contain transition-all duration-500 ease-out group-hover:-translate-y-2 group-hover:scale-105 group-hover:drop-shadow-[0_30px_35px_rgba(0,0,0,0.38)]"
+        <!-- Ảnh giới thiệu full khung (không viền trắng dày, thấy trọn 100% ảnh) -->
+        <div class="lg:col-span-7 group">
+            <div class="w-full rounded-2xl overflow-hidden shadow-md border border-neutral-100">
+                <img src="/content/chauanh_banner_2.jpg" 
+                     onerror="this.onerror=null; this.src='/content/chauanh_p1_1.jpg';"
+                     alt="Châu Anh" 
+                     class="w-full h-auto block transition-transform duration-700 ease-out group-hover:scale-[1.02]"
                      loading="eager">
             </div>
-
-            <!-- Bóng sàn tương tác -->
-            <div class="w-44 sm:w-56 h-5 bg-stone-900/10 group-hover:bg-stone-950/25 rounded-full blur-lg transition-all duration-500 transform group-hover:scale-110 -mt-2 pointer-events-none"></div>
         </div>
 
-        <!-- Các thẻ thông số và cam kết dịch vụ -->
-        <div class="lg:col-span-6 grid grid-cols-2 gap-4">
-            <div class="bg-[#FBFBFA] border border-stone-200/80 rounded-3xl p-5 sm:p-6 text-center space-y-2 hover:-translate-y-1 hover:shadow-lg transition-all">
-                <span class="font-serif font-black text-3xl sm:text-4xl text-brand-900 block">100%</span>
-                <span class="text-xs font-bold text-slate-800 uppercase tracking-wider block"><%= t.about_metric1_title %></span>
-                <p class="text-[11px] text-stone-500"><%= t.about_metric1_desc %></p>
+        <!-- Các thẻ thông số đồng điệu font chữ & tông Đỏ Đô - Trắng -->
+        <div class="lg:col-span-5 grid grid-cols-2 gap-4">
+            <div class="bg-white border border-neutral-200 rounded-2xl p-5 text-center space-y-2 hover:border-[#6E1423]/35 hover:shadow-md transition-all">
+                <span class="font-serif font-semibold text-3xl text-[#6E1423] block">100%</span>
+                <span class="text-[11px] font-semibold text-neutral-900 uppercase tracking-[0.10em] block"><%= t.about_metric1_title %></span>
+                <p class="text-[11px] text-neutral-500 leading-relaxed"><%= t.about_metric1_desc %></p>
             </div>
 
-            <div class="bg-[#FBFBFA] border border-stone-200/80 rounded-3xl p-5 sm:p-6 text-center space-y-2 hover:-translate-y-1 hover:shadow-lg transition-all">
-                <span class="font-serif font-black text-3xl sm:text-4xl text-emerald-700 block">50k+</span>
-                <span class="text-xs font-bold text-slate-800 uppercase tracking-wider block"><%= t.about_metric2_title %></span>
-                <p class="text-[11px] text-stone-500"><%= t.about_metric2_desc %></p>
+            <div class="bg-white border border-neutral-200 rounded-2xl p-5 text-center space-y-2 hover:border-[#6E1423]/35 hover:shadow-md transition-all">
+                <span class="font-serif font-semibold text-3xl text-[#6E1423] block">50k+</span>
+                <span class="text-[11px] font-semibold text-neutral-900 uppercase tracking-[0.10em] block"><%= t.about_metric2_title %></span>
+                <p class="text-[11px] text-neutral-500 leading-relaxed"><%= t.about_metric2_desc %></p>
             </div>
 
-            <div class="bg-[#FBFBFA] border border-stone-200/80 rounded-3xl p-5 sm:p-6 text-center space-y-2 hover:-translate-y-1 hover:shadow-lg transition-all">
-                <span class="font-serif font-black text-3xl sm:text-4xl text-amber-600 block"><%= lang === 'en' ? '6M' : '6T' %></span>
-                <span class="text-xs font-bold text-slate-800 uppercase tracking-wider block"><%= t.about_metric3_title %></span>
-                <p class="text-[11px] text-stone-500"><%= t.about_metric3_desc %></p>
+            <div class="bg-white border border-neutral-200 rounded-2xl p-5 text-center space-y-2 hover:border-[#6E1423]/35 hover:shadow-md transition-all">
+                <span class="font-serif font-semibold text-3xl text-[#6E1423] block"><%= lang === 'en' ? '6M' : '6T' %></span>
+                <span class="text-[11px] font-semibold text-neutral-900 uppercase tracking-[0.10em] block"><%= t.about_metric3_title %></span>
+                <p class="text-[11px] text-neutral-500 leading-relaxed"><%= t.about_metric3_desc %></p>
             </div>
 
-            <div class="bg-[#FBFBFA] border border-stone-200/80 rounded-3xl p-5 sm:p-6 text-center space-y-2 hover:-translate-y-1 hover:shadow-lg transition-all">
-                <span class="font-serif font-black text-3xl sm:text-4xl text-rose-600 block"><%= lang === 'en' ? '7D' : '7N' %></span>
-                <span class="text-xs font-bold text-slate-800 uppercase tracking-wider block"><%= t.about_metric4_title %></span>
-                <p class="text-[11px] text-stone-500"><%= t.about_metric4_desc %></p>
+            <div class="bg-white border border-neutral-200 rounded-2xl p-5 text-center space-y-2 hover:border-[#6E1423]/35 hover:shadow-md transition-all">
+                <span class="font-serif font-semibold text-3xl text-[#6E1423] block"><%= lang === 'en' ? '7D' : '7N' %></span>
+                <span class="text-[11px] font-semibold text-neutral-900 uppercase tracking-[0.10em] block"><%= t.about_metric4_title %></span>
+                <p class="text-[11px] text-neutral-500 leading-relaxed"><%= t.about_metric4_desc %></p>
             </div>
         </div>
     </div>
@@ -78,40 +75,40 @@
     <!-- ===== 3. TRỤ CỘT THƯƠNG HIỆU (TRIẾT LÝ SÁNG TẠO) ===== -->
     <div class="space-y-8">
         <div class="text-center space-y-2 max-w-2xl mx-auto">
-            <span class="text-xs font-bold text-emerald-800 uppercase tracking-widest"><%= t.about_pillars_badge %></span>
-            <h2 class="font-serif font-black text-3xl sm:text-4xl text-slate-900"><%= t.about_pillars_title %></h2>
+            <span class="section-label block"><%= t.about_pillars_badge %></span>
+            <h2 class="section-title text-2xl sm:text-3xl"><%= t.about_pillars_title %></h2>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <!-- Trụ cột 1 -->
-            <div class="group bg-white rounded-3xl p-6 sm:p-8 border border-stone-200/80 hover:border-brand-900/30 shadow-xs hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 space-y-4">
-                <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-800 flex items-center justify-center text-xl font-black group-hover:scale-110 transition-transform">
+            <div class="group bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 hover:border-[#6E1423]/35 hover:shadow-lg transition-all duration-300 space-y-4">
+                <div class="w-11 h-11 rounded-xl bg-[#FDF4F5] text-[#6E1423] flex items-center justify-center text-lg group-hover:scale-105 transition-transform">
                     <i class="fa-solid fa-gem"></i>
                 </div>
-                <h3 class="font-serif font-black text-lg text-slate-900"><%= t.about_pillar1_title %></h3>
-                <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                <h3 class="font-serif font-semibold text-lg text-neutral-900"><%= t.about_pillar1_title %></h3>
+                <p class="text-xs sm:text-sm text-neutral-600 leading-relaxed">
                     <%= t.about_pillar1_desc %>
                 </p>
             </div>
 
             <!-- Trụ cột 2 -->
-            <div class="group bg-white rounded-3xl p-6 sm:p-8 border border-stone-200/80 hover:border-brand-900/30 shadow-xs hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 space-y-4">
-                <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center text-xl font-black group-hover:scale-110 transition-transform">
+            <div class="group bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 hover:border-[#6E1423]/35 hover:shadow-lg transition-all duration-300 space-y-4">
+                <div class="w-11 h-11 rounded-xl bg-[#FDF4F5] text-[#6E1423] flex items-center justify-center text-lg group-hover:scale-105 transition-transform">
                     <i class="fa-solid fa-scissors"></i>
                 </div>
-                <h3 class="font-serif font-black text-lg text-slate-900"><%= t.about_pillar2_title %></h3>
-                <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                <h3 class="font-serif font-semibold text-lg text-neutral-900"><%= t.about_pillar2_title %></h3>
+                <p class="text-xs sm:text-sm text-neutral-600 leading-relaxed">
                     <%= t.about_pillar2_desc %>
                 </p>
             </div>
 
             <!-- Trụ cột 3 -->
-            <div class="group bg-white rounded-3xl p-6 sm:p-8 border border-stone-200/80 hover:border-brand-900/30 shadow-xs hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 space-y-4">
-                <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-800 flex items-center justify-center text-xl font-black group-hover:scale-110 transition-transform">
+            <div class="group bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 hover:border-[#6E1423]/35 hover:shadow-lg transition-all duration-300 space-y-4">
+                <div class="w-11 h-11 rounded-xl bg-[#FDF4F5] text-[#6E1423] flex items-center justify-center text-lg group-hover:scale-105 transition-transform">
                     <i class="fa-solid fa-wand-magic-sparkles"></i>
                 </div>
-                <h3 class="font-serif font-black text-lg text-slate-900"><%= t.about_pillar3_title %></h3>
-                <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                <h3 class="font-serif font-semibold text-lg text-neutral-900"><%= t.about_pillar3_title %></h3>
+                <p class="text-xs sm:text-sm text-neutral-600 leading-relaxed">
                     <%= t.about_pillar3_desc %>
                 </p>
             </div>
@@ -119,23 +116,20 @@
     </div>
 
     <!-- ===== 4. LỜI NHÀ SÁNG LẬP / CÂU CHUYỆN THƯƠNG HIỆU ===== -->
-    <div class="relative rounded-[2.5rem] overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-[#07241b] text-white p-8 sm:p-14 lg:p-16 border border-emerald-500/20 shadow-2xl">
-        <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(circle, #ffffff 2px, transparent 2px); background-size: 30px 30px;"></div>
-
-        <div class="relative z-10 max-w-3xl mx-auto text-center space-y-6">
-            <span class="text-amber-400 text-3xl font-serif">“</span>
-            <blockquote class="font-serif italic text-lg sm:text-2xl lg:text-3xl text-slate-100 leading-relaxed">
+    <div class="relative rounded-2xl overflow-hidden bg-[#540C18] text-white p-8 sm:p-14 lg:p-16 shadow-lg">
+        <div class="relative z-10 max-w-3xl mx-auto text-center space-y-5">
+            <span class="text-white/60 text-3xl font-serif">“</span>
+            <blockquote class="font-serif italic text-lg sm:text-2xl text-white leading-relaxed font-normal">
                 <%= t.about_quote %>
             </blockquote>
             <div class="pt-2">
-                <span class="font-bold text-sm text-emerald-300 block"><%= t.about_quote_author %></span>
-                <span class="text-xs text-slate-400"><%= t.about_quote_role %></span>
+                <span class="font-semibold text-xs uppercase tracking-[0.16em] text-white block">Châu Anh</span>
             </div>
         </div>
     </div>
 
     <!-- ===== 5. SHOWROOM & BẢN ĐỒ CHỈ ĐƯỜNG ===== -->
-    <div class="bg-[#FBFBFA] border border-stone-200/80 rounded-3xl p-5 sm:p-7 shadow-xs">
+    <div class="bg-[#FFFFFF] border border-stone-200/80 rounded-3xl p-5 sm:p-7 shadow-xs">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
             
             <!-- Thông tin bên trái: Địa chỉ & Liên hệ -->
@@ -187,18 +181,18 @@
             <!-- Khung bản đồ Google Maps bên phải -->
             <div class="lg:col-span-5 relative rounded-2xl overflow-hidden border border-stone-200/90 shadow-sm h-[175px] sm:h-[190px] group bg-stone-100">
                 <iframe 
-                    src="https://maps.google.com/maps?q=704/60%20H%C6%B0%C6%A1ng%20L%E1%BB%99%202,%20B%C3%ACnh%20Tr%E1%BB%8B%20%C4%90%C3%B4ng,%20B%C3%ACnh%20T%C3%A2n,%20H%E1%BB%93%20Ch%C3%AD%20Minh&t=&z=16&ie=UTF8&iwloc=&output=embed" 
+                    src="https://maps.google.com/maps?q=T%C3%A2n%20B%C3%ACnh,%20Th%C3%A0nh%20ph%E1%BB%91%20H%E1%BB%93%20Ch%C3%AD%20Minh&t=&z=14&ie=UTF8&iwloc=&output=embed" 
                     width="100%" 
                     height="100%" 
                     style="border:0;" 
                     allowfullscreen="" 
                     loading="lazy" 
                     referrerpolicy="no-referrer-when-downgrade"
-                    title="H-CAP Studio Map">
+                    title="Châu Anh Boutique Map">
                 </iframe>
                 
                 <!-- Nút chỉ đường nhanh trên bản đồ -->
-                <a href="https://maps.google.com/?q=704/60+H%C6%B0%C6%A1ng+L%E1%BB%99+2,+B%C3%ACnh+Tr%E1%BB%8B+%C4%90%C3%B4ng,+B%C3%ACnh+T%C3%A2n,+H%E1%BB%93+Ch%C3%AD+Minh" 
+                <a href="https://maps.google.com/?q=T%C3%A2n+B%C3%ACnh,+Th%C3%A0nh+ph%E1%BB%91+H%E1%BB%93+Ch%C3%AD+Minh" 
                    target="_blank" 
                    rel="noopener"
                    class="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 bg-white/95 hover:bg-white text-slate-900 text-[11px] font-bold px-3 py-1.5 rounded-full shadow-md backdrop-blur-md border border-stone-300/80 transition-all hover:scale-105 active:scale-95">

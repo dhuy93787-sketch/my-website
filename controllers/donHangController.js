@@ -45,7 +45,7 @@ const buildPayOSItems = (items, totalAmount, shippingFee = 0, orderCode = '') =>
             const price = Math.max(0, Math.round(Number(item.don_gia || item.gia) || 0));
             itemsSum += qty * price;
             return {
-                name: (item.ten_sanpham || 'Non H-CAP').slice(0, 45),
+                name: (item.ten_sanpham || 'Châu Anh').slice(0, 45),
                 quantity: qty,
                 price
             };
@@ -64,7 +64,7 @@ const buildPayOSItems = (items, totalAmount, shippingFee = 0, orderCode = '') =>
     // Nếu có giảm giá voucher khiến tổng items không bằng totalAmount hoặc không có items
     if (itemsSum !== totalAmount || payosItems.length === 0) {
         return [{
-            name: `Don hang #${orderCode || 'H-CAP'}`.slice(0, 45),
+            name: `Don hang #${orderCode || 'CHAUANH'}`.slice(0, 45),
             quantity: 1,
             price: totalAmount
         }];
@@ -174,8 +174,43 @@ export const getCheckout = async (req, res) => {
         console.error('Lỗi nạp eligibleCoupons checkout:', err);
     }
 
+    // Nếu chưa có checkoutDraft nhưng khách đã đăng nhập, tự động nạp sẵn thông tin giao hàng từ đơn gần nhất của tài khoản
+    if (!checkoutDraft && req.session.user) {
+        try {
+            const lastOrder = await Order.findOne({
+                $or: [
+                    { user_id: req.session.user._id },
+                    { user_id: isNaN(req.session.user._id) ? null : Number(req.session.user._id) }
+                ]
+            }).sort({ created_at: -1 }).lean();
+
+            if (lastOrder) {
+                const addrParts = (lastOrder.dia_chi || '').split(',').map(s => s.trim()).filter(Boolean);
+                const parsedProvince = lastOrder.tinh_thanh || (addrParts.length >= 1 ? addrParts[addrParts.length - 1] : '');
+                const parsedDistrict = lastOrder.quan_huyen || (addrParts.length >= 2 ? addrParts[addrParts.length - 2] : '');
+                const parsedWard = lastOrder.phuong_xa || (addrParts.length >= 3 ? addrParts[addrParts.length - 3] : '');
+                const parsedDetail = addrParts.length >= 4 ? addrParts.slice(0, addrParts.length - 3).join(', ') : (addrParts[0] || lastOrder.dia_chi || '');
+
+                checkoutDraft = {
+                    fullname: lastOrder.nguoi_nhan || req.session.user.ho_ten || '',
+                    phone: lastOrder.dien_thoai || req.session.user.dien_thoai || '',
+                    email: lastOrder.email || req.session.user.email || '',
+                    province: parsedProvince,
+                    district: parsedDistrict,
+                    ward: parsedWard,
+                    detail_address: parsedDetail,
+                    address: lastOrder.dia_chi || req.session.user.dia_chi || '',
+                    notes: '',
+                    payment_method: lastOrder.phuong_thuc_tt || 'cod'
+                };
+            }
+        } catch (e) {
+            console.warn('Không thể tự nạp địa chỉ từ đơn gần nhất:', e.message);
+        }
+    }
+
     res.render('thanhToan', {
-        title: 'Thanh Toán Đơn Hàng — H-CAP',
+        title: 'Thanh Toán Đơn Hàng — Châu Anh',
         cart,
         subtotal,
         discount,
@@ -239,7 +274,7 @@ export const placeOrder = async (req, res) => {
                     : `Mã giảm giá "${code}" không còn hiệu lực hoặc đã hết hạn!`;
 
                 return res.render('thanhToan', {
-                    title: 'Thanh Toán Đơn Hàng — H-CAP',
+                    title: 'Thanh Toán Đơn Hàng — Châu Anh',
                     cart,
                     subtotal,
                     discount: 0,
@@ -263,7 +298,7 @@ export const placeOrder = async (req, res) => {
 
         if (!selectedProvince) {
             return res.render('thanhToan', {
-                title: 'Thanh Toán Đơn Hàng — H-CAP',
+                title: 'Thanh Toán Đơn Hàng — Châu Anh',
                 cart,
                 subtotal,
                 discount,
@@ -818,7 +853,7 @@ export const getSuccess = async (req, res) => {
         const bankInfo = {
             bankId: 'MB', // Ngân hàng Quân Đội MBBank
             accountNo: '0388889999',
-            accountName: 'CONG TY TNHH H-CAP LUXURY',
+            accountName: 'CONG TY TNHH CHAU ANH',
             amount: order ? order.tong_thanh_toan : 0,
             memo: order ? order.ma_donhang : 'THANHTOAN'
         };
@@ -826,7 +861,7 @@ export const getSuccess = async (req, res) => {
         const vietQrUrl = `https://img.vietqr.io/image/${bankInfo.bankId}-${bankInfo.accountNo}-compact2.png?amount=${bankInfo.amount}&addInfo=${encodeURIComponent(bankInfo.memo)}&accountName=${encodeURIComponent(bankInfo.accountName)}`;
 
         res.render('datHangThanhCong', {
-            title: 'Đặt Hàng Thành Công — H-CAP',
+            title: 'Đặt Hàng Thành Công — Châu Anh',
             order,
             bankInfo,
             vietQrUrl,
@@ -891,7 +926,7 @@ export const getMyOrders = async (req, res) => {
         }).sort({ created_at: -1 }).lean();
 
         res.render('donHangCuaToi', {
-            title: 'Đơn Hàng Của Tôi — H-CAP',
+            title: 'Đơn Hàng Của Tôi — Châu Anh',
             orders,
             page: 'my_orders',
             successMessage: req.query.canceled === '1' ? 'Đã hủy đơn hàng thành công!' : null,
@@ -1017,7 +1052,7 @@ export const cancelOrder = async (req, res) => {
         order.shipping_logs.push({
             trang_thai_vc: 'that_bai',
             mo_ta: `Khách hàng hủy đơn (Trước khi lấy hàng). Lý do: ${reason}${refundLogNote}`,
-            dia_diem: 'Store H-CAP Online',
+            dia_diem: 'Châu Anh Online',
             nguoi_cap_nhat: req.session.user.ho_ten || 'Khách hàng',
             created_at: new Date()
         });
@@ -1035,5 +1070,92 @@ export const cancelOrder = async (req, res) => {
     } catch (error) {
         console.error('Error cancelling order:', error);
         res.redirect('/my-orders?error=' + encodeURIComponent('Đã xảy ra lỗi trong quá trình hủy đơn hàng.'));
+    }
+};
+
+/**
+ * Mua lại đơn hàng đã hủy (Reorder)
+ * Tự động khôi phục các sản phẩm vào giỏ hàng và tự động điền sẵn thông tin giao hàng của tài khoản
+ */
+export const reorderOrder = async (req, res) => {
+    try {
+        if (!req.session.user) {
+            return res.redirect('/login');
+        }
+
+        const orderId = req.params.id || req.body.order_id;
+        const order = await Order.findOne({
+            $and: [
+                {
+                    $or: [
+                        { _id: isNaN(orderId) ? orderId : Number(orderId) },
+                        { ma_donhang: orderId }
+                    ]
+                },
+                {
+                    $or: [
+                        { user_id: req.session.user._id },
+                        { user_id: isNaN(req.session.user._id) ? null : Number(req.session.user._id) }
+                    ]
+                }
+            ]
+        }).lean();
+
+        if (!order || !Array.isArray(order.san_pham) || order.san_pham.length === 0) {
+            return res.redirect('/my-orders?error=' + encodeURIComponent('Không tìm thấy sản phẩm để mua lại từ đơn hàng này.'));
+        }
+
+        // Nạp lại thông tin sản phẩm mới nhất từ DB để đảm bảo giá & ảnh chuẩn
+        const productIds = order.san_pham.map(i => i.sanpham_id).filter(Boolean);
+        const liveProducts = await Product.find({ _id: { $in: productIds } }).lean();
+        const liveMap = new Map(liveProducts.map(p => [String(p._id), p]));
+
+        const restoredCart = order.san_pham.map(item => {
+            const p = liveMap.get(String(item.sanpham_id));
+            const livePrice = p ? (typeof p.gia === 'number' ? p.gia : parseFloat(p.gia?.toString() || 0)) : (Number(item.don_gia) || 0);
+            return {
+                sanpham_id: item.sanpham_id,
+                ten_sanpham: p?.ten_sanpham || item.ten_sanpham,
+                ten_sanpham_en: p?.ten_sanpham_en || '',
+                hinh_anh: p?.hinh_anh || item.hinh_anh || 'chauanh_p1_1.jpg',
+                gia: livePrice,
+                so_luong: Math.max(1, parseInt(item.so_luong, 10) || 1),
+                mau_sac: item.mau_sac || p?.mau_sac || 'Mặc định',
+                kich_thuoc: item.kich_thuoc || p?.kich_thuoc || 'One size'
+            };
+        });
+
+        req.session.cart = restoredCart;
+        await syncCartToDb(req.session.user._id, restoredCart);
+
+        // Tách địa chỉ cũ (số nhà, phường/xã, quận/huyện, tỉnh/thành) và tự điền sẵn vào form thanh toán
+        const rawAddr = (order.dia_chi || req.session.user.dia_chi || '').trim();
+        const addrParts = rawAddr.split(',').map(s => s.trim()).filter(Boolean);
+        const parsedProvince = order.tinh_thanh || (addrParts.length >= 1 ? addrParts[addrParts.length - 1] : '');
+        const parsedDistrict = order.quan_huyen || (addrParts.length >= 2 ? addrParts[addrParts.length - 2] : '');
+        const parsedWard = order.phuong_xa || (addrParts.length >= 3 ? addrParts[addrParts.length - 3] : '');
+        const parsedDetail = addrParts.length >= 4
+            ? addrParts.slice(0, addrParts.length - 3).join(', ')
+            : (addrParts[0] || rawAddr);
+
+        req.session.checkout_draft = {
+            fullname: order.nguoi_nhan || req.session.user.ho_ten || '',
+            phone: order.dien_thoai || req.session.user.dien_thoai || '',
+            email: order.email || req.session.user.email || '',
+            province: parsedProvince,
+            district: parsedDistrict,
+            ward: parsedWard,
+            detail_address: parsedDetail,
+            address: rawAddr,
+            notes: order.ghi_chu || '',
+            payment_method: order.phuong_thuc_tt || 'cod'
+        };
+
+        req.session.checkout_notice = `Đã khôi phục sản phẩm và tự động điền thông tin giao hàng từ đơn #${order.ma_donhang}. Bạn chỉ cần kiểm tra và xác nhận đặt hàng!`;
+
+        return res.redirect('/order');
+    } catch (error) {
+        console.error('Error reordering order:', error);
+        return res.redirect('/my-orders?error=' + encodeURIComponent('Không thể khôi phục đơn hàng lúc này, vui lòng thử lại.'));
     }
 };

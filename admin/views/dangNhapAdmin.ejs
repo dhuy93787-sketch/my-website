@@ -3,155 +3,134 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>H.CAP Admin Portal — Đăng Nhập Hệ Thống Quản Trị</title>
-    
-    <!-- Phông chữ Google Fonts -->
+    <title>Châu Anh Admin — Đăng Nhập Hệ Thống Quản Trị</title>
+
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23FFFFFF' stroke='%236E1423' stroke-width='2'/%3E%3Cpath d='M12 49 C8 48 9 42 15 42.5 C20.5 43 26 31 31 18 C33 13 34.5 10.5 36.2 10.5 C38 10.5 39.8 17 42.8 28.5 C45.5 39 48 47 52.5 48 C56 49 57.5 45 55.5 42.5' fill='none' stroke='%236E1423' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M14 35.5 C22 27 36 39 49.5 28' fill='none' stroke='%23912035' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    
-    <!-- Thư viện Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-
-    <style>
-        body {
-            font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', sans-serif;
-            background: #02130e;
-            background-image: 
-                radial-gradient(at 15% 15%, rgba(16, 185, 129, 0.22) 0px, transparent 45%),
-                radial-gradient(at 85% 20%, rgba(6, 182, 212, 0.18) 0px, transparent 40%),
-                radial-gradient(at 50% 85%, rgba(16, 185, 129, 0.15) 0px, transparent 50%),
-                radial-gradient(at 85% 85%, rgba(99, 102, 241, 0.12) 0px, transparent 40%);
-            min-height: 100vh;
-        }
-        .admin-glass-card {
-            background: rgba(10, 30, 23, 0.75);
-            backdrop-filter: blur(28px);
-            -webkit-backdrop-filter: blur(28px);
-            border: 1px solid rgba(52, 211, 153, 0.25);
-            box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7), 0 0 35px rgba(16, 185, 129, 0.15), inset 0 1px 1px rgba(255, 255, 255, 0.15);
-        }
-        .admin-input-group {
-            background: rgba(2, 20, 15, 0.6);
-            border: 1px solid rgba(52, 211, 153, 0.2);
-            transition: all 0.25s ease;
-        }
-        .admin-input-group:focus-within {
-            border-color: #34d399;
-            box-shadow: 0 0 20px rgba(52, 211, 153, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.1);
-            background: rgba(2, 20, 15, 0.85);
-        }
-    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                    }
+                }
+            }
+        };
+    </script>
 </head>
-<body class="flex items-center justify-center p-4 selection:bg-emerald-500 selection:text-slate-950">
+<body class="min-h-screen bg-[#FAFAFA] flex items-center justify-center p-4 sm:p-6 antialiased selection:bg-[#6E1423] selection:text-white">
 
-    <!-- ÁNH SÁNG NỀN HIỆU ỨNG (AMBIENT GLOWS) -->
-    <div class="fixed top-1/4 left-1/4 w-96 h-96 bg-emerald-500/15 rounded-full blur-[120px] pointer-events-none animate-pulse"></div>
-    <div class="fixed bottom-1/4 right-1/4 w-96 h-96 bg-teal-400/10 rounded-full blur-[120px] pointer-events-none"></div>
+    <div class="w-full max-w-4xl bg-white rounded-3xl shadow-xl border border-neutral-200 overflow-hidden grid grid-cols-1 md:grid-cols-12">
 
-    <div class="w-full max-w-md relative z-10 space-y-6">
-        
-        <!-- HUY HIỆU THƯƠNG HIỆU H-CAP -->
-        <div class="text-center space-y-2">
-            <div class="inline-flex items-center gap-3 p-3 px-5 rounded-3xl bg-white/[0.04] border border-white/10 shadow-2xl backdrop-blur-xl">
-                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-500 via-teal-400 to-emerald-300 flex items-center justify-center font-black text-slate-950 text-xl shadow-[0_0_20px_rgba(16,185,129,0.6)]">
-                    H
+        <!-- CỘT TRÁI: THƯƠNG HIỆU CHÂU ANH (ĐỎ ĐÔ SANG TRỌNG) -->
+        <div class="md:col-span-5 bg-gradient-to-b from-[#540C18] via-[#4A0A15] to-[#34060E] text-white p-8 sm:p-10 flex flex-col justify-between space-y-8">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-white flex items-center justify-center shadow-md shrink-0">
+                    <svg viewBox="0 0 64 60" class="w-7 h-7" aria-hidden="true">
+                        <path d="M 9 47 C 4.5 46, 5 39.5, 11.5 40 C 17.5 40.5, 23.5 29, 29 15.5 C 31.2 10, 33 7.5, 34.8 7.5 C 36.8 7.5, 38.8 14.5, 42 26.5 C 45 38, 47.8 46, 52.5 47.2 C 56.5 48, 58.5 44, 56.2 41"
+                              fill="none" stroke="#6E1423" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M 11 33.5 C 20 24.5, 35 37.5, 49.5 25.5 C 53.5 22.2, 57 22.8, 55.8 26.2"
+                              fill="none" stroke="#912035" stroke-width="2.4" stroke-linecap="round"/>
+                    </svg>
                 </div>
-                <div class="text-left">
-                    <div class="text-lg font-black tracking-tight text-white flex items-center gap-1.5">
-                        <span>H-CAP</span>
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
-                    </div>
-                    <div class="text-[9px] font-extrabold uppercase tracking-[0.25em] text-emerald-300/80">Command Center</div>
+                <div>
+                    <span class="font-serif font-semibold text-xl tracking-[0.16em] uppercase block">Châu Anh</span>
+                    <span class="text-[10px] uppercase tracking-[0.22em] text-white/70">Admin Portal</span>
                 </div>
             </div>
-            <h1 class="text-xl font-extrabold text-white tracking-tight pt-2">Đăng Nhập Quản Trị Hệ Thống</h1>
-            <p class="text-xs text-slate-400 font-medium">Bảo mật đa tầng • Dành riêng cho Ban Điều Hành H-CAP</p>
+
+            <div class="space-y-3">
+                <span class="text-[10px] uppercase tracking-[0.22em] text-white/70 font-semibold block">Hệ thống quản trị</span>
+                <h2 class="font-serif font-semibold text-3xl leading-snug text-white">
+                    Trung tâm điều hành<br>thời trang Châu Anh
+                </h2>
+                <p class="text-xs sm:text-sm text-white/80 leading-relaxed">
+                    Quản lý bộ sưu tập, tự động dịch đa ngôn ngữ, kiểm soát tồn kho, đơn hàng và chăm sóc khách hàng trong một không gian thống nhất.
+                </p>
+            </div>
+
+            <div class="text-[11px] text-white/60 flex items-center justify-between border-t border-white/15 pt-4">
+                <span>© 2026 Châu Anh</span>
+                <span class="flex items-center gap-1.5"><i class="fa-solid fa-shield-halved"></i> Bảo mật cao</span>
+            </div>
         </div>
 
-        <!-- KHUNG ĐĂNG NHẬP CHÍNH -->
-        <div class="admin-glass-card rounded-[2rem] p-8 space-y-6">
-            
+        <!-- CỘT PHẢI: BIỂU MẪU ĐĂNG NHẬP -->
+        <div class="md:col-span-7 p-8 sm:p-10 lg:p-12 flex flex-col justify-center space-y-6">
+            <div class="space-y-1.5">
+                <span class="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#6E1423] block">Dành cho quản trị viên</span>
+                <h1 class="font-serif font-semibold text-2xl sm:text-3xl text-neutral-900">Đăng Nhập Quản Trị</h1>
+                <p class="text-xs sm:text-sm text-neutral-500">Vui lòng xác thực tài khoản để truy cập bảng điều khiển Châu Anh.</p>
+            </div>
+
             <% if (typeof error !== 'undefined' && error) { %>
-                <div class="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-bold flex items-center gap-2.5">
-                    <i class="fa-solid fa-triangle-exclamation text-rose-400 text-sm"></i>
+                <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium flex items-center gap-2.5">
+                    <i class="fa-solid fa-triangle-exclamation text-sm"></i>
                     <span><%= error %></span>
                 </div>
             <% } %>
 
             <% if (typeof success !== 'undefined' && success) { %>
-                <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center gap-2.5">
-                    <i class="fa-solid fa-circle-check text-emerald-400 text-sm"></i>
+                <div class="p-3.5 rounded-xl bg-[#FDF4F5] border border-[#6E1423]/25 text-[#540C18] text-xs font-medium flex items-center gap-2.5">
+                    <i class="fa-solid fa-circle-check text-[#6E1423] text-sm"></i>
                     <span><%= success %></span>
                 </div>
             <% } %>
 
-            <form method="POST" action="/admin/login" class="space-y-5">
-                
-                <!-- Tài khoản / Email đăng nhập -->
+            <form method="POST" action="/admin/login" class="space-y-4">
                 <div class="space-y-1.5">
-                    <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider">Tên đăng nhập Quản trị</label>
-                    <div class="admin-input-group flex items-center rounded-2xl px-4 py-3 gap-3">
-                        <i class="fa-solid fa-user-shield text-emerald-400 text-sm"></i>
-                        <input type="text" name="email" value="admin" required placeholder="admin" 
-                            class="bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none w-full font-semibold">
+                    <label class="block text-[11px] font-semibold text-neutral-700 uppercase tracking-[0.12em]">Tên đăng nhập / Email</label>
+                    <div class="relative flex items-center">
+                        <i class="fa-solid fa-user-shield absolute left-4 text-[#6E1423] text-xs"></i>
+                        <input type="text" name="email" value="admin" required placeholder="admin"
+                               class="w-full bg-white border border-neutral-200 focus:border-[#6E1423] focus:ring-2 focus:ring-[#6E1423]/10 rounded-xl pl-10 pr-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none transition">
                     </div>
                 </div>
 
-                <!-- Mật khẩu bảo mật -->
                 <div class="space-y-1.5">
                     <div class="flex items-center justify-between">
-                        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider">Mật khẩu Bảo mật</label>
-                        <a href="/forgetpassword" class="text-[11px] text-emerald-400 hover:text-emerald-300 font-bold transition">Quên mật khẩu?</a>
+                        <label class="block text-[11px] font-semibold text-neutral-700 uppercase tracking-[0.12em]">Mật khẩu</label>
+                        <a href="/forgetpassword" class="text-xs text-[#6E1423] hover:underline font-medium">Quên mật khẩu?</a>
                     </div>
-                    <div class="admin-input-group flex items-center rounded-2xl px-4 py-3 gap-3">
-                        <i class="fa-solid fa-lock text-emerald-400 text-sm"></i>
-                        <input type="password" name="password" id="adminPasswordInput" value="admin123" required placeholder="admin123" 
-                            class="bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none w-full font-mono font-bold">
-                        <button type="button" onclick="togglePasswordVisibility()" class="text-slate-400 hover:text-slate-200 transition">
+                    <div class="relative flex items-center">
+                        <i class="fa-solid fa-lock absolute left-4 text-[#6E1423] text-xs"></i>
+                        <input type="password" name="password" id="adminPasswordInput" value="admin123" required placeholder="••••••••"
+                               class="w-full bg-white border border-neutral-200 focus:border-[#6E1423] focus:ring-2 focus:ring-[#6E1423]/10 rounded-xl pl-10 pr-10 py-3 text-sm text-neutral-900 focus:outline-none transition">
+                        <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3.5 text-neutral-400 hover:text-[#6E1423] transition">
                             <i class="fa-solid fa-eye text-xs" id="eyeIcon"></i>
                         </button>
                     </div>
                 </div>
 
-                <!-- Ghi nhớ đăng nhập và Giao thức bảo mật -->
-                <div class="flex items-center justify-between text-xs text-slate-400">
+                <div class="flex items-center justify-between text-xs text-neutral-500 pt-1">
                     <label class="flex items-center gap-2 cursor-pointer select-none">
-                        <input type="checkbox" checked class="w-4 h-4 rounded bg-slate-900 border-emerald-500/40 text-emerald-500 focus:ring-0">
-                        <span class="font-medium text-slate-300">Ghi nhớ phiên làm việc</span>
+                        <input type="checkbox" checked class="w-4 h-4 rounded border-neutral-300 text-[#6E1423] focus:ring-[#6E1423]">
+                        <span>Ghi nhớ phiên đăng nhập</span>
                     </label>
-                    <span class="text-[10px] text-emerald-400/80 font-mono font-bold flex items-center gap-1">
-                        <i class="fa-solid fa-shield-halved"></i> SSL 256-bit
+                    <span class="text-[11px] text-[#6E1423] font-medium flex items-center gap-1">
+                        <i class="fa-solid fa-lock text-[10px]"></i> SSL 256-bit
                     </span>
                 </div>
 
-                <!-- Nút xác thực đăng nhập -->
-                <button type="submit" 
-                    class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-300 text-slate-950 font-black text-sm uppercase tracking-wider shadow-[0_0_30px_rgba(16,185,129,0.5)] hover:scale-[1.02] hover:shadow-[0_0_40px_rgba(16,185,129,0.7)] active:scale-[0.98] transition-all flex items-center justify-center gap-2">
-                    <span>Xác Thực & Truy Cập Bảng Điều Khiển</span>
-                    <i class="fa-solid fa-arrow-right"></i>
+                <button type="submit"
+                        class="w-full py-3.5 rounded-full bg-[#6E1423] hover:bg-[#540C18] text-white font-semibold text-xs uppercase tracking-[0.16em] shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                    <span>Đăng Nhập Bảng Điều Khiển</span>
+                    <i class="fa-solid fa-arrow-right text-[11px]"></i>
                 </button>
-
             </form>
 
-            <!-- Đường dẫn quay lại cửa hàng -->
-            <div class="pt-2 text-center border-t border-white/10">
-                <a href="/" class="text-xs text-slate-400 hover:text-emerald-300 font-bold transition inline-flex items-center gap-1.5">
+            <div class="pt-3 text-center border-t border-neutral-100">
+                <a href="/" class="text-xs text-neutral-500 hover:text-[#6E1423] font-medium transition inline-flex items-center gap-1.5">
                     <i class="fa-solid fa-arrow-left text-[10px]"></i>
-                    <span>Quay lại Cửa Hàng H-CAP Khách</span>
+                    <span>Quay lại Cửa Hàng Châu Anh</span>
                 </a>
             </div>
-
-        </div>
-
-        <!-- THÔNG TIN HỆ THỐNG AN NINH -->
-        <div class="flex items-center justify-center gap-4 text-[11px] text-slate-500 font-semibold text-center">
-            <span class="flex items-center gap-1"><i class="fa-solid fa-server text-emerald-400"></i> Node.js Engine</span>
-            <span>•</span>
-            <span class="flex items-center gap-1"><i class="fa-solid fa-leaf text-emerald-400"></i> MongoDB Enterprise</span>
-            <span>•</span>
-            <span>H-CAP Admin OS v2.0</span>
         </div>
 
     </div>

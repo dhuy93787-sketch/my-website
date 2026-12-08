@@ -3,16 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><%= typeof title !== 'undefined' ? title : 'H-CAP — Bộ Sưu Tập Nón Độc Bản' %></title>
-    <meta name="description" content="H-CAP - Thương hiệu nón thủ công cao cấp tại Việt Nam. Khám phá bộ sưu tập nón độc bản, nơi giá trị thủ công kết tinh cùng hơi thở thời đại.">
+    <title><%= typeof title !== 'undefined' ? title.replace(/Châu Anh|H\.CAP|Châu Anh|Châu Anh|Châu Anh|Châu Anh/gi, 'Châu Anh') : 'Châu Anh — Thời Trang Thiết Kế Hiện Đại' %></title>
+    <meta name="description" content="Châu Anh — Thời trang thiết kế hiện đại, thanh lịch và tối giản.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FFFFFF' stroke='%236E1423' stroke-width='2'/%3E%3Cpath d='M12 49 C7 48 8 41 14 41 C20 41 25 29 31 15 C33 10 35 9 36.5 9 C38.5 9 40.5 16 43.5 28 C46.5 39 49 47 53 48.5 C56.5 49.5 58 46 56.5 43' fill='none' stroke='%236E1423' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M13 35 C22 26 35 38 49 27 C53 24 56 24.5 55 27.5' fill='none' stroke='%238C1F31' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E">
 
-    <!-- Phông chữ Google Fonts -->
+    <!-- Phông chữ Google Fonts chuẩn theo phong cách chouchou.com.vn (Playfair Display + Inter) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400;1,700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
-    <!-- Thư viện Tailwind CSS CDN -->
+    <!-- Thư viện Tailwind CSS CDN (Tối giản Trắng tinh khiết & Đỏ Đô) -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -20,21 +21,63 @@
                 extend: {
                     colors: {
                         brand: {
-                            50:  '#f0fdf4',
-                            100: '#dcfce7',
-                            200: '#bbf7d0',
-                            300: '#86efac',
-                            400: '#4ade80',
-                            500: '#22c55e',
-                            600: '#16a34a',
-                            700: '#15803d',
-                            800: '#065f46',
-                            900: '#0D3B2C',
-                            950: '#052e16',
+                            50:  '#FDF4F5',
+                            100: '#F9E6E9',
+                            200: '#F0CCD2',
+                            300: '#E1A4AE',
+                            400: '#C9707E',
+                            500: '#A63848',
+                            600: '#8C1F31',
+                            700: '#6E1423',
+                            800: '#5A0F1C',
+                            900: '#4C0B17',
+                            950: '#32050D',
+                        },
+                        cream: {
+                            50:  '#FFFFFF',
+                            100: '#FFFFFF',
+                            200: '#F7F7F7',
+                            300: '#EBEBEB',
+                            400: '#D4D4D4',
+                        },
+                        emerald: {
+                            50:  '#FDF4F5',
+                            100: '#F9E6E9',
+                            200: '#F0CCD2',
+                            300: '#E1A4AE',
+                            400: '#C9707E',
+                            500: '#9E2A3B',
+                            600: '#861D2E',
+                            700: '#6E1423',
+                            800: '#5A0F1C',
+                            900: '#4C0B17',
+                            950: '#32050D',
+                        },
+                        green: {
+                            50:  '#FDF4F5',
+                            100: '#F9E6E9',
+                            200: '#F0CCD2',
+                            300: '#E1A4AE',
+                            400: '#C9707E',
+                            500: '#9E2A3B',
+                            600: '#841C2D',
+                            700: '#6E1423',
+                            800: '#590F1C',
+                            900: '#470B15',
+                        },
+                        teal: {
+                            50:  '#FFFFFF',
+                            100: '#F7F7F7',
+                            200: '#EBEBEB',
+                            300: '#D4D4D4',
+                            400: '#B57B84',
+                            500: '#8E2233',
+                            600: '#6E1423',
+                            700: '#5A0F1C',
                         }
                     },
                     fontFamily: {
-                        sans:  ['Inter', 'sans-serif'],
+                        sans:  ['Inter', 'Helvetica', 'Arial', 'sans-serif'],
                         serif: ['"Playfair Display"', 'Georgia', 'serif'],
                     },
                     animation: {
@@ -73,46 +116,48 @@
         *, *::before, *::after { box-sizing: border-box; }
 
         :root {
-            --clr-brand:   #0D3B2C;
-            --clr-brand-l: #1a5c45;
-            --clr-accent:  #4ade80;
-            --clr-gold:    #d4a843;
-            --clr-cream:   #FAF8F0;
-            --clr-bg:      #F8F6EE;
+            --clr-brand:   #6E1423;
+            --clr-brand-l: #8C1F31;
+            --clr-brand-d: #4C0B17;
+            --clr-accent:  #E5E5E5;
+            --clr-gold:    #6E1423;
+            --clr-cream:   #FFFFFF;
+            --clr-bg:      #FFFFFF;
         }
 
         html { scroll-behavior: smooth; }
 
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            background: var(--clr-bg);
-            color: #0f172a;
+            font-family: 'Inter', Helvetica, Arial, sans-serif;
+            background: #FFFFFF;
+            color: #1A1A1A;
             min-height: 100vh;
             overflow-x: hidden;
         }
 
         /* ===== SCROLLBAR ===== */
         ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: #f1f5f9; }
-        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 3px; }
-        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        ::-webkit-scrollbar-track { background: #FFFFFF; }
+        ::-webkit-scrollbar-thumb { background: #D4D4D4; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #6E1423; }
 
-        /* ===== NAVBAR ===== */
+        /* ===== NAVBAR TỐI GIẢN NỀN TRẮNG ===== */
         .navbar {
-            background: rgba(250, 248, 240, 0.85);
-            backdrop-filter: blur(24px) saturate(200%);
-            -webkit-backdrop-filter: blur(24px) saturate(200%);
-            border-bottom: 1px solid rgba(13,59,44,0.08);
-            transition: all 0.4s cubic-bezier(0.4,0,0.2,1);
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border-bottom: 1px solid #EAEAEA;
+            transition: all 0.3s ease;
         }
         .navbar.scrolled {
-            background: rgba(250, 248, 240, 0.97);
-            box-shadow: 0 4px 30px rgba(13,59,44,0.10);
+            background: #FFFFFF;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.05);
+            border-bottom-color: #E2E2E2;
         }
 
         .nav-logo-dot {
             display: inline-block;
-            width: 7px; height: 7px;
+            width: 5px; height: 5px;
             background: var(--clr-brand);
             border-radius: 50%;
             margin: 0 4px 2px;
@@ -121,19 +166,19 @@
 
         .nav-link {
             position: relative;
-            color: #374151;
-            font-size: 0.75rem;
-            font-weight: 600;
+            color: #222222;
+            font-size: 0.74rem;
+            font-weight: 500;
             letter-spacing: 0.08em;
             text-transform: uppercase;
-            padding: 0.35rem 0.75rem;
-            border-radius: 9999px;
-            transition: color 0.2s, background 0.2s;
+            padding: 0.4rem 0.8rem;
+            border-radius: 0;
+            transition: color 0.2s;
         }
-        .nav-link:hover { color: var(--clr-brand); background: rgba(13,59,44,0.07); }
+        .nav-link:hover { color: var(--clr-brand); background: transparent; }
         .nav-link.active {
             color: var(--clr-brand);
-            background: rgba(13,59,44,0.10);
+            background: transparent;
             font-weight: 700;
         }
         .nav-link::after {
@@ -141,55 +186,51 @@
             position: absolute;
             bottom: 0; left: 50%;
             transform: translateX(-50%) scaleX(0);
-            width: 80%; height: 2px;
+            width: 75%; height: 1.5px;
             background: var(--clr-brand);
-            border-radius: 1px;
-            transition: transform 0.2s;
+            transition: transform 0.22s ease;
         }
         .nav-link.active::after,
         .nav-link:hover::after { transform: translateX(-50%) scaleX(1); }
 
-        /* ===== GLASS CARD ===== */
+        /* ===== THẺ NỀN TRẮNG TỐI GIẢN ===== */
         .glass-card {
-            background: rgba(255,255,255,0.82);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255,255,255,0.9);
-            box-shadow: 0 8px 32px rgba(13,59,44,0.05);
+            background: #FFFFFF;
+            border: 1px solid #ECECEC;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
         }
         .glass-card-dark {
-            background: rgba(13,59,44,0.92);
-            backdrop-filter: blur(16px);
-            border: 1px solid rgba(255,255,255,0.08);
+            background: #5A0F1C;
+            border: 1px solid rgba(255, 255, 255, 0.12);
         }
 
-        /* ===== THẺ SẢN PHẨM (PRODUCT CARD) ===== */
+        /* ===== THẺ SẢN PHẨM PHONG CÁCH CHOUCHOU TỐI GIẢN ===== */
         .product-card {
-            background: #fff;
-            border: 1px solid rgba(0,0,0,0.05);
-            border-radius: 1.25rem;
+            background: #FFFFFF;
+            border: 1px solid #F0F0F0;
+            border-radius: 0.5rem;
             overflow: hidden;
-            transition: all 0.35s cubic-bezier(0.4,0,0.2,1);
+            transition: all 0.3s ease;
             position: relative;
         }
         .product-card:hover {
-            transform: translateY(-6px);
-            box-shadow: 0 20px 40px rgba(13,59,44,0.13), 0 6px 12px rgba(0,0,0,0.06);
-            border-color: rgba(13,59,44,0.15);
+            transform: translateY(-4px);
+            box-shadow: 0 16px 32px rgba(0, 0, 0, 0.07);
+            border-color: #E2D5D7;
         }
         .product-card .card-img-wrap {
             overflow: hidden;
-            background: #f3f4f0;
+            background: #F7F7F7;
         }
         .product-card .card-img-wrap img {
-            transition: transform 0.55s cubic-bezier(0.4,0,0.2,1);
+            transition: transform 0.55s cubic-bezier(0.25, 0.46, 0.45, 0.94);
         }
-        .product-card:hover .card-img-wrap img { transform: scale(1.07); }
+        .product-card:hover .card-img-wrap img { transform: scale(1.05); }
 
         .product-card .add-btn {
             opacity: 0;
-            transform: translateY(8px);
-            transition: all 0.3s ease;
+            transform: translateY(6px);
+            transition: all 0.25s ease;
         }
         .product-card:hover .add-btn {
             opacity: 1;
@@ -199,69 +240,69 @@
         /* ===== BUTTONS ===== */
         .btn-primary {
             display: inline-flex; align-items: center; gap: 0.5rem;
-            padding: 0.875rem 2rem;
-            background: var(--clr-brand);
-            color: #fff;
+            padding: 0.8rem 1.85rem;
+            background: #6E1423;
+            color: #FFFFFF;
             font-size: 0.75rem;
-            font-weight: 700;
-            letter-spacing: 0.1em;
+            font-weight: 600;
+            letter-spacing: 0.10em;
             text-transform: uppercase;
             border-radius: 9999px;
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 16px rgba(13,59,44,0.25);
+            transition: all 0.25s ease;
         }
         .btn-primary:hover {
-            background: #1a5c45;
-            transform: translateY(-2px);
-            box-shadow: 0 8px 24px rgba(13,59,44,0.30);
+            background: #540C18;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(110, 20, 35, 0.22);
         }
         .btn-ghost {
             display: inline-flex; align-items: center; gap: 0.5rem;
-            padding: 0.875rem 1.75rem;
-            background: transparent;
-            color: var(--clr-brand);
+            padding: 0.8rem 1.75rem;
+            background: #FFFFFF;
+            color: #6E1423;
             font-size: 0.75rem;
-            font-weight: 700;
-            letter-spacing: 0.1em;
+            font-weight: 600;
+            letter-spacing: 0.10em;
             text-transform: uppercase;
-            border: 1.5px solid var(--clr-brand);
+            border: 1px solid #6E1423;
             border-radius: 9999px;
-            transition: all 0.3s ease;
+            transition: all 0.25s ease;
         }
         .btn-ghost:hover {
-            background: var(--clr-brand);
-            color: #fff;
-            transform: translateY(-2px);
+            background: #6E1423;
+            color: #FFFFFF;
         }
 
         /* ===== BADGE ===== */
         .badge { 
             display: inline-flex; align-items: center; gap: 0.375rem;
-            padding: 0.25rem 0.75rem;
+            padding: 0.22rem 0.68rem;
             border-radius: 9999px;
             font-size: 0.65rem;
-            font-weight: 700;
-            letter-spacing: 0.1em;
+            font-weight: 600;
+            letter-spacing: 0.08em;
             text-transform: uppercase;
         }
-        .badge-brand  { background: rgba(13,59,44,0.10); color: var(--clr-brand); }
-        .badge-gold   { background: rgba(212,168,67,0.15); color: #92680d; }
-        .badge-green  { background: #dcfce7; color: #15803d; }
+        .badge-brand  { background: #FDF4F5; color: #6E1423; }
+        .badge-gold   { background: #F7F7F7; color: #540C18; }
+        .badge-green  { background: #FDF4F5; color: #6E1423; }
 
-        /* ===== TIÊU ĐỀ PHÂN ĐOẠN NỘI DUNG ===== */
+        /* ===== TIÊU ĐỀ PHÂN ĐOẠN NỘI DUNG (PLAYFAIR DISPLAY CHUẨN CHOUCHOU) ===== */
         .section-label {
+            font-family: 'Inter', Helvetica, Arial, sans-serif;
             font-size: 0.68rem;
-            font-weight: 700;
-            letter-spacing: 0.18em;
+            font-weight: 600;
+            letter-spacing: 0.20em;
             text-transform: uppercase;
-            color: #16a34a;
+            color: #6E1423;
         }
         .section-title {
-            font-family: 'Playfair Display', serif;
-            font-size: 2rem;
-            font-weight: 800;
-            color: var(--clr-brand);
-            line-height: 1.2;
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 1.85rem;
+            font-weight: 600;
+            color: #1A1A1A;
+            line-height: 1.25;
+            letter-spacing: 0.02em;
         }
 
         /* ===== SEPARATOR ===== */
@@ -270,50 +311,34 @@
         }
         .ornament-sep::before, .ornament-sep::after {
             content: ''; flex: 1; height: 1px;
-            background: linear-gradient(90deg, transparent, rgba(13,59,44,0.18), transparent);
+            background: #EAEAEA;
         }
 
         /* ===== HERO ===== */
         .hero-bg {
-            background: linear-gradient(135deg, #0D3B2C 0%, #124d3a 50%, #0a2d21 100%);
+            background: linear-gradient(135deg, #6E1423 0%, #540C18 60%, #3C0711 100%);
             position: relative;
             overflow: hidden;
-        }
-        .hero-bg::before {
-            content: '';
-            position: absolute;
-            top: -40%; right: -15%;
-            width: 65%; height: 130%;
-            background: radial-gradient(ellipse, rgba(74,222,128,0.12) 0%, transparent 70%);
-            pointer-events: none;
-        }
-        .hero-bg::after {
-            content: '';
-            position: absolute;
-            bottom: -30%; left: -10%;
-            width: 55%; height: 100%;
-            background: radial-gradient(ellipse, rgba(74,222,128,0.07) 0%, transparent 65%);
-            pointer-events: none;
         }
 
         /* ===== CÁC Ô NHẬP LIỆU BIỂU MẪU ===== */
         .form-input {
             width: 100%;
-            background: #f8fafc;
-            border: 1.5px solid #e2e8f0;
-            border-radius: 0.75rem;
-            padding: 0.75rem 1rem;
+            background: #FFFFFF;
+            border: 1px solid #DFDFDF;
+            border-radius: 0.5rem;
+            padding: 0.72rem 1rem;
             font-size: 0.875rem;
-            color: #0f172a;
+            color: #1A1A1A;
             transition: all 0.2s;
             outline: none;
         }
         .form-input:focus {
-            border-color: var(--clr-brand);
-            background: #fff;
-            box-shadow: 0 0 0 3px rgba(13,59,44,0.10);
+            border-color: #6E1423;
+            background: #FFFFFF;
+            box-shadow: 0 0 0 3px rgba(110, 20, 35, 0.08);
         }
-        .form-input::placeholder { color: #94a3b8; }
+        .form-input::placeholder { color: #9E9E9E; }
 
         /* ===== MOBILE MENU ===== */
         #mobile-menu {
@@ -321,7 +346,7 @@
             position: fixed;
             top: 0; left: 0; right: 0; bottom: 0;
             z-index: 999;
-            background: rgba(13,59,44,0.98);
+            background: #540C18;
             backdrop-filter: blur(20px);
         }
         #mobile-menu.open { display: flex; flex-direction: column; }
@@ -368,24 +393,25 @@
             display: flex; align-items: center;
         }
         .search-bar input {
-            background: rgba(13,59,44,0.06);
-            border: 1.5px solid transparent;
+            background: rgba(110, 20, 35, 0.05);
+            border: 1.5px solid rgba(110, 20, 35, 0.10);
             border-radius: 9999px;
             padding: 0.42rem 1.1rem 0.42rem 2.25rem;
             font-size: 0.75rem;
             width: 11rem;
             transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             outline: none;
+            color: #3A151B;
         }
         .search-bar input:focus {
             width: 17rem;
             border-color: var(--clr-brand);
-            background: #fff;
-            box-shadow: 0 0 0 3px rgba(13,59,44,0.12);
+            background: #FFFFFF;
+            box-shadow: 0 0 0 3px rgba(110, 20, 35, 0.10);
         }
         .search-bar i {
             position: absolute; left: 0.85rem;
-            color: #64748b; font-size: 0.75rem;
+            color: #8A646B; font-size: 0.75rem;
             pointer-events: none;
             transition: color 0.2s;
         }
@@ -399,12 +425,12 @@
             right: 0;
             width: 390px;
             max-width: 92vw;
-            background: rgba(255, 255, 255, 0.98);
+            background: rgba(255, 253, 249, 0.98);
             backdrop-filter: blur(24px) saturate(180%);
             -webkit-backdrop-filter: blur(24px) saturate(180%);
-            border: 1px solid rgba(13, 59, 44, 0.12);
+            border: 1px solid rgba(110, 20, 35, 0.14);
             border-radius: 1.25rem;
-            box-shadow: 0 20px 45px -10px rgba(13, 59, 44, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.04);
+            box-shadow: 0 20px 45px -10px rgba(76, 11, 23, 0.20), 0 0 0 1px rgba(110, 20, 35, 0.04);
             overflow: hidden;
             z-index: 1000;
             padding: 0.5rem;
@@ -428,7 +454,7 @@
             color: inherit;
         }
         .search-item:hover, .search-item.is-selected {
-            background: rgba(13, 59, 44, 0.06);
+            background: rgba(110, 20, 35, 0.06);
             transform: translateX(3px);
         }
         .search-item-img {
@@ -475,7 +501,7 @@
             font-weight: 700;
             padding: 0.1rem 0.45rem;
             border-radius: 9999px;
-            background: rgba(13, 59, 44, 0.08);
+            background: rgba(110, 20, 35, 0.08);
             color: var(--clr-brand);
         }
 
@@ -487,17 +513,17 @@
             font-weight: 700;
             transition: all 0.2s;
         }
-        .lang-btn.active { background: var(--clr-brand); color: #fff; }
-        .lang-btn:not(.active) { color: #4b5563; }
-        .lang-btn:not(.active):hover { background: rgba(13,59,44,0.08); color: var(--clr-brand); }
+        .lang-btn.active { background: var(--clr-brand); color: #FFFFFF; }
+        .lang-btn:not(.active) { color: #5B353C; }
+        .lang-btn:not(.active):hover { background: rgba(110, 20, 35, 0.08); color: var(--clr-brand); }
 
         /* ===== HUY HIỆU SỐ LƯỢNG GIỎ HÀNG ===== */
         .cart-icon { position: relative; }
         .cart-badge {
             position: absolute; top: -6px; right: -6px;
             min-width: 1.1rem; height: 1.1rem;
-            background: #ef4444;
-            color: #fff;
+            background: #8E1F32;
+            color: #FFFFFF;
             font-size: 0.6rem; font-weight: 800;
             border-radius: 9999px;
             display: flex; align-items: center; justify-content: center;
@@ -547,11 +573,11 @@
         }
         .section-divider::after {
             content: ''; flex: 1; height: 1px;
-            background: rgba(13,59,44,0.12);
+            background: linear-gradient(90deg, rgba(110, 20, 35, 0.18), transparent);
         }
 
         /* ===== STAR RATING ===== */
-        .stars i { color: #f59e0b; font-size: 0.65rem; }
+        .stars i { color: #C89B54; font-size: 0.65rem; }
 
         /* ===== THANH TIẾN TRÌNH TẢI TRANG (PAGE LOADER) ===== */
         #page-loader {
@@ -563,7 +589,7 @@
             content: '';
             display: block; height: 100%;
             width: 0%;
-            background: linear-gradient(90deg, var(--clr-brand), #4ade80);
+            background: linear-gradient(90deg, var(--clr-brand), #C89B54, #8E1F32);
             animation: pageLoad 0.8s cubic-bezier(0.4,0,0.2,1) forwards;
         }
         @keyframes pageLoad {
@@ -584,16 +610,95 @@
     <!-- Thanh tiến trình tải trang -->
     <div id="page-loader"></div>
 
-    <!-- ===== THANH ĐIỀU HƯỚNG CHÍNH (NAVBAR) ===== -->
+    <!-- ===== THANH ĐIỀU HƯỚNG CHÍNH (TỐI GIẢN TRẮNG & ĐỎ ĐÔ — CHÂU ANH) ===== -->
     <header id="navbar" class="navbar fixed top-0 left-0 right-0 z-50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 flex items-center justify-between h-[62px] gap-4">
+        <% if (typeof seasonalTheme !== 'undefined' && seasonalTheme) { %>
+        <!-- Dải trang trí lễ hội cao cấp tự động theo thời điểm trong năm -->
+        <style>
+            @keyframes ribbonSheen {
+                0% { transform: translateX(-120%) skewX(-20deg); }
+                100% { transform: translateX(260%) skewX(-20deg); }
+            }
+            @keyframes holidaySpinSlow {
+                0%, 100% { transform: rotate(0deg) scale(1); opacity: 0.9; }
+                50% { transform: rotate(22deg) scale(1.15); opacity: 1; }
+            }
+            .seasonal-sheen::after {
+                content: '';
+                position: absolute;
+                inset: 0;
+                width: 38%;
+                background: linear-gradient(90deg, transparent, rgba(243, 217, 164, 0.16), transparent);
+                animation: ribbonSheen 7s ease-in-out infinite;
+                pointer-events: none;
+            }
+            .seasonal-icon-glow {
+                display: inline-block;
+                animation: holidaySpinSlow 4.5s ease-in-out infinite;
+                text-shadow: 0 0 8px rgba(243, 217, 164, 0.55);
+            }
+        </style>
+        <div id="seasonal-holiday-ribbon"
+             style="background: <%= seasonalTheme.ribbonBg %>; border-bottom: 1px solid <%= seasonalTheme.borderTint || 'rgba(243, 217, 164, 0.28)' %>;"
+             class="seasonal-sheen relative w-full text-white py-2 px-4 overflow-hidden">
+            <div class="max-w-7xl mx-auto flex items-center justify-center relative z-10">
+                <div class="flex items-center justify-center gap-2 sm:gap-3 pr-16 sm:pr-0 min-w-0">
+                    <!-- Nhãn lễ hội ánh kim riêng theo từng dịp -->
+                    <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-[0.16em] shrink-0"
+                          style="background: <%= seasonalTheme.pillBg || 'rgba(243, 217, 164, 0.14)' %>; border: 1px solid <%= seasonalTheme.borderTint || 'rgba(243, 217, 164, 0.35)' %>; color: <%= seasonalTheme.accentColor %>;">
+                        <span class="seasonal-icon-glow"><%= seasonalTheme.leftIcon %></span>
+                        <span><%= lang === 'en' ? seasonalTheme.badge_en : seasonalTheme.badge_vi %></span>
+                    </span>
 
-            <!-- LOGO THƯƠNG HIỆU -->
-            <a href="/" class="flex items-center gap-2 flex-shrink-0 group" aria-label="H-CAP Trang chủ">
-                <span class="font-serif font-black text-2xl tracking-tight text-brand-900 leading-none flex items-center">
-                    H<span class="nav-logo-dot group-hover:scale-125 transition-transform"></span>CAP
+                    <span class="sm:hidden seasonal-icon-glow text-xs shrink-0" style="color: <%= seasonalTheme.accentColor %>;"><%= seasonalTheme.leftIcon %></span>
+
+                    <!-- Dòng thông điệp lễ hội biên tập sang trọng -->
+                    <span class="font-serif italic text-[13px] sm:text-sm tracking-[0.03em] text-white/95 truncate">
+                        <%= lang === 'en' ? seasonalTheme.banner_en : seasonalTheme.banner_vi %>
+                    </span>
+
+                    <!-- Nút khám phá tinh tế -->
+                    <a href="<%= seasonalTheme.cta_href %>"
+                       class="hidden md:inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-[0.14em] transition-all duration-200 hover:bg-white hover:text-[#540C18] shrink-0"
+                       style="border: 1px solid <%= seasonalTheme.borderTint || 'rgba(243, 217, 164, 0.45)' %>; color: <%= seasonalTheme.accentColor %>;">
+                        <span><%= lang === 'en' ? seasonalTheme.cta_en : seasonalTheme.cta_vi %></span>
+                        <i class="fa-solid fa-arrow-right text-[8px]"></i>
+                    </a>
+                </div>
+
+                <!-- Nút bật/tắt hiệu ứng rơi nhẹ gọn góc phải -->
+                <button type="button" id="toggle-seasonal-fx-btn" onclick="toggleSeasonalEffects()"
+                        title="<%= lang === 'en' ? 'Toggle holiday animation' : 'Bật / tắt hiệu ứng tuyết & hoa rơi' %>"
+                        class="absolute right-0 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 text-[10px] text-white/75 hover:text-white bg-white/10 hover:bg-white/20 border border-white/15 px-2.5 py-0.5 rounded-full transition whitespace-nowrap cursor-pointer">
+                    <i class="fa-solid fa-sparkles text-[9px]" style="color: <%= seasonalTheme.accentColor %>;"></i>
+                    <span id="seasonal-fx-label"><%= lang === 'en' ? 'FX On' : 'Hiệu ứng' %></span>
+                </button>
+            </div>
+        </div>
+        <% } %>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 flex items-center justify-between h-[66px] gap-4">
+
+            <!-- LOGO THƯƠNG HIỆU CHÂU ANH (CHỮ A UỐN LƯỢN ĐỎ ĐÔ TRÊN NỀN TRẮNG) -->
+            <a href="/" class="flex items-center gap-2.5 flex-shrink-0 group" aria-label="Châu Anh Trang chủ">
+                <div class="relative w-10 h-10 rounded-xl bg-white border border-[#6E1423]/20 flex items-center justify-center group-hover:border-[#6E1423]/45 transition-all duration-300">
+                    <svg viewBox="0 0 64 60" class="w-8 h-8 overflow-visible" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="chauAnhLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#9B2237"/>
+                                <stop offset="55%" stop-color="#6E1423"/>
+                                <stop offset="100%" stop-color="#450812"/>
+                            </linearGradient>
+                        </defs>
+                        <!-- Nét chữ A uốn lượn đỏ đô -->
+                        <path d="M 9 47 C 4.5 46, 5 39.5, 11.5 40 C 17.5 40.5, 23.5 29, 29 15.5 C 31.2 10, 33 7.5, 34.8 7.5 C 36.8 7.5, 38.8 14.5, 42 26.5 C 45 38, 47.8 46, 52.5 47.2 C 56.5 48, 58.5 44, 56.2 41"
+                              fill="none" stroke="url(#chauAnhLogoGrad)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M 11 33.5 C 20 24.5, 35 37.5, 49.5 25.5 C 53.5 22.2, 57 22.8, 55.8 26.2"
+                              fill="none" stroke="#8C1F31" stroke-width="2.3" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <span class="font-serif font-bold text-xl sm:text-[22px] tracking-[0.14em] text-[#540C18] uppercase group-hover:text-[#6E1423] transition-colors">
+                    Châu Anh
                 </span>
-                <span class="hidden sm:inline-block text-[9px] text-slate-400 font-semibold border border-slate-200 rounded-full px-2 py-0.5 bg-white/60">Est. 2026</span>
             </a>
 
             <!-- CÁC LIÊN KẾT ĐIỀU HƯỚNG (Giao diện máy tính) -->
@@ -618,7 +723,7 @@
                 </form>
 
                 <!-- Chuyển đổi ngôn ngữ -->
-                <div class="flex items-center bg-slate-100 rounded-full p-0.5 gap-0.5 border border-slate-200/70">
+                <div class="flex items-center bg-[#F5F5F5] rounded-full p-0.5 gap-0.5 border border-[#E5E5E5]">
                     <a href="?lang=vi" class="lang-btn <%= lang === 'vi' ? 'active' : '' %>">VI</a>
                     <a href="?lang=en" class="lang-btn <%= lang === 'en' ? 'active' : '' %>">EN</a>
                 </div>
@@ -673,10 +778,18 @@
 
     <!-- ===== MENU DI ĐỘNG ===== -->
     <div id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menu điều hướng">
-        <div class="flex items-center justify-between px-6 py-5 border-b border-white/10">
-            <span class="font-serif font-black text-2xl text-white flex items-center">
-                H<span class="w-2 h-2 bg-green-400 rounded-full mx-1.5 inline-block"></span>CAP
-            </span>
+        <div class="flex items-center justify-between px-6 py-5 border-b border-white/15">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-white flex items-center justify-center shadow">
+                    <svg viewBox="0 0 64 60" class="w-7 h-7" aria-hidden="true">
+                        <path d="M 9 47 C 4.5 46, 5 39.5, 11.5 40 C 17.5 40.5, 23.5 29, 29 15.5 C 31.2 10, 33 7.5, 34.8 7.5 C 36.8 7.5, 38.8 14.5, 42 26.5 C 45 38, 47.8 46, 52.5 47.2 C 56.5 48, 58.5 44, 56.2 41"
+                              fill="none" stroke="#6E1423" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M 11 33.5 C 20 24.5, 35 37.5, 49.5 25.5 C 53.5 22.2, 57 22.8, 55.8 26.2"
+                              fill="none" stroke="#8C1F31" stroke-width="2.4" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <span class="font-serif font-bold text-lg tracking-[0.14em] text-white uppercase">Châu Anh</span>
+            </div>
             <button id="mobile-close" class="p-2 text-white/70 hover:text-white transition" aria-label="Đóng menu">
                 <i class="fa-solid fa-xmark text-xl"></i>
             </button>
@@ -721,7 +834,7 @@
     </div>
 
     <!-- KHU VỰC NỘI DUNG CHÍNH CỦA TRANG -->
-    <main class="pt-[62px] min-h-screen flex-1">
+    <main class="<%= (typeof seasonalTheme !== 'undefined' && seasonalTheme) ? 'pt-[102px]' : 'pt-[68px]' %> min-h-screen flex-1">
         <div id="main-content">
 
 <script>
@@ -816,14 +929,14 @@
                     ? `<span class="search-item-oldprice">${p.gia_cu.toLocaleString('vi-VN')} ₫</span>` 
                     : '';
                 
-                let imgSrc = p.hinh_anh || '/content/modern_black.jpg';
+                let imgSrc = p.hinh_anh || '/content/chauanh_p1_1.jpg';
                 if (imgSrc && !imgSrc.startsWith('http') && !imgSrc.startsWith('/')) {
                     imgSrc = '/content/' + imgSrc;
                 }
                 
                 html += `
                     <a href="/sanphamchitiet/${p._id}" class="search-item" data-index="${idx}">
-                        <img src="${imgSrc}" alt="${p.ten_sanpham}" class="search-item-img" onerror="this.src='/content/modern_black.jpg'">
+                        <img src="${imgSrc}" alt="${p.ten_sanpham}" class="search-item-img" onerror="this.src='/content/chauanh_p1_1.jpg'">
                         <div class="flex-1 min-w-0">
                             <h4 class="search-item-title" title="${p.ten_sanpham}">${highlightKeyword(p.ten_sanpham, keyword)}</h4>
                             <div class="search-item-meta">

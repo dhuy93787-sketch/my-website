@@ -2,72 +2,470 @@
     </div>
 </div>
 
-<!-- KỊCH BẢN ĐỒNG BỘ HUY HIỆU THÔNG BÁO THỜI GIAN THỰC -->
+<!-- ===== TRỢ LÝ AI QUẢN TRỊ CHÂU ANH (TÌM SẢN PHẨM QUA HÌNH ẢNH & MÀU SẮC TRỰC TIẾP) ===== -->
+<button type="button" id="admin-ai-launcher" onclick="toggleAdminAiChat()"
+        title="Trợ lý AI Admin — Báo cáo doanh thu, tỉnh/sản phẩm bán chạy & tìm mẫu qua ảnh"
+        class="fixed bottom-6 right-6 z-50 group flex items-center gap-2.5 pl-3.5 pr-4 py-2.5 rounded-full bg-gradient-to-r from-[#6E1423] to-[#540C18] hover:from-[#821B2C] hover:to-[#6E1423] text-white text-xs font-semibold shadow-2xl border-2 border-white hover:scale-105 active:scale-95 transition-all cursor-pointer">
+    <span class="relative flex h-2.5 w-2.5">
+        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75"></span>
+        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
+    </span>
+    <i class="fa-solid fa-robot text-sm"></i>
+    <span class="tracking-wide">Trợ lý AI Admin</span>
+</button>
+
+<div id="admin-ai-chatbox"
+     class="fixed bottom-20 right-6 z-50 w-[calc(100vw-2rem)] sm:w-[420px] h-[580px] max-h-[80vh] bg-white rounded-2xl shadow-2xl border border-neutral-200 flex flex-col overflow-hidden opacity-0 pointer-events-none translate-y-4 scale-95 transition-all duration-300"
+     role="dialog" aria-label="Trợ lý AI Quản trị Châu Anh">
+
+    <!-- Header -->
+    <div class="px-5 py-4 bg-[#540C18] text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-white text-[#6E1423] flex items-center justify-center shadow-sm font-serif font-bold text-base shrink-0">
+                A
+            </div>
+            <div>
+                <h3 class="font-serif font-semibold text-base leading-tight text-white">Trợ lý AI Châu Anh Admin</h3>
+                <p class="text-[11px] text-white/80 flex items-center gap-1.5 mt-0.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
+                    <span>Báo cáo doanh thu, tỉnh bán chạy & tìm mẫu bằng ảnh</span>
+                </p>
+            </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+            <button type="button" onclick="resetAdminAiChat()" title="Làm mới"
+                    class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white/85 hover:text-white flex items-center justify-center transition cursor-pointer">
+                <i class="fa-solid fa-rotate-right text-xs"></i>
+            </button>
+            <button type="button" onclick="closeAdminAiChat()" title="Đóng"
+                    class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white/85 hover:text-white flex items-center justify-center transition cursor-pointer">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Feed -->
+    <div id="admin-ai-messages" class="flex-1 overflow-y-auto p-4 space-y-3.5 bg-neutral-50/80 scroll-smooth"></div>
+
+    <!-- Quick Actions -->
+    <div id="admin-ai-quick" class="px-3.5 py-2 bg-white border-t border-neutral-100 flex items-center gap-1.5 overflow-x-auto shrink-0">
+        <button type="button" onclick="sendAdminAiMessage('Báo cáo doanh thu, lợi nhuận tháng này, tỉnh nào mua nhiều nhất và sản phẩm nào bán chạy nhất?')"
+                class="px-3 py-1.5 rounded-full bg-[#FDF4F5] hover:bg-[#6E1423] text-[#6E1423] hover:text-white border border-[#6E1423]/25 text-[11px] font-semibold whitespace-nowrap transition cursor-pointer shrink-0">
+            <i class="fa-solid fa-chart-line mr-1"></i> Báo cáo tháng này
+        </button>
+        <button type="button" onclick="document.getElementById('admin-ai-image-input').click()"
+                class="px-3 py-1.5 rounded-full bg-white hover:bg-[#FDF4F5] border border-neutral-200 text-[11px] font-semibold text-neutral-700 hover:text-[#6E1423] whitespace-nowrap transition cursor-pointer shrink-0">
+            <i class="fa-solid fa-camera mr-1 text-[#6E1423]"></i> Gửi ảnh tìm mẫu
+        </button>
+        <button type="button" onclick="sendAdminAiMessage('Liệt kê các sản phẩm đã lâu chưa bán được để tôi xem và xóa bớt')"
+                class="px-3 py-1.5 rounded-full bg-white hover:bg-[#FDF4F5] border border-neutral-200 text-[11px] font-medium text-neutral-700 hover:text-[#6E1423] whitespace-nowrap transition cursor-pointer shrink-0">
+            <i class="fa-solid fa-broom mr-1 text-[#6E1423]"></i> Mẫu lâu chưa bán
+        </button>
+    </div>
+
+    <!-- Preview ảnh trước khi gửi -->
+    <div id="admin-ai-img-preview-bar" class="hidden px-3.5 py-2 bg-[#FDF4F5] border-t border-[#6E1423]/15 items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <img id="admin-ai-img-thumb" src="" alt="Preview" class="w-10 h-10 rounded-lg object-cover border border-[#6E1423]/25 shrink-0">
+            <div class="min-w-0">
+                <span class="text-[11px] font-semibold text-[#540C18] block truncate">Đã chọn ảnh sản phẩm</span>
+                <span class="text-[10px] text-neutral-500 block">Nhấn gửi để AI nhận diện màu sắc & tìm trong kho</span>
+            </div>
+        </div>
+        <button type="button" onclick="clearAdminAiImage()" class="w-6 h-6 rounded-full bg-white text-neutral-500 hover:text-[#6E1423] border border-neutral-200 flex items-center justify-center text-[10px] cursor-pointer shrink-0">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+    </div>
+
+    <!-- Input Bar -->
+    <form onsubmit="handleAdminAiSubmit(event)" class="p-3 bg-white border-t border-neutral-200 flex items-center gap-2 shrink-0">
+        <input type="file" id="admin-ai-image-input" accept="image/*" class="hidden" onchange="handleAdminAiImageSelect(this)">
+        <button type="button" onclick="document.getElementById('admin-ai-image-input').click()"
+                title="Chọn ảnh sản phẩm để AI tìm kiếm"
+                class="w-10 h-10 rounded-full bg-[#FDF4F5] hover:bg-[#6E1423] text-[#6E1423] hover:text-white border border-[#6E1423]/25 flex items-center justify-center transition shrink-0 cursor-pointer">
+            <i class="fa-solid fa-camera text-xs"></i>
+        </button>
+        <input type="text" id="admin-ai-input" autocomplete="off"
+               placeholder="Gửi ảnh hoặc nhập màu sắc, tên mẫu..."
+               class="flex-1 bg-neutral-50 focus:bg-white border border-neutral-200 focus:border-[#6E1423] rounded-full px-4 py-2.5 text-xs text-neutral-800 placeholder-neutral-400 focus:outline-none transition">
+        <button type="submit" id="admin-ai-send-btn"
+                class="w-10 h-10 rounded-full bg-[#6E1423] hover:bg-[#540C18] text-white flex items-center justify-center transition shadow-sm shrink-0 cursor-pointer disabled:opacity-50">
+            <i class="fa-solid fa-paper-plane text-xs"></i>
+        </button>
+    </form>
+</div>
+
+<!-- KỊCH BẢN ĐỒNG BỘ HUY HIỆU THÔNG BÁO + AI TÌM SẢN PHẨM BẰNG HÌNH ẢNH -->
 <script>
-    // Định kỳ truy vấn cập nhật số lượng thông báo mới
     async function checkAdminLiveUpdates() {
         try {
             const res = await fetch('/admin/check-updates');
             if (!res.ok) return;
             const data = await res.json();
             if (data.status === 'success') {
-                // Cập nhật huy hiệu đơn hàng mới
                 const orderBadgeContainer = document.getElementById('order-badge-container');
                 if (orderBadgeContainer) {
-                    if (data.order_count > 0) {
-                        orderBadgeContainer.innerHTML = `
-                            <span class="flex h-5 w-5 relative">
-                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                <span class="relative inline-flex rounded-full h-5 w-5 bg-gradient-to-r from-emerald-400 to-teal-400 text-[10px] font-black items-center justify-center text-slate-950 shadow-[0_0_12px_rgba(52,211,153,0.9)]">
-                                    ${data.order_count}
-                                </span>
-                            </span>`;
-                    } else {
-                        orderBadgeContainer.innerHTML = '';
-                    }
+                    orderBadgeContainer.innerHTML = data.order_count > 0
+                        ? `<span class="inline-flex rounded-full h-5 min-w-[20px] px-1.5 bg-white text-[10px] font-bold items-center justify-center text-[#540C18] shadow-sm">${data.order_count}</span>`
+                        : '';
                 }
 
-                // Cập nhật huy hiệu góp ý mới
                 const feedbackBadgeContainer = document.getElementById('feedback-badge-container');
                 if (feedbackBadgeContainer) {
-                    if (data.feedback_count > 0) {
-                        feedbackBadgeContainer.innerHTML = `
-                            <span class="flex h-5 w-5 relative">
-                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                <span class="relative inline-flex rounded-full h-5 w-5 bg-gradient-to-r from-emerald-400 to-teal-400 text-[10px] font-black items-center justify-center text-slate-950 shadow-[0_0_12px_rgba(52,211,153,0.9)]">
-                                    ${data.feedback_count}
-                                </span>
-                            </span>`;
-                    } else {
-                        feedbackBadgeContainer.innerHTML = '';
-                    }
+                    feedbackBadgeContainer.innerHTML = data.feedback_count > 0
+                        ? `<span class="inline-flex rounded-full h-5 min-w-[20px] px-1.5 bg-white text-[10px] font-bold items-center justify-center text-[#540C18] shadow-sm">${data.feedback_count}</span>`
+                        : '';
                 }
 
-                // Cập nhật huy hiệu đơn đang vận chuyển
                 const shippingBadgeContainer = document.getElementById('shipping-badge-container');
                 if (shippingBadgeContainer) {
-                    if (data.active_shipping_count > 0) {
-                        shippingBadgeContainer.innerHTML = `
-                            <span class="flex h-5 min-w-[20px] px-1 relative">
-                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-60"></span>
-                                <span class="relative inline-flex rounded-full h-5 min-w-[20px] px-1 bg-gradient-to-r from-blue-400 to-indigo-500 text-[10px] font-black items-center justify-center text-white shadow-[0_0_12px_rgba(99,102,241,0.7)]">
-                                    ${data.active_shipping_count}
-                                </span>
-                            </span>`;
-                    } else {
-                        shippingBadgeContainer.innerHTML = '';
-                    }
+                    shippingBadgeContainer.innerHTML = data.active_shipping_count > 0
+                        ? `<span class="inline-flex rounded-full h-5 min-w-[20px] px-1.5 bg-white/20 text-[10px] font-bold items-center justify-center text-white">${data.active_shipping_count}</span>`
+                        : '';
                 }
             }
-        } catch (e) {
-            // Bỏ qua lỗi kết nối polling nếu có
-        }
+        } catch (e) {}
     }
 
-    // Chạy kiểm tra ngay lập tức khi tải trang và lặp lại mỗi 5 giây
     document.addEventListener('DOMContentLoaded', checkAdminLiveUpdates);
     checkAdminLiveUpdates();
     setInterval(checkAdminLiveUpdates, 5000);
+
+    // ===== ADMIN AI VISUAL SEARCH & REVENUE ASSISTANT (LƯU BỀN VỮNG TRONG LOCALSTORAGE) =====
+    const ADMIN_AI_STORAGE_KEY = 'chauanh_admin_ai_chat_v1';
+    let adminAiHistory = [];
+    let adminAiInitialized = false;
+    let adminPendingImage = null;
+
+    function saveAdminAiHistory() {
+        try {
+            // Lưu tối đa 25 tin nhắn gần nhất (bỏ base64 ảnh quá lớn nếu vượt quota)
+            const trimmed = adminAiHistory.slice(-25).map(m => ({
+                role: m.role,
+                text: m.text || '',
+                products: Array.isArray(m.products) ? m.products : [],
+                detectedColors: Array.isArray(m.detectedColors) ? m.detectedColors : [],
+                detectedStyle: m.detectedStyle || '',
+                hasImg: Boolean(m.hasImg)
+            }));
+            localStorage.setItem(ADMIN_AI_STORAGE_KEY, JSON.stringify(trimmed));
+        } catch (e) {
+            try { localStorage.removeItem(ADMIN_AI_STORAGE_KEY); } catch (_) {}
+        }
+    }
+
+    function loadAdminAiHistory() {
+        try {
+            const raw = localStorage.getItem(ADMIN_AI_STORAGE_KEY);
+            if (!raw) return [];
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function escAdminHtml(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function fmtAdminAiText(raw) {
+        return escAdminHtml(raw)
+            .replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-neutral-900">$1</strong>')
+            .replace(/\*(.+?)\*/g, '<em class="italic">$1</em>')
+            .replace(/\n/g, '<br>');
+    }
+
+    function resizeAdminImg(file, maxDim = 768) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    let w = img.width, h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        const r = Math.min(maxDim / w, maxDim / h);
+                        w = Math.round(w * r);
+                        h = Math.round(h * r);
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+                    resolve({ dataUrl, base64: dataUrl.split(',')[1], mime: 'image/jpeg' });
+                };
+                img.onerror = reject;
+                img.src = ev.target.result;
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+    }
+
+    async function handleAdminAiImageSelect(input) {
+        const file = input?.files?.[0];
+        if (!file) return;
+        try {
+            adminPendingImage = await resizeAdminImg(file);
+            const bar = document.getElementById('admin-ai-img-preview-bar');
+            const thumb = document.getElementById('admin-ai-img-thumb');
+            if (thumb) thumb.src = adminPendingImage.dataUrl;
+            if (bar) { bar.classList.remove('hidden'); bar.classList.add('flex'); }
+            document.getElementById('admin-ai-input')?.focus();
+        } catch (err) {
+            console.error('Lỗi đọc ảnh Admin AI:', err);
+        } finally {
+            input.value = '';
+        }
+    }
+
+    function clearAdminAiImage() {
+        adminPendingImage = null;
+        const bar = document.getElementById('admin-ai-img-preview-bar');
+        if (bar) { bar.classList.add('hidden'); bar.classList.remove('flex'); }
+    }
+
+    function openAdminAiChat() {
+        const box = document.getElementById('admin-ai-chatbox');
+        if (!box) return;
+        box.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4', 'scale-95');
+        box.classList.add('opacity-100', 'pointer-events-auto', 'translate-y-0', 'scale-100');
+        if (!adminAiInitialized) initAdminAiWelcome();
+        setTimeout(() => document.getElementById('admin-ai-input')?.focus(), 150);
+    }
+
+    function closeAdminAiChat() {
+        const box = document.getElementById('admin-ai-chatbox');
+        if (!box) return;
+        box.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4', 'scale-95');
+        box.classList.remove('opacity-100', 'pointer-events-auto', 'translate-y-0', 'scale-100');
+    }
+
+    function toggleAdminAiChat() {
+        const box = document.getElementById('admin-ai-chatbox');
+        if (!box) return;
+        if (box.classList.contains('pointer-events-none')) openAdminAiChat();
+        else closeAdminAiChat();
+    }
+
+    function initAdminAiWelcome() {
+        adminAiInitialized = true;
+        const feed = document.getElementById('admin-ai-messages');
+        if (!feed) return;
+        feed.innerHTML = '';
+
+        const saved = loadAdminAiHistory();
+        if (saved.length > 0) {
+            adminAiHistory = saved;
+            saved.forEach(item => {
+                if (item.role === 'user') {
+                    appendAdminUserMsg(item.text, null, item.hasImg);
+                } else {
+                    appendAdminAiMsg(item.text, item.products || [], item.detectedColors || [], item.detectedStyle || '');
+                }
+            });
+            return;
+        }
+
+        adminAiHistory = [];
+        appendAdminAiMsg(
+            'Chào Quản trị viên! Mình là **Trợ lý AI Châu Anh Admin**, hỗ trợ trực tiếp 2 việc chính:\n\n• **Báo cáo kinh doanh theo tháng**: hỏi doanh thu, lợi nhuận, **tỉnh/thành nào mua nhiều nhất** và **sản phẩm nào bán chạy nhất** (dữ liệu trực tiếp từ MongoDB).\n• **Tìm mẫu bằng hình ảnh**: bấm **📷 Camera** gửi ảnh sản phẩm để AI nhận diện màu sắc và trỏ tới đúng mẫu trong kho.',
+            [], [], ''
+        );
+    }
+
+    function resetAdminAiChat() {
+        try { localStorage.removeItem(ADMIN_AI_STORAGE_KEY); } catch (_) {}
+        adminAiInitialized = false;
+        adminAiHistory = [];
+        clearAdminAiImage();
+        initAdminAiWelcome();
+    }
+
+    function appendAdminUserMsg(text, imgUrl, hadImgPlaceholder) {
+        const feed = document.getElementById('admin-ai-messages');
+        if (!feed) return;
+        const row = document.createElement('div');
+        row.className = 'flex justify-end';
+        const imgBlock = imgUrl
+            ? `<img src="${imgUrl}" alt="Uploaded" class="w-36 max-h-44 object-cover rounded-xl mb-1.5 border border-white/25 block">`
+            : (hadImgPlaceholder ? `<div class="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-white/15 mb-1"><i class="fa-solid fa-image"></i> Ảnh đã gửi</div>` : '');
+        row.innerHTML = `
+            <div class="max-w-[82%] px-3.5 py-2.5 rounded-2xl rounded-br-sm bg-[#6E1423] text-white text-xs leading-relaxed shadow-xs">
+                ${imgBlock}
+                ${text ? `<div>${escAdminHtml(text)}</div>` : ''}
+            </div>
+        `;
+        feed.appendChild(row);
+        feed.scrollTop = feed.scrollHeight;
+    }
+
+    function appendAdminAiMsg(text, products, detectedColors, detectedStyle, pendingAction) {
+        const feed = document.getElementById('admin-ai-messages');
+        if (!feed) return;
+        const row = document.createElement('div');
+        row.className = 'flex items-start gap-2';
+
+        const tagsHtml = ((detectedColors && detectedColors.length) || detectedStyle) ? `
+            <div class="flex flex-wrap items-center gap-1 mb-2">
+                ${detectedStyle ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-[#FDF4F5] text-[#6E1423] border border-[#6E1423]/20 font-semibold"><i class="fa-solid fa-eye text-[9px] mr-1"></i>${escAdminHtml(detectedStyle)}</span>` : ''}
+                ${(detectedColors || []).map(c => `<span class="text-[10px] px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-700 font-medium">${escAdminHtml(c)}</span>`).join('')}
+            </div>
+        ` : '';
+
+        const actionCardId = pendingAction ? ('ai-act-' + Date.now() + '-' + Math.floor(Math.random() * 1000)) : '';
+        const actionHtml = pendingAction ? `
+            <div id="${actionCardId}" class="mt-2.5 p-3 rounded-xl bg-[#FDF4F5] border border-[#6E1423]/30 space-y-2">
+                <div class="flex items-center gap-1.5 text-[11px] font-semibold text-[#540C18]">
+                    <i class="fa-solid fa-triangle-exclamation text-[#6E1423]"></i>
+                    <span>${escAdminHtml(pendingAction.label || 'Xác nhận lệnh quản trị')}</span>
+                </div>
+                ${Array.isArray(pendingAction.targetNames) && pendingAction.targetNames.length ? `<p class="text-[11px] text-neutral-600 leading-snug">Đối tượng: <b>${escAdminHtml(pendingAction.targetNames.join(', '))}</b></p>` : ''}
+                <div class="flex items-center gap-2 pt-1">
+                    <button type="button" onclick='executeAdminAiPendingAction(${JSON.stringify(pendingAction).replace(/'/g, "&#39;")}, "${actionCardId}")'
+                            class="flex-1 py-1.5 px-3 rounded-lg bg-[#6E1423] hover:bg-[#540C18] text-white text-[11px] font-semibold transition cursor-pointer">
+                        <i class="fa-solid fa-check mr-1"></i>Xác nhận thực hiện
+                    </button>
+                    <button type="button" onclick="document.getElementById('${actionCardId}')?.remove()"
+                            class="px-3 py-1.5 rounded-lg bg-white border border-neutral-200 hover:bg-neutral-100 text-neutral-600 text-[11px] font-semibold transition cursor-pointer">
+                        Hủy
+                    </button>
+                </div>
+            </div>
+        ` : '';
+
+        const prodHtml = (products && products.length) ? `
+            <div class="mt-2.5 space-y-2">
+                ${products.map(p => {
+                    const price = Number(p.gia || 0).toLocaleString('vi-VN');
+                    const imgSrc = p.hinh_anh && String(p.hinh_anh).startsWith('/') ? p.hinh_anh : ('/content/' + (p.hinh_anh || 'chauanh_p1_1.jpg'));
+                    return `
+                        <div class="p-2.5 rounded-xl bg-white border border-neutral-200 hover:border-[#6E1423]/40 transition space-y-2">
+                            <div class="flex items-center gap-2.5">
+                                <img src="${imgSrc}" onerror="this.onerror=null;this.src='/content/chauanh_p1_1.jpg';"
+                                     class="w-12 h-16 rounded-lg object-cover object-top bg-neutral-100 shrink-0">
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-xs font-semibold text-neutral-900 line-clamp-1">${escAdminHtml(p.ten_sanpham)}</p>
+                                    <p class="text-[10px] text-neutral-500 mt-0.5">Màu: <b>${escAdminHtml(p.mau_sac || '—')}</b> • Size: <b>${escAdminHtml(p.kich_thuoc || 'Freesize')}</b></p>
+                                    <div class="flex items-center justify-between mt-1">
+                                        <span class="text-xs font-semibold text-[#6E1423]">${price}₫</span>
+                                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-600 font-medium">Kho: ${p.so_luong ?? 0}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5 pt-1 border-t border-neutral-100">
+                                <a href="${p.adminUrl || ('/admin/products/edit/' + p._id)}"
+                                   class="flex-1 py-1.5 rounded-lg bg-[#6E1423] hover:bg-[#540C18] text-white text-[10px] font-semibold text-center transition">
+                                    <i class="fa-solid fa-pen-to-square mr-1"></i>Sửa mẫu này
+                                </a>
+                                <a href="${p.storeUrl || ('/sanphamchitiet/' + p._id)}" target="_blank"
+                                   class="px-3 py-1.5 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-[10px] font-semibold transition">
+                                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+        ` : '';
+
+        row.innerHTML = `
+            <div class="w-7 h-7 rounded-full bg-[#540C18] text-white font-serif font-semibold text-xs flex items-center justify-center shrink-0 mt-0.5">A</div>
+            <div class="max-w-[86%] px-3.5 py-2.5 rounded-2xl rounded-tl-sm bg-white border border-neutral-200 text-neutral-700 text-xs leading-relaxed shadow-2xs">
+                ${tagsHtml}
+                <div>${fmtAdminAiText(text)}</div>
+                ${actionHtml}
+                ${prodHtml}
+            </div>
+        `;
+        feed.appendChild(row);
+        feed.scrollTop = feed.scrollHeight;
+    }
+
+    async function executeAdminAiPendingAction(actionObj, cardId) {
+        const card = document.getElementById(cardId);
+        if (card) card.innerHTML = '<div class="text-[11px] text-[#6E1423] font-semibold"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang thực thi lệnh...</div>';
+        try {
+            const res = await fetch('/admin/ai-execute', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify(actionObj)
+            });
+            const data = await res.json();
+            if (card) card.remove();
+            const msg = data.success ? ('✅ ' + data.message) : ('❌ ' + (data.message || 'Không thể thực thi lệnh.'));
+            appendAdminAiMsg(msg, [], [], '', null);
+            adminAiHistory.push({ role: 'assistant', text: msg, products: [], detectedColors: [], detectedStyle: '' });
+            saveAdminAiHistory();
+        } catch (err) {
+            if (card) card.innerHTML = '<div class="text-[11px] text-rose-600 font-semibold">Lỗi kết nối khi thực thi lệnh.</div>';
+        }
+    }
+
+    async function sendAdminAiMessage(text, imgObj) {
+        const cleanText = (text || '').trim();
+        const attached = imgObj || adminPendingImage;
+        if (!cleanText && !attached) return;
+
+        const sendBtn = document.getElementById('admin-ai-send-btn');
+        const displayUserText = cleanText || 'Tìm sản phẩm & màu sắc khớp ảnh này trong kho';
+        appendAdminUserMsg(displayUserText, attached?.dataUrl || null, false);
+        clearAdminAiImage();
+        adminAiHistory.push({ role: 'user', text: displayUserText, hasImg: Boolean(attached) });
+        saveAdminAiHistory();
+
+        const feed = document.getElementById('admin-ai-messages');
+        const typing = document.createElement('div');
+        typing.className = 'flex items-start gap-2';
+        typing.innerHTML = `<div class="w-7 h-7 rounded-full bg-[#540C18] text-white font-serif font-semibold text-xs flex items-center justify-center shrink-0">A</div><div class="px-3.5 py-2.5 rounded-2xl bg-white border border-neutral-200 text-neutral-400 text-xs">Đang phân tích hình ảnh & kho hàng...</div>`;
+        feed?.appendChild(typing);
+        if (feed) feed.scrollTop = feed.scrollHeight;
+        if (sendBtn) sendBtn.disabled = true;
+
+        try {
+            const res = await fetch('/api/ai-chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({
+                    message: cleanText,
+                    mode: 'admin',
+                    lang: 'vi',
+                    imageBase64: attached?.base64 || '',
+                    imageMime: attached?.mime || 'image/jpeg',
+                    history: adminAiHistory.slice(-6).map(h => ({ role: h.role, text: h.text }))
+                })
+            });
+            const data = await res.json();
+            typing.remove();
+            const replyText = data.reply || 'Đã hoàn tất yêu cầu của bạn.';
+            const prods = data.products || [];
+            const colors = data.detectedColors || [];
+            const style = data.detectedStyle || '';
+            appendAdminAiMsg(replyText, prods, colors, style, data.pendingAction || null);
+            adminAiHistory.push({ role: 'assistant', text: replyText, products: prods, detectedColors: colors, detectedStyle: style });
+            saveAdminAiHistory();
+        } catch (e) {
+            typing.remove();
+            appendAdminAiMsg('Lỗi kết nối AI. Vui lòng thử gửi lại nhé!', [], [], '');
+        } finally {
+            if (sendBtn) sendBtn.disabled = false;
+            document.getElementById('admin-ai-input')?.focus();
+        }
+    }
+
+    function handleAdminAiSubmit(e) {
+        e.preventDefault();
+        const input = document.getElementById('admin-ai-input');
+        const text = input ? input.value.trim() : '';
+        if (!text && !adminPendingImage) return;
+        if (input) input.value = '';
+        sendAdminAiMessage(text, adminPendingImage);
+    }
+
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeAdminAiChat();
+    });
 </script>
 </body>
 </html>

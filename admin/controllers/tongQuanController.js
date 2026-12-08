@@ -91,7 +91,7 @@ export const getDashboard = async (req, res) => {
         ).length;
 
         res.render('tongQuan', {
-            title: 'H.CAP Admin — Bảng Điều Khiển AI Cao Cấp',
+            title: 'Châu Anh Admin — Bảng Điều Khiển AI Cao Cấp',
             activeTab: 'dashboard',
             monthFilter,
             stats: {

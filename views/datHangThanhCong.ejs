@@ -8,7 +8,7 @@
             <i class="fa-solid <%= (typeof payosCancel !== 'undefined' && payosCancel) ? 'fa-xmark' : 'fa-check' %>"></i>
         </div>
 
-        <h1 class="text-xl sm:text-2xl md:text-3xl font-serif font-black <%= (typeof payosCancel !== 'undefined' && payosCancel) ? 'text-rose-900' : 'text-[#0D3B2C]' %> tracking-tight">
+        <h1 class="text-xl sm:text-2xl md:text-3xl font-serif font-black <%= (typeof payosCancel !== 'undefined' && payosCancel) ? 'text-rose-900' : 'text-[#540C18]' %> tracking-tight">
             <%= (typeof payosCancel !== 'undefined' && payosCancel) ? 'Thanh Toán Đã Bị Hủy' : t.order_success_title %>
         </h1>
 
@@ -70,7 +70,7 @@
     <% if (order && (order.phuong_thuc_tt === 'bank_transfer' || order.phuong_thuc_tt === 'momo')) { %>
         <div class="glass-card rounded-3xl p-5 sm:p-7 md:p-8 bg-white/95 space-y-6 border-2 border-emerald-500/30 shadow-sm">
             <div class="text-center space-y-1.5">
-                <h3 class="text-sm sm:text-base font-bold text-[#0D3B2C] uppercase tracking-wider flex items-center justify-center gap-2">
+                <h3 class="text-sm sm:text-base font-bold text-[#540C18] uppercase tracking-wider flex items-center justify-center gap-2">
                     <i class="fa-solid fa-qrcode text-emerald-700"></i> <%= t.bank_transfer_info %>
                 </h3>
                 <p class="text-xs text-slate-500 max-w-md mx-auto"><%= t.bank_transfer_note %></p>
@@ -148,7 +148,7 @@
                     </div>
 
                     <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                        <input type="file" name="payment_proof" accept="image/*" required class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#0D3B2C] file:text-white hover:file:bg-emerald-800 cursor-pointer">
+                        <input type="file" name="payment_proof" accept="image/*" required class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#540C18] file:text-white hover:file:bg-emerald-800 cursor-pointer">
                         
                         <button type="submit" class="w-full sm:w-auto flex-shrink-0 px-5 py-2.5 bg-slate-800 hover:bg-black text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5">
                             <i class="fa-solid fa-cloud-arrow-up"></i>
@@ -210,7 +210,7 @@
 
             <div class="sm:col-span-2 p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-100 flex items-center justify-between">
                 <span class="text-slate-600 font-semibold text-xs">Tổng thanh toán:</span>
-                <span class="font-black text-base sm:text-lg text-[#0D3B2C]"><%= formatMoney(order.tong_thanh_toan) %></span>
+                <span class="font-black text-base sm:text-lg text-[#540C18]"><%= formatMoney(order.tong_thanh_toan) %></span>
             </div>
         </div>
 
@@ -232,7 +232,7 @@
 
     <!-- Nút điều hướng: hiển thị linh hoạt dạng cột trên Điện thoại và hàng trên Máy tính -->
     <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-4 pt-2">
-        <a href="/" class="w-full sm:w-auto text-center px-6 py-3 bg-[#0D3B2C] text-white text-xs font-bold rounded-full uppercase tracking-wider hover:bg-emerald-900 shadow-md shadow-emerald-950/10 transition">
+        <a href="/" class="w-full sm:w-auto text-center px-6 py-3 bg-[#540C18] text-white text-xs font-bold rounded-full uppercase tracking-wider hover:bg-emerald-900 shadow-md shadow-emerald-950/10 transition">
             <%= t.back_to_home %>
         </a>
         <a href="/my-orders" class="w-full sm:w-auto text-center px-6 py-3 bg-white border border-slate-200 text-slate-800 text-xs font-bold rounded-full uppercase tracking-wider hover:bg-slate-100 shadow-xs transition">

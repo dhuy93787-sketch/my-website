@@ -4,13 +4,26 @@
     const _tMat = (typeof translateMaterial === 'function') ? translateMaterial : (m => {
         if (!m || lang === 'vi') return m;
         const map = {
-            'cotton twill 100%': '100% Cotton Twill',
+            'lụa tơ tằm': 'Pure Mulberry Silk',
+            'nhung lụa': 'Silk Velvet',
+            'dạ tweed': 'Bouclé Tweed',
+            'dạ cashmere': 'Pure Cashmere',
+            'da thật': 'Genuine Calfskin',
+            'ren pháp': 'French Guipure Lace',
+            'lụa': 'Silk',
             'da': 'Leather',
-            'da cao cấp': 'Premium Leather',
-            'lưới': 'Mesh',
-            'vải': 'Fabric',
-            'kaki': 'Khaki',
-            'canvas': 'Canvas'
+            'dạ': 'Wool Tweed',
+            'chất thun': 'Premium Jersey',
+            'thun': 'Stretch Jersey',
+            'thun bodin': 'Sculpted Bodin Knit',
+            'thun phối lông': 'Fur-Trimmed Knit',
+            'ren nổi 3d': '3D Floral Lace',
+            'ren thêu': 'Embroidered Lace',
+            'tafta': 'Structured Taffeta',
+            'tuyết mưa': 'Tailored Crepe',
+            'tơ dập li': 'Pleated Chiffon',
+            'denim': 'Premium Denim',
+            'jean': 'Tailored Denim'
         };
         return map[m.toString().trim().toLowerCase()] || m;
     });
@@ -18,271 +31,286 @@
     const _tCat = (typeof translateCategory === 'function') ? translateCategory : (c => {
         if (!c || lang === 'vi') return c;
         const map = {
-            'nón kết thời trang': 'Fashion Caps',
-            'nón kết thể thao': 'Sports Caps',
-            'nón kết cao cấp': 'Luxury Caps',
-            'nón snapback': 'Snapback Caps',
-            'nón bucket': 'Bucket Hats',
-            'phụ kiện': 'Accessories'
+            'đầm, váy': 'Dresses & Skirts',
+            'set đồ nữ': 'Matching Sets',
+            'áo thiết kế': 'Designer Tops',
+            'quần thời trang': 'Tailored Pants',
+            'đầm dạ hội & Châu Anh': 'Evening Gowns & Châu Anh',
+            'áo vest & blazer thiết kế': 'Tailored Blazers & Suits',
+            'áo lụa & thiết kế thanh lịch': 'Silk Blouses & Tailoring',
+            'túi xách & phụ kiện cao cấp': 'Luxury Bags & Accessories'
         };
         return map[c.toString().trim().toLowerCase()] || c;
     });
+
+    const defaultMaterials = ['Lụa', 'Nhung', 'Tweed', 'Da'];
+    const materialList = (materials && materials.length) ? materials : defaultMaterials;
+    const hasActiveFilter = Boolean(currentCategory || currentMaterial || currentPriceRange || currentKeyword);
 %>
 
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
 
-    <!-- BREADCRUMB -->
-    <nav class="flex items-center gap-2 text-xs text-stone-500 font-medium" aria-label="Breadcrumb">
-        <a href="/" class="hover:text-brand-900 transition flex items-center gap-1.5">
-            <i class="fa-solid fa-house text-[11px]"></i> <%= t.breadcrumb_home %>
-        </a>
-        <span class="text-stone-300">/</span>
-        <span class="text-slate-800 font-bold"><%= t.breadcrumb_products %></span>
-        <% if (currentCategory && categories) { %>
-            <% const activeCat = categories.find(c => String(c._id) === String(currentCategory)); %>
-            <% if (activeCat) { %>
-                <span class="text-stone-300">/</span>
-                <span class="text-brand-900 font-semibold"><%= _tCat(activeCat.ten_danhmuc) %></span>
-            <% } %>
-        <% } %>
-    </nav>
-
-    <!-- TIÊU ĐỀ ĐẦU TRANG & MÔ TẢ KÈM CHỮ CHÌM -->
-    <div class="relative pt-2 pb-2">
-        <!-- Background Watermark Text (Subtle backdrop behind title) -->
-        <div class="absolute -top-2 sm:-top-3 lg:-top-4 left-0 font-serif font-black text-4xl sm:text-6xl lg:text-7xl text-[#D8CEB9]/45 tracking-wider select-none pointer-events-none -z-0 uppercase whitespace-nowrap overflow-hidden">
-            CAPS COLLECTION 2026
+    <!-- ===== 1. TIÊU ĐỀ BỘ SƯU TẬP (ĐỒNG ĐIỆU CHÂU ANH) ===== -->
+    <div class="text-center max-w-3xl mx-auto space-y-4 pt-4 sm:pt-6 pb-2">
+        <div class="font-serif font-semibold text-3xl sm:text-5xl md:text-6xl text-transparent leading-none select-none pointer-events-none whitespace-nowrap tracking-[0.22em] uppercase mb-3"
+             style="-webkit-text-stroke: 1.25px rgba(110, 20, 35, 0.34);">
+            CHÂU ANH
         </div>
 
-        <!-- Main Title & Description Group (Clean, No Box) -->
-        <div class="relative z-10 max-w-xl">
-            <h1 class="font-serif font-black text-4xl sm:text-5xl lg:text-6xl text-slate-900 tracking-tight leading-tight">
-                <%= t.product_page_title %>
-            </h1>
-            <p class="mt-2 text-xs sm:text-sm text-stone-600 leading-relaxed font-normal">
-                <%= t.product_page_desc %>
-            </p>
+        <div>
+            <span class="inline-flex items-center px-4 py-1.5 rounded-full bg-white border border-neutral-200 text-[#6E1423] text-[10px] tracking-[0.22em] font-semibold uppercase">
+                <%= lang === 'en' ? 'Collection 2026' : 'Bộ Sưu Tập 2026' %>
+            </span>
         </div>
+
+        <h1 class="font-serif font-semibold text-3xl sm:text-4xl lg:text-5xl text-neutral-900 tracking-[0.02em] leading-[1.2]">
+            <%= t.product_page_title %>
+        </h1>
+
+        <p class="text-sm md:text-[15px] text-neutral-600 max-w-xl mx-auto leading-relaxed font-normal">
+            <%= t.product_page_desc %>
+        </p>
     </div>
 
-    <!-- THANH BỘ LỌC HIỆU ỨNG KÍNH MỜ (2 HÀNG) -->
-    <div class="bg-white/80 backdrop-blur-md rounded-[2rem] p-4 sm:p-5 border border-stone-200/80 shadow-sm space-y-3.5">
-        
-        <!-- ROW 1: DANH MỤC -->
-        <div class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap pl-1 pr-2 flex items-center gap-1.5">
-                <i class="fa-solid fa-layer-group text-[10px]"></i> <%= t.filter_category_label %>
-            </span>
+    <!-- ===== 3. DANH MỤC TỐI GIẢN ===== -->
+    <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
+        <a href="/sanpham<%= currentMaterial ? '?material=' + encodeURIComponent(currentMaterial) : '' %><%= currentPriceRange ? (currentMaterial ? '&' : '?') + 'price_range=' + currentPriceRange : '' %><%= currentSort ? ((currentMaterial || currentPriceRange) ? '&' : '?') + 'sort=' + currentSort : '' %>"
+           class="px-5 py-2 rounded-full text-xs font-semibold tracking-[0.04em] transition-all duration-200 <%= (!currentCategory) ? 'bg-[#6E1423] text-white shadow-sm' : 'bg-white border border-neutral-200 text-neutral-700 hover:border-[#6E1423]/40 hover:text-[#6E1423]' %>">
+            <%= t.filter_all_categories %>
+        </a>
 
-            <a href="/sanpham<%= currentMaterial ? '?material=' + encodeURIComponent(currentMaterial) : '' %>"
-               class="px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all duration-200 <%= (!currentCategory) ? 'bg-brand-900 text-white shadow-sm' : 'bg-stone-100 hover:bg-stone-200 text-slate-700' %>">
-                <%= t.filter_all_categories %>
-            </a>
+        <% if (categories && categories.length > 0) { %>
+            <% categories.forEach(cat => { %>
+                <% const isCatActive = String(currentCategory) === String(cat._id); %>
+                <a href="/sanpham?category=<%= cat._id %><%= currentMaterial ? '&material=' + encodeURIComponent(currentMaterial) : '' %><%= currentPriceRange ? '&price_range=' + currentPriceRange : '' %><%= currentSort ? '&sort=' + currentSort : '' %>"
+                   class="px-5 py-2 rounded-full text-xs font-semibold tracking-[0.04em] transition-all duration-200 <%= isCatActive ? 'bg-[#6E1423] text-white shadow-sm' : 'bg-white border border-neutral-200 text-neutral-700 hover:border-[#6E1423]/40 hover:text-[#6E1423]' %>">
+                    <%= _tCat(cat.ten_danhmuc) %>
+                </a>
+            <% }) %>
+        <% } %>
+    </div>
 
-            <% if (categories && categories.length > 0) { %>
-                <% categories.forEach(cat => { %>
-                    <% const isCatActive = String(currentCategory) === String(cat._id); %>
-                    <a href="/sanpham?category=<%= cat._id %><%= currentMaterial ? '&material=' + encodeURIComponent(currentMaterial) : '' %><%= currentPriceRange ? '&price_range=' + currentPriceRange : '' %><%= currentSort ? '&sort=' + currentSort : '' %>"
-                       class="px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-200 <%= isCatActive ? 'bg-brand-900 text-white shadow-sm' : 'bg-stone-100 hover:bg-stone-200 text-slate-700' %>">
-                        <%= _tCat(cat.ten_danhmuc) %>
+    <!-- ===== 4. THANH LỌC & SẮP XẾP GỌN GÀNG, HIỆN ĐẠI ===== -->
+    <div class="bg-white border border-neutral-200 rounded-2xl p-4 sm:px-5 sm:py-4 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+
+        <!-- Trái: Lọc Chất liệu (Dropdown) + Lọc Giá (Pills) -->
+        <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+
+            <!-- Dropdown Chất liệu (không tràn thanh cuộn ngang) -->
+            <form method="GET" action="/sanpham" class="flex items-center gap-2">
+                <% if (currentCategory) { %><input type="hidden" name="category" value="<%= currentCategory %>"><% } %>
+                <% if (currentPriceRange) { %><input type="hidden" name="price_range" value="<%= currentPriceRange %>"><% } %>
+                <% if (currentSort) { %><input type="hidden" name="sort" value="<%= currentSort %>"><% } %>
+                <% if (currentKeyword) { %><input type="hidden" name="q" value="<%= currentKeyword %>"><% } %>
+
+                <label class="text-[11px] font-semibold uppercase tracking-[0.12em] text-neutral-400 whitespace-nowrap">
+                    <%= t.filter_material_label %>
+                </label>
+                <div class="relative">
+                    <select name="material" onchange="this.form.submit()"
+                            class="appearance-none bg-white hover:border-[#6E1423]/50 border border-neutral-200 text-xs font-semibold text-neutral-800 rounded-full pl-4 pr-8 py-2 focus:outline-none focus:border-[#6E1423] cursor-pointer transition min-w-[140px]">
+                        <option value="" <%= !currentMaterial ? 'selected' : '' %>><%= t.filter_all %></option>
+                        <% materialList.forEach(mat => { %>
+                            <% const isMatActive = currentMaterial && (currentMaterial.toLowerCase() === mat.toLowerCase() || currentMaterial.toLowerCase() === _tMat(mat).toLowerCase()); %>
+                            <option value="<%= mat %>" <%= isMatActive ? 'selected' : '' %>><%= _tMat(mat) %></option>
+                        <% }) %>
+                    </select>
+                    <i class="fa-solid fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 text-[10px] pointer-events-none"></i>
+                </div>
+            </form>
+
+            <div class="hidden sm:block w-px h-5 bg-neutral-200"></div>
+
+            <!-- Lọc Giá -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-semibold uppercase tracking-[0.12em] text-neutral-400 mr-1 whitespace-nowrap">
+                    <%= t.filter_price_label %>
+                </span>
+
+                <a href="/sanpham?price_range=under_1m<%= currentCategory ? '&category=' + currentCategory : '' %><%= currentMaterial ? '&material=' + encodeURIComponent(currentMaterial) : '' %><%= currentSort ? '&sort=' + currentSort : '' %><%= currentKeyword ? '&q=' + encodeURIComponent(currentKeyword) : '' %>"
+                   class="px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition <%= (currentPriceRange === 'under_1m') ? 'bg-[#6E1423] text-white font-semibold' : 'bg-neutral-50 border border-neutral-200 text-neutral-700 hover:border-[#6E1423]/40 hover:text-[#6E1423]' %>">
+                    <%= lang === 'en' ? '< 1M VND' : '< 1 Triệu' %>
+                </a>
+
+                <a href="/sanpham?price_range=1m_2m<%= currentCategory ? '&category=' + currentCategory : '' %><%= currentMaterial ? '&material=' + encodeURIComponent(currentMaterial) : '' %><%= currentSort ? '&sort=' + currentSort : '' %><%= currentKeyword ? '&q=' + encodeURIComponent(currentKeyword) : '' %>"
+                   class="px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition <%= (currentPriceRange === '1m_2m') ? 'bg-[#6E1423] text-white font-semibold' : 'bg-neutral-50 border border-neutral-200 text-neutral-700 hover:border-[#6E1423]/40 hover:text-[#6E1423]' %>">
+                    <%= lang === 'en' ? '1M - 2M VND' : '1 - 2 Triệu' %>
+                </a>
+
+                <a href="/sanpham?price_range=above_2m<%= currentCategory ? '&category=' + currentCategory : '' %><%= currentMaterial ? '&material=' + encodeURIComponent(currentMaterial) : '' %><%= currentSort ? '&sort=' + currentSort : '' %><%= currentKeyword ? '&q=' + encodeURIComponent(currentKeyword) : '' %>"
+                   class="px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition <%= (currentPriceRange === 'above_2m') ? 'bg-[#6E1423] text-white font-semibold' : 'bg-neutral-50 border border-neutral-200 text-neutral-700 hover:border-[#6E1423]/40 hover:text-[#6E1423]' %>">
+                    <%= lang === 'en' ? '> 2M VND' : '> 2 Triệu' %>
+                </a>
+
+                <% if (hasActiveFilter) { %>
+                    <a href="/sanpham"
+                       class="px-3 py-1.5 rounded-full text-[11px] font-semibold text-[#6E1423] hover:bg-[#FDF4F5] transition inline-flex items-center gap-1 ml-1">
+                        <i class="fa-solid fa-xmark text-[10px]"></i>
+                        <span><%= lang === 'en' ? 'Reset' : 'Xóa lọc' %></span>
                     </a>
-                <% }) %>
-            <% } %>
+                <% } %>
+            </div>
         </div>
 
-        <!-- ROW 2: CHẤT LIỆU, LỌC GIÁ, TÌM KIẾM -->
-        <div class="border-t border-stone-100 pt-3 flex flex-wrap items-center justify-between gap-3">
-            
-            <!-- Left: Chất liệu & Giá -->
-            <div class="flex flex-wrap items-center gap-3 overflow-x-auto">
-                
-                <!-- Chất liệu -->
-                <div class="flex items-center gap-1.5">
-                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap pl-1 pr-1 flex items-center gap-1">
-                        <i class="fa-solid fa-gem text-[10px]"></i> <%= t.filter_material_label %>
-                    </span>
+        <!-- Phải: Tìm kiếm nhanh + Số lượng + Sắp xếp -->
+        <div class="flex flex-wrap sm:flex-nowrap items-center justify-between lg:justify-end gap-3 border-t lg:border-t-0 border-neutral-100 pt-3 lg:pt-0">
 
-                    <a href="/sanpham<%= currentCategory ? '?category=' + currentCategory : '' %><%= currentPriceRange ? '&price_range=' + currentPriceRange : '' %>"
-                       class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all <%= (!currentMaterial) ? 'bg-slate-900 text-white' : 'bg-stone-100 hover:bg-stone-200 text-slate-700' %>">
-                        <%= t.filter_all %>
-                    </a>
-
-                    <% 
-                        const defaultMaterials = ['Cotton Twill 100%', 'Da', 'Lưới', 'Vải'];
-                        const materialList = (materials && materials.length) ? materials : defaultMaterials;
-                    %>
-                    <% materialList.forEach(mat => { %>
-                        <% const isMatActive = currentMaterial && (currentMaterial.toLowerCase() === mat.toLowerCase() || currentMaterial.toLowerCase() === _tMat(mat).toLowerCase()); %>
-                        <a href="/sanpham?material=<%= encodeURIComponent(mat) %><%= currentCategory ? '&category=' + currentCategory : '' %><%= currentPriceRange ? '&price_range=' + currentPriceRange : '' %><%= currentSort ? '&sort=' + currentSort : '' %>"
-                           class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all flex items-center gap-1 <%= isMatActive ? 'bg-slate-900 text-white font-bold' : 'bg-stone-100 hover:bg-stone-200 text-slate-700' %>">
-                            <% if (mat.toLowerCase().includes('da')) { %>⭐<% } else if (mat.toLowerCase().includes('lưới')) { %>🕸️<% } else if (mat.toLowerCase().includes('vải') || mat.toLowerCase().includes('cotton')) { %>🧵<% } %>
-                            <%= _tMat(mat) %>
-                        </a>
-                    <% }) %>
-                </div>
-
-                <!-- Divider -->
-                <div class="hidden lg:block w-px h-6 bg-stone-200 mx-1"></div>
-
-                <!-- Lọc Giá -->
-                <div class="flex items-center gap-1.5">
-                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap pr-1 flex items-center gap-1">
-                        <i class="fa-solid fa-sliders text-[10px]"></i> <%= t.filter_price_label %>
-                    </span>
-
-                    <a href="/sanpham?price_range=under_300<%= currentCategory ? '&category=' + currentCategory : '' %><%= currentMaterial ? '&material=' + encodeURIComponent(currentMaterial) : '' %><%= currentSort ? '&sort=' + currentSort : '' %>"
-                       class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition <%= (currentPriceRange === 'under_300') ? 'bg-slate-900 text-white font-bold' : 'bg-stone-100 hover:bg-stone-200 text-slate-700' %>">
-                        &lt; 300k
-                    </a>
-
-                    <a href="/sanpham?price_range=300_600<%= currentCategory ? '&category=' + currentCategory : '' %><%= currentMaterial ? '&material=' + encodeURIComponent(currentMaterial) : '' %><%= currentSort ? '&sort=' + currentSort : '' %>"
-                       class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition <%= (currentPriceRange === '300_600') ? 'bg-slate-900 text-white font-bold' : 'bg-stone-100 hover:bg-stone-200 text-slate-700' %>">
-                        300k - 600k
-                    </a>
-
-                    <a href="/sanpham?price_range=above_600<%= currentCategory ? '&category=' + currentCategory : '' %><%= currentMaterial ? '&material=' + encodeURIComponent(currentMaterial) : '' %><%= currentSort ? '&sort=' + currentSort : '' %>"
-                       class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition <%= (currentPriceRange === 'above_600') ? 'bg-slate-900 text-white font-bold' : 'bg-stone-100 hover:bg-stone-200 text-slate-700' %>">
-                        &gt; 600k
-                    </a>
-                </div>
-
-            </div>
-
-            <!-- Right: Tìm kiếm nhanh trong thanh -->
-            <form method="GET" action="/sanpham" class="relative w-full sm:w-60">
+            <form method="GET" action="/sanpham" class="relative flex-1 sm:flex-initial sm:w-52">
                 <% if (currentMaterial) { %><input type="hidden" name="material" value="<%= currentMaterial %>"><% } %>
                 <% if (currentCategory) { %><input type="hidden" name="category" value="<%= currentCategory %>"><% } %>
                 <% if (currentPriceRange) { %><input type="hidden" name="price_range" value="<%= currentPriceRange %>"><% } %>
                 <% if (currentSort) { %><input type="hidden" name="sort" value="<%= currentSort %>"><% } %>
 
-                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 text-[11px]"></i>
                 <input type="text" name="q" value="<%= currentKeyword || '' %>"
                        placeholder="<%= t.search_placeholder %>"
-                       class="w-full bg-stone-100 hover:bg-stone-200/70 focus:bg-white border border-transparent focus:border-stone-300 rounded-full pl-9 pr-7 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none transition shadow-2xs">
+                       class="w-full bg-neutral-50 focus:bg-white border border-neutral-200 focus:border-[#6E1423] rounded-full pl-9 pr-8 py-2 text-xs text-neutral-800 placeholder-neutral-400 focus:outline-none transition">
                 <% if (currentKeyword) { %>
-                    <a href="/sanpham?<%= (currentCategory ? 'category=' + currentCategory + '&' : '') + (currentMaterial ? 'material=' + encodeURIComponent(currentMaterial) + '&' : '') %>" 
-                       class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs">
+                    <a href="/sanpham?<%= (currentCategory ? 'category=' + currentCategory + '&' : '') + (currentMaterial ? 'material=' + encodeURIComponent(currentMaterial) + '&' : '') + (currentPriceRange ? 'price_range=' + currentPriceRange + '&' : '') %>"
+                       class="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-[#6E1423] text-xs">
                         <i class="fa-solid fa-xmark"></i>
                     </a>
                 <% } %>
             </form>
 
+            <form method="GET" action="/sanpham" class="flex items-center gap-2 shrink-0">
+                <% if (currentMaterial) { %><input type="hidden" name="material" value="<%= currentMaterial %>"><% } %>
+                <% if (currentCategory) { %><input type="hidden" name="category" value="<%= currentCategory %>"><% } %>
+                <% if (currentKeyword) { %><input type="hidden" name="q" value="<%= currentKeyword %>"><% } %>
+                <% if (currentPriceRange) { %><input type="hidden" name="price_range" value="<%= currentPriceRange %>"><% } %>
+
+                <div class="relative">
+                    <select name="sort" onchange="this.form.submit()"
+                            class="appearance-none bg-white hover:border-[#6E1423]/50 border border-neutral-200 text-xs font-semibold text-neutral-800 rounded-full pl-4 pr-8 py-2 focus:outline-none focus:border-[#6E1423] cursor-pointer transition">
+                        <option value="latest"     <%= currentSort === 'latest'     ? 'selected' : '' %>><%= lang === 'en' ? 'Newest' : 'Mới nhất' %></option>
+                        <option value="featured"   <%= currentSort === 'featured'   ? 'selected' : '' %>><%= lang === 'en' ? 'Featured' : 'Nổi bật' %></option>
+                        <option value="price_asc"  <%= currentSort === 'price_asc'  ? 'selected' : '' %>><%= lang === 'en' ? 'Price: Low → High' : 'Giá: Thấp → Cao' %></option>
+                        <option value="price_desc" <%= currentSort === 'price_desc' ? 'selected' : '' %>><%= lang === 'en' ? 'Price: High → Low' : 'Giá: Cao → Thấp' %></option>
+                        <option value="name_asc"   <%= currentSort === 'name_asc'   ? 'selected' : '' %>><%= lang === 'en' ? 'Name: A → Z' : 'Tên: A → Z' %></option>
+                    </select>
+                    <i class="fa-solid fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 text-[10px] pointer-events-none"></i>
+                </div>
+            </form>
+
         </div>
-
     </div>
 
-    <!-- THANH PHỤ: ĐẾM SỐ LƯỢNG & SẮP XẾP -->
-    <div class="flex items-center justify-end gap-3 text-xs font-medium text-slate-600 px-1">
-        <span><strong class="text-slate-900 font-bold"><%= totalProducts %></strong> <%= lang === 'en' ? 'products' : 'sản phẩm' %></span>
-        
-        <form method="GET" action="/sanpham" class="flex items-center gap-1">
-            <% if (currentMaterial) { %><input type="hidden" name="material" value="<%= currentMaterial %>"><% } %>
-            <% if (currentCategory) { %><input type="hidden" name="category" value="<%= currentCategory %>"><% } %>
-            <% if (currentKeyword) { %><input type="hidden" name="q" value="<%= currentKeyword %>"><% } %>
-            <% if (currentPriceRange) { %><input type="hidden" name="price_range" value="<%= currentPriceRange %>"><% } %>
-
-            <div class="relative">
-                <select name="sort" onchange="this.form.submit()"
-                        class="appearance-none bg-stone-100/90 hover:bg-stone-200/90 border border-stone-200 text-xs font-bold text-slate-700 rounded-xl pl-3 pr-8 py-1.5 focus:outline-none cursor-pointer transition">
-                    <option value="latest"     <%= currentSort === 'latest'     ? 'selected' : '' %>><%= lang === 'en' ? 'Newest' : 'Mới nhất' %></option>
-                    <option value="featured"   <%= currentSort === 'featured'   ? 'selected' : '' %>><%= lang === 'en' ? 'Featured' : 'Nổi bật' %></option>
-                    <option value="price_asc"  <%= currentSort === 'price_asc'  ? 'selected' : '' %>><%= lang === 'en' ? 'Price: Low → High' : 'Giá: Thấp → Cao' %></option>
-                    <option value="price_desc" <%= currentSort === 'price_desc' ? 'selected' : '' %>><%= lang === 'en' ? 'Price: High → Low' : 'Giá: Cao → Thấp' %></option>
-                    <option value="name_asc"   <%= currentSort === 'name_asc'   ? 'selected' : '' %>><%= lang === 'en' ? 'Name: A → Z' : 'Tên: A → Z' %></option>
-                </select>
-                <i class="fa-solid fa-chevron-down absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[10px] pointer-events-none"></i>
-            </div>
-        </form>
+    <!-- Đếm tổng sản phẩm -->
+    <div class="flex items-center justify-between px-1 text-xs text-neutral-500">
+        <span>
+            <%= lang === 'en' ? 'Showing' : 'Hiển thị' %>
+            <strong class="text-neutral-900 font-semibold"><%= products.length %></strong> / <%= totalProducts %>
+            <%= lang === 'en' ? 'designs' : 'thiết kế' %>
+        </span>
     </div>
 
-    <!-- EMPTY STATE -->
+    <!-- ===== 5. EMPTY STATE ===== -->
     <% if (products.length === 0) { %>
-        <div class="bg-white rounded-[2rem] p-12 sm:p-20 text-center space-y-4 border border-stone-200/80 shadow-sm max-w-xl mx-auto my-8">
-            <div class="w-16 h-16 rounded-full bg-stone-100 flex items-center justify-center mx-auto text-brand-900">
-                <i class="fa-solid fa-hat-cowboy-side text-2xl"></i>
+        <div class="bg-white rounded-2xl p-12 sm:p-16 text-center space-y-4 border border-neutral-200 max-w-xl mx-auto my-8">
+            <div class="w-14 h-14 rounded-2xl bg-[#FDF4F5] text-[#6E1423] flex items-center justify-center mx-auto">
+                <i class="fa-solid fa-bag-shopping text-xl"></i>
             </div>
-            <h3 class="text-lg font-bold text-slate-800"><%= lang === 'en' ? 'No matching products found' : 'Không tìm thấy sản phẩm phù hợp' %></h3>
-            <p class="text-xs text-slate-500 max-w-sm mx-auto">
-                <%= lang === 'en' ? 'No hats match the current filters or keyword.' : 'Không có mẫu nón nào khớp với bộ lọc hoặc từ khóa hiện tại.' %>
+            <h3 class="font-serif font-semibold text-xl text-neutral-900">
+                <%= lang === 'en' ? 'No matching designs found' : 'Không tìm thấy thiết kế phù hợp' %>
+            </h3>
+            <p class="text-sm text-neutral-500 max-w-sm mx-auto">
+                <%= lang === 'en' ? 'No fashion pieces match the current filters or keyword.' : 'Không có mẫu thời trang nào khớp với bộ lọc hoặc từ khóa hiện tại.' %>
             </p>
             <div class="pt-2">
-                <a href="/sanpham" class="inline-flex items-center gap-2 bg-brand-900 text-white text-xs font-bold px-5 py-2.5 rounded-full hover:bg-brand-800 transition shadow-sm">
-                    <i class="fa-solid fa-rotate-left text-[11px]"></i> <%= lang === 'en' ? 'View all products' : 'Xem tất cả sản phẩm' %>
+                <a href="/sanpham" class="inline-flex items-center gap-2 bg-[#6E1423] hover:bg-[#540C18] text-white text-xs font-semibold uppercase tracking-[0.14em] px-6 py-3 rounded-full transition shadow-sm">
+                    <i class="fa-solid fa-rotate-left text-[11px]"></i>
+                    <span><%= lang === 'en' ? 'View all products' : 'Xem tất cả sản phẩm' %></span>
                 </a>
             </div>
         </div>
     <% } else { %>
 
-        <!-- STANDARD TAILWIND PRODUCTS GRID (EXACT TEMPLATE) -->
-        <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+        <!-- ===== 6. LƯỚI SẢN PHẨM LOOKBOOK 3:4 (PHONG CÁCH CHÂU ANH) ===== -->
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10">
             <% products.forEach((product) => { %>
-                <% 
+                <%
                     const numGia = typeof product.gia === 'number' ? product.gia : parseFloat(product.gia || 0);
                     const numGiaCu = product.gia_cu ? (typeof product.gia_cu === 'number' ? product.gia_cu : parseFloat(product.gia_cu)) : null;
                     const discountPercent = (numGiaCu && numGiaCu > numGia) ? Math.round(((numGiaCu - numGia) / numGiaCu) * 100) : null;
                     const productName = (lang === 'en' && product.ten_sanpham_en) ? product.ten_sanpham_en : product.ten_sanpham;
-                    const materialName = _tMat(product.chat_lieu || 'Cotton Twill 100%').toUpperCase();
+                    const materialName = _tMat(product.chat_lieu || 'Châu Anh');
+                    const mainImg = product.hinh_anh || 'chauanh_p1_1.jpg';
+                    const secondImg = (Array.isArray(product.hinh_anh_phu) && product.hinh_anh_phu.length > 0) ? product.hinh_anh_phu[0] : null;
                 %>
-                
-                <div class="group relative flex flex-col justify-between overflow-hidden rounded-3xl bg-[#FBFBFA] border border-stone-200/80 p-3 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-                    <!-- Khung ảnh sản phẩm -->
-                    <div class="relative aspect-square w-full overflow-hidden rounded-2xl bg-stone-100">
-                        <a href="/sanphamchitiet/<%= product._id %>" class="w-full h-full block">
-                            <img 
-                                src="/content/<%= product.hinh_anh || 'modern_black.jpg' %>" 
-                                onerror="this.onerror=null; this.src='/content/modern_black.jpg';"
-                                alt="<%= productName %>" 
-                                class="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+
+                <article class="group flex flex-col">
+                    <!-- Khung ảnh dọc 3:4 chuẩn thời trang cao cấp -->
+                    <div class="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-neutral-100 border border-neutral-100">
+                        <a href="/sanphamchitiet/<%= product._id %>" class="block w-full h-full">
+                            <img
+                                src="/content/<%= mainImg %>"
+                                onerror="this.onerror=null; this.src='/content/chauanh_p1_1.jpg';"
+                                alt="<%= productName %>"
+                                class="h-full w-full object-cover object-top transition-all duration-700 ease-out <%= secondImg ? 'group-hover:opacity-0' : 'group-hover:scale-[1.04]' %>"
                                 loading="lazy"
                             />
+                            <% if (secondImg) { %>
+                                <img
+                                    src="/content/<%= secondImg %>"
+                                    onerror="this.style.display='none';"
+                                    alt="<%= productName %>"
+                                    class="absolute inset-0 h-full w-full object-cover object-top opacity-0 transition-all duration-700 ease-out group-hover:opacity-100 group-hover:scale-[1.03]"
+                                    loading="lazy"
+                                />
+                            <% } %>
                         </a>
-                        
-                        <!-- Top-left Badge: Material -->
-                        <span class="absolute top-2.5 left-2.5 rounded-full bg-black/60 px-3 py-1 text-[11px] font-medium tracking-wide text-white backdrop-blur-md">
-                            <%= materialName %>
-                        </span>
 
-                        <!-- Top-right Badge: Sale -->
-                        <% if (discountPercent) { %>
-                            <span class="absolute top-2.5 right-2.5 rounded-full bg-rose-500/90 px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                                -<%= discountPercent %>% OFF
+                        <!-- Nhãn chất liệu tối giản -->
+                        <% if (product.chat_lieu) { %>
+                            <span class="absolute top-3 left-3 rounded-full bg-white/90 backdrop-blur-sm px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.10em] text-neutral-700 border border-neutral-200/70">
+                                <%= materialName %>
                             </span>
                         <% } %>
-                    </div>
 
-                    <!-- Thông tin sản phẩm & Nút thao tác -->
-                    <div class="mt-3 flex items-end justify-between px-1.5 pb-1">
-                        <div>
-                            <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-500 line-clamp-1">
-                                <a href="/sanphamchitiet/<%= product._id %>" class="hover:text-black transition">
-                                    <%= _tMat(product.chat_lieu) || productName %>
-                                </a>
-                            </p>
-                            <p class="text-base font-bold text-stone-900">
-                                <%= numGia.toLocaleString('vi-VN') %>₫
-                            </p>
+                        <!-- Nhãn giảm giá đỏ đô -->
+                        <% if (discountPercent) { %>
+                            <span class="absolute top-3 right-3 rounded-full bg-[#6E1423] px-2.5 py-1 text-[10px] font-semibold tracking-wider text-white">
+                                -<%= discountPercent %>%
+                            </span>
+                        <% } %>
+
+                        <!-- Nút thêm nhanh vào giỏ (hiện mượt khi hover trên desktop) -->
+                        <div class="absolute inset-x-3 bottom-3 opacity-100 sm:opacity-0 sm:translate-y-2 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 transition-all duration-300">
+                            <button type="button" onclick="addToCartCatalog('<%= product._id %>')"
+                                    class="w-full py-2.5 px-4 rounded-full bg-white/95 hover:bg-[#6E1423] text-neutral-900 hover:text-white border border-neutral-200/80 hover:border-[#6E1423] backdrop-blur-sm text-[11px] font-semibold uppercase tracking-[0.12em] shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                                    title="<%= t.add_to_cart || 'Thêm vào giỏ' %>">
+                                <i class="fa-solid fa-bag-shopping text-[11px]"></i>
+                                <span><%= lang === 'en' ? 'Add to Bag' : 'Thêm vào giỏ' %></span>
+                            </button>
                         </div>
-
-                        <!-- Nút thao tác (Thêm nhanh vào giỏ hàng) -->
-                        <button onclick="addToCartCatalog('<%= product._id %>')"
-                                class="inline-flex items-center gap-1.5 rounded-full bg-stone-800 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-black shadow-sm active:scale-95"
-                                title="<%= t.add_to_cart || 'Thêm vào giỏ' %>">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-                            </svg>
-                            <span><%= t.add_to_cart_short || (lang === 'en' ? '+ Cart' : '+ Giỏ') %></span>
-                        </button>
                     </div>
-                </div>
+
+                    <!-- Thông tin sản phẩm tối giản -->
+                    <div class="pt-3.5 space-y-1 text-center sm:text-left px-0.5">
+                        <h2 class="text-sm font-medium text-neutral-900 leading-snug line-clamp-1 group-hover:text-[#6E1423] transition-colors">
+                            <a href="/sanphamchitiet/<%= product._id %>"><%= productName %></a>
+                        </h2>
+                        <div class="flex items-center justify-center sm:justify-start gap-2">
+                            <span class="text-sm font-semibold text-[#6E1423]">
+                                <%= numGia.toLocaleString('vi-VN') %>₫
+                            </span>
+                            <% if (numGiaCu && numGiaCu > numGia) { %>
+                                <span class="text-xs text-neutral-400 line-through">
+                                    <%= numGiaCu.toLocaleString('vi-VN') %>₫
+                                </span>
+                            <% } %>
+                        </div>
+                    </div>
+                </article>
             <% }) %>
         </div>
 
-        <!-- PAGINATION -->
+        <!-- ===== 7. PHÂN TRANG ===== -->
         <% if (totalPages > 1) { %>
-        <nav class="flex items-center justify-center gap-1.5 pt-8 pb-4" aria-label="Pagination">
+        <nav class="flex items-center justify-center gap-2 pt-8 pb-4" aria-label="Pagination">
             <% if (currentPage > 1) { %>
                 <a href="/sanpham?p=<%= currentPage - 1 %>&sort=<%= currentSort %>&material=<%= encodeURIComponent(currentMaterial || '') %>&category=<%= currentCategory %>&q=<%= currentKeyword %>&price_range=<%= currentPriceRange %>"
-                   class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-slate-600 bg-white border border-stone-200 hover:bg-stone-50 transition shadow-2xs">
+                   class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold text-neutral-600 bg-white border border-neutral-200 hover:border-[#6E1423] hover:text-[#6E1423] transition">
                     <i class="fa-solid fa-chevron-left text-[10px]"></i>
                 </a>
             <% } %>
@@ -290,18 +318,18 @@
             <% for (let p = 1; p <= totalPages; p++) { %>
                 <% if (p === 1 || p === totalPages || (p >= currentPage - 2 && p <= currentPage + 2)) { %>
                     <a href="/sanpham?p=<%= p %>&sort=<%= currentSort %>&material=<%= encodeURIComponent(currentMaterial || '') %>&category=<%= currentCategory %>&q=<%= currentKeyword %>&price_range=<%= currentPriceRange %>"
-                       class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition <%= currentPage === p ? 'bg-brand-900 text-white shadow-sm ring-1 ring-brand-900' : 'bg-white text-slate-700 hover:bg-stone-50 border border-stone-200 shadow-2xs' %>"
+                       class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold transition <%= currentPage === p ? 'bg-[#6E1423] text-white shadow-sm' : 'bg-white text-neutral-700 hover:border-[#6E1423] hover:text-[#6E1423] border border-neutral-200' %>"
                        <%= currentPage === p ? 'aria-current="page"' : '' %>>
                         <%= p %>
                     </a>
                 <% } else if (p === currentPage - 3 || p === currentPage + 3) { %>
-                    <span class="w-7 text-center text-xs text-stone-400">...</span>
+                    <span class="w-7 text-center text-xs text-neutral-400">...</span>
                 <% } %>
             <% } %>
 
             <% if (currentPage < totalPages) { %>
                 <a href="/sanpham?p=<%= currentPage + 1 %>&sort=<%= currentSort %>&material=<%= encodeURIComponent(currentMaterial || '') %>&category=<%= currentCategory %>&q=<%= currentKeyword %>&price_range=<%= currentPriceRange %>"
-                   class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-slate-600 bg-white border border-stone-200 hover:bg-stone-50 transition shadow-2xs">
+                   class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold text-neutral-600 bg-white border border-neutral-200 hover:border-[#6E1423] hover:text-[#6E1423] transition">
                     <i class="fa-solid fa-chevron-right text-[10px]"></i>
                 </a>
             <% } %>
@@ -317,20 +345,30 @@ async function addToCartCatalog(productId) {
     try {
         const res = await fetch('/api/cart/add', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
             body: JSON.stringify({ product_id: productId, quantity: 1 }),
         });
         const data = await res.json();
-        if (data.requireColor) {
-            window.location.href = `/sanphamchitiet/${productId}`;
+        if (data.requireLogin) {
+            if (typeof showToast === 'function') showToast(data.message || 'Vui lòng đăng nhập để thêm vào giỏ hàng!');
+            setTimeout(() => { window.location.href = '/login'; }, 900);
+            return;
+        }
+        if (data.requireSelection || data.requireColor || data.requireSize) {
+            if (typeof openQuickVariantModal === 'function') {
+                openQuickVariantModal(data);
+            } else {
+                window.location.href = `/sanphamchitiet/${productId}`;
+            }
             return;
         }
         if (data.success) {
-            if (typeof showToast === 'function') {
+            if (typeof updateHeaderCartBadge === 'function') updateHeaderCartBadge(data.cartCount);
+            if (typeof openCartDrawer === 'function') {
+                openCartDrawer(data, productId);
+            } else if (typeof showToast === 'function') {
                 showToast('<%= t.toast_added_cart %>');
             }
-            const badge = document.getElementById('cart-counter');
-            if (badge) badge.textContent = data.cartCount;
         } else {
             if (typeof showToast === 'function') {
                 showToast(data.message || 'Không thể thêm vào giỏ hàng', 'error');

@@ -24,7 +24,7 @@ export const getLogin = (req, res) => {
 
     req.session.save(() => {
         res.render('dangNhap', {
-            title: 'Đăng Nhập — H-CAP',
+            title: 'Đăng Nhập — Châu Anh',
             error,
             success,
             page: 'login'
@@ -249,7 +249,7 @@ export const getRegister = (req, res) => {
 
     req.session.save(() => {
         res.render('dangKy', {
-            title: 'Đăng Ký Tài Khoản — H-CAP',
+            title: 'Đăng Ký Tài Khoản — Châu Anh',
             error,
             success,
             old,
@@ -359,7 +359,7 @@ export const getVerifyOtp = (req, res) => {
     const remainingAttempts = Math.max(0, (pending.max_attempts || 5) - (pending.attempts || 0));
 
     res.render('xacThucOtp', {
-        title: 'Xác Thực Tài Khoản — H-CAP',
+        title: 'Xác Thực Tài Khoản — Châu Anh',
         email: pending.email,
         expiresAt: pending.otp_expires,
         remainingAttempts,
@@ -551,7 +551,7 @@ export const adminLogout = (req, res) => {
  */
 export const getForgotPassword = (req, res) => {
     res.render('quenMatKhau', {
-        title: 'Quên Mật Khẩu — H-CAP',
+        title: 'Quên Mật Khẩu — Châu Anh',
         error: req.session.auth_error || null,
         success: req.session.auth_success || null,
         page: 'forgetpassword'
@@ -608,7 +608,7 @@ export const getResetPassword = async (req, res) => {
         const email = req.query.email || req.session.reset_email || '';
 
         res.render('datLaiMatKhau', {
-            title: 'Nhập Mã PIN & Đặt Lại Mật Khẩu — H-CAP',
+            title: 'Nhập Mã PIN & Đặt Lại Mật Khẩu — Châu Anh',
             email,
             error: req.session.auth_error || null,
             success: req.session.auth_success || null,
@@ -637,7 +637,7 @@ export const postResetPassword = async (req, res) => {
 
         if (!cleanPin || cleanPin.length !== 6 || isNaN(cleanPin)) {
             return res.render('datLaiMatKhau', {
-                title: 'Nhập Mã PIN & Đặt Lại Mật Khẩu — H-CAP',
+                title: 'Nhập Mã PIN & Đặt Lại Mật Khẩu — Châu Anh',
                 email: cleanEmail,
                 error: 'Vui lòng nhập chính xác Mã PIN gồm 6 chữ số!',
                 success: null,
@@ -647,7 +647,7 @@ export const postResetPassword = async (req, res) => {
 
         if (!password || password.length < 6) {
             return res.render('datLaiMatKhau', {
-                title: 'Nhập Mã PIN & Đặt Lại Mật Khẩu — H-CAP',
+                title: 'Nhập Mã PIN & Đặt Lại Mật Khẩu — Châu Anh',
                 email: cleanEmail,
                 error: 'Mật khẩu mới phải có ít nhất 6 ký tự!',
                 success: null,
@@ -657,7 +657,7 @@ export const postResetPassword = async (req, res) => {
 
         if (password !== confirm_password) {
             return res.render('datLaiMatKhau', {
-                title: 'Nhập Mã PIN & Đặt Lại Mật Khẩu — H-CAP',
+                title: 'Nhập Mã PIN & Đặt Lại Mật Khẩu — Châu Anh',
                 email: cleanEmail,
                 error: 'Mật khẩu xác nhận không trùng khớp!',
                 success: null,
@@ -674,7 +674,7 @@ export const postResetPassword = async (req, res) => {
 
         if (!user) {
             return res.render('datLaiMatKhau', {
-                title: 'Nhập Mã PIN & Đặt Lại Mật Khẩu — H-CAP',
+                title: 'Nhập Mã PIN & Đặt Lại Mật Khẩu — Châu Anh',
                 email: cleanEmail,
                 error: 'Mã PIN 6 số không chính xác hoặc đã hết hạn (15 phút)!',
                 success: null,

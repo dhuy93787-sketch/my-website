@@ -18,10 +18,10 @@ export const getActiveMailProvider = () => {
 
 export const isMailerConfigured = () => Boolean(getActiveMailProvider());
 
-// Tách tên hiển thị và email từ chuỗi dạng '"H.CAP" <email@gmail.com>'
+// Tách tên hiển thị và email từ chuỗi dạng '"Châu Anh" <email@gmail.com>'
 const parseSender = (fromStr) => {
     const fallbackEmail = (process.env.MAIL_FROM_EMAIL || process.env.SMTP_USER || process.env.MAIL_USER || '').trim();
-    const fallbackName = (process.env.MAIL_FROM_NAME || 'H.CAP Luxury').trim();
+    const fallbackName = (process.env.MAIL_FROM_NAME || 'Châu Anh').trim();
     if (!fromStr) return { name: fallbackName, email: fallbackEmail };
     const match = fromStr.match(/^\s*"?([^"<]*)"?\s*<([^>]+)>\s*$/);
     if (match) {
@@ -338,10 +338,10 @@ const formatVND = (amount) => {
 };
 
 /**
- * Từ điển ánh xạ ảnh nón online chuẩn HTTPS (phục vụ hiển thị email không bao giờ bị vỡ ảnh)
+ * Từ điển ánh xạ ảnh sản phẩm online chuẩn HTTPS (phục vụ hiển thị email không bao giờ bị vỡ ảnh)
  */
 const ONLINE_PRODUCT_FALLBACKS = {
-    'modern_black.jpg': 'https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=400&q=80',
+    'chauanh_p1_1.jpg': 'https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=400&q=80',
     'camo_street.jpg': 'https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=400&q=80',
     'sport_white.jpg': 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80',
     'leather_gray.jpg': 'https://images.unsplash.com/photo-1495121605193-b116b5b9c5d0?auto=format&fit=crop&w=400&q=80',
@@ -363,10 +363,13 @@ const getImageUrl = (imgPath, baseUrl) => {
 };
 
 /**
- * Mẫu khung chuẩn (Email Layout Wrapper) cho tất cả email thương hiệu H-CAP
+ * Mẫu khung chuẩn (Email Layout Wrapper) cho tất cả email thương hiệu Châu Anh
+ * Thiết kế tối giản cao cấp: Trắng tinh khiết (#FFFFFF) & Đỏ Đô (#540C18 / #6E1423) ánh vàng champagne
  */
-const renderEmailShell = ({ title, preheader = '', bannerTitle = 'H.CAP LUXURY', bannerSub = 'Bộ Sưu Tập Nón Thời Trang Cao Cấp', contentHtml, baseUrl = 'http://localhost:3000' }) => {
+const renderEmailShell = ({ title, preheader = '', bannerTitle = 'CHÂU ANH', bannerSub = 'Thời Trang Thiết Kế Cao Cấp', contentHtml, baseUrl = 'http://localhost:3000' }) => {
     const senderUser = process.env.SMTP_USER || process.env.MAIL_USER || 'dhuy93788@gmail.com';
+    const cleanBannerTitle = String(bannerTitle || 'CHÂU ANH').replace(/\s*LUXURY\s*/gi, ' ').trim() || 'CHÂU ANH';
+    const cleanBannerSub = String(bannerSub || 'Thời Trang Thiết Kế Cao Cấp').replace(/Thời Trang Thiết Kế Cao Cấp/gi, 'Thời Trang Thiết Kế Cao Cấp').trim();
     return `
     <!DOCTYPE html>
     <html lang="vi">
@@ -375,40 +378,54 @@ const renderEmailShell = ({ title, preheader = '', bannerTitle = 'H.CAP LUXURY',
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>${title}</title>
     </head>
-    <body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b; -webkit-font-smoothing: antialiased;">
-        ${preheader ? `<div style="display: none; max-height: 0px; overflow: hidden; opacity: 0; font-size: 1px; line-height: 1px; color: #f1f5f9;">${preheader}</div>` : ''}
-        <table cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #f1f5f9; padding: 30px 10px;">
+    <body style="margin: 0; padding: 0; background-color: #F7F7F7; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #171717; -webkit-font-smoothing: antialiased;">
+        ${preheader ? `<div style="display: none; max-height: 0px; overflow: hidden; opacity: 0; font-size: 1px; line-height: 1px; color: #F7F7F7;">${preheader}</div>` : ''}
+        <table cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #F7F7F7; padding: 32px 12px;">
             <tr>
                 <td align="center">
-                    <table cellpadding="0" cellspacing="0" border="0" width="600" style="max-width: 600px; width: 100%; background-color: #ffffff; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04); border: 1px solid #e2e8f0;">
-                        
-                        <!-- Biểu ngữ đầu trang (Header Banner) -->
+                    <table cellpadding="0" cellspacing="0" border="0" width="600" style="max-width: 600px; width: 100%; background-color: #FFFFFF; border-radius: 18px; overflow: hidden; box-shadow: 0 12px 32px -8px rgba(84, 12, 24, 0.12); border: 1px solid #EAEAEA;">
+
+                        <!-- Header Đỏ Đô & Monogram chữ A Châu Anh -->
                         <tr>
-                            <td style="background: linear-gradient(135deg, #064e3b 0%, #065f46 50%, #047857 100%); padding: 32px 30px; text-align: center;">
-                                <div style="display: inline-block; padding: 5px 14px; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); border-radius: 9999px; color: #a7f3d0; font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px;">
-                                    ★ LUXURY HEADWEAR STUDIO ★
+                            <td style="background: linear-gradient(135deg, #3B0811 0%, #540C18 52%, #6E1423 100%); padding: 36px 32px 32px; text-align: center; border-bottom: 2px solid #F3D9A4;">
+                                <div style="display: inline-block; width: 46px; height: 46px; line-height: 46px; border-radius: 14px; background-color: #FFFFFF; color: #6E1423; font-family: Georgia, 'Times New Roman', serif; font-size: 26px; font-style: italic; font-weight: 700; margin-bottom: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);">
+                                    A
                                 </div>
-                                <h1 style="margin: 0; color: #ffffff; font-size: 24px; font-weight: 900; letter-spacing: 1px;">${bannerTitle}</h1>
-                                <p style="margin: 6px 0 0; color: #d1fae5; font-size: 13px;">${bannerSub}</p>
+                                <div style="font-family: Georgia, 'Times New Roman', serif; font-size: 12px; font-weight: 700; letter-spacing: 5px; color: #F3D9A4; text-transform: uppercase; margin-bottom: 10px;">
+                                    CHÂU ANH
+                                </div>
+                                <h1 style="margin: 0; color: #FFFFFF; font-family: Georgia, 'Times New Roman', serif; font-size: 23px; font-weight: 600; letter-spacing: 0.4px; line-height: 1.35;">
+                                    ${cleanBannerTitle}
+                                </h1>
+                                <div style="width: 44px; height: 1.5px; background-color: #F3D9A4; margin: 12px auto 10px; opacity: 0.75;"></div>
+                                <p style="margin: 0; color: rgba(255,255,255,0.85); font-size: 13px; letter-spacing: 0.3px;">
+                                    ${cleanBannerSub}
+                                </p>
                             </td>
                         </tr>
 
-                        <!-- Main Content Body -->
+                        <!-- Nội dung chính nền trắng tinh khiết -->
                         <tr>
-                            <td style="padding: 28px 30px 20px;">
+                            <td style="padding: 32px 32px 26px; background-color: #FFFFFF;">
                                 ${contentHtml}
                             </td>
                         </tr>
 
-                        <!-- Chân trang email thương hiệu (Footer) -->
+                        <!-- Chân trang thương hiệu Châu Anh -->
                         <tr>
-                            <td style="background-color: #0f172a; padding: 25px 30px; text-align: center; color: #94a3b8; font-size: 12px; line-height: 1.6;">
-                                <div style="font-weight: 800; color: #ffffff; font-size: 13px; margin-bottom: 4px; letter-spacing: 0.5px;">H.CAP LUXURY HEADWEAR STORE</div>
-                                <div>📍 704/60 Hương Lộ 2, P. Bình Trị Đông, Q. Bình Tân, TP. Hồ Chí Minh</div>
-                                <div>📞 Hotline 24/7: <b style="color: #34d399;">0354 717 445</b> | Email: <b style="color: #ffffff;">${senderUser}</b></div>
-                                <div style="margin-top: 10px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px; color: #64748b; font-size: 11px;">
-                                    Website chính thức: <a href="${baseUrl}" style="color: #34d399; text-decoration: none;">${baseUrl}</a><br>
-                                    © 2026 H-CAP Brand. Bản quyền thuộc về H.CAP Luxury Vietnam.
+                            <td style="background-color: #3B0811; padding: 26px 30px; text-align: center; color: rgba(255,255,255,0.78); font-size: 12px; line-height: 1.7;">
+                                <div style="font-family: Georgia, 'Times New Roman', serif; font-weight: 700; color: #FFFFFF; font-size: 14px; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 6px;">
+                                    CHÂU ANH
+                                </div>
+                                <div style="color: rgba(255,255,255,0.8);">Tân Bình, Thành phố Hồ Chí Minh</div>
+                                <div style="margin-top: 2px;">
+                                    Hotline: <a href="tel:0354717445" style="color: #F3D9A4; font-weight: 700; text-decoration: none;">0354 717 445</a>
+                                    &nbsp;•&nbsp;
+                                    Email: <a href="mailto:${senderUser}" style="color: #FFFFFF; font-weight: 600; text-decoration: none;">${senderUser}</a>
+                                </div>
+                                <div style="margin-top: 12px; border-top: 1px solid rgba(243, 217, 164, 0.2); padding-top: 12px; color: rgba(255,255,255,0.55); font-size: 11px;">
+                                    Website chính thức: <a href="${baseUrl}" style="color: #F3D9A4; text-decoration: none;">${baseUrl}</a><br>
+                                    © 2026 Châu Anh. All rights reserved.
                                 </div>
                             </td>
                         </tr>
@@ -440,43 +457,38 @@ export const sendRegisterOtpEmail = async ({ email, ho_ten, otp }) => {
         const senderUser = process.env.MAIL_FROM_EMAIL || process.env.SMTP_USER || process.env.MAIL_USER;
         const code = otp ? otp.toString().trim() : '';
 
-        const htmlContent = `
-        <!DOCTYPE html>
-        <html lang="vi">
-        <head>
-            <meta charset="UTF-8">
-            <title>Mã xác thực OTP</title>
-        </head>
-        <body style="margin: 0; padding: 25px 15px; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;">
-            <div style="max-width: 460px; margin: 0 auto; background-color: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; padding: 32px 24px; text-align: center; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);">
-                <div style="font-size: 22px; font-weight: 900; color: #064e3b; letter-spacing: 2px; margin-bottom: 20px;">
-                    H.CAP
+        const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
+        const htmlContent = renderEmailShell({
+            title: 'Mã xác thực OTP — Châu Anh',
+            preheader: `Mã xác thực OTP của bạn là ${code} (hiệu lực 5 phút)`,
+            bannerTitle: 'Xác Thực Tài Khoản',
+            bannerSub: 'Bảo mật đăng ký thành viên Châu Anh',
+            baseUrl,
+            contentHtml: `
+                <div style="text-align: center;">
+                    <p style="font-size: 15px; color: #262626; margin: 0 0 10px; line-height: 1.6;">
+                        Xin chào <b style="color: #540C18;">${ho_ten || 'Quý khách'}</b>,
+                    </p>
+                    <p style="font-size: 14px; color: #525252; margin: 0 0 22px; line-height: 1.6;">
+                        Cảm ơn bạn đã đăng ký tài khoản tại <b>Châu Anh</b>. Vui lòng nhập mã xác thực OTP bên dưới để hoàn tất:
+                    </p>
+                    <div style="display: inline-block; background-color: #FDF4F5; border: 1.5px dashed #6E1423; border-radius: 14px; padding: 16px 34px; margin: 6px 0 22px;">
+                        <span style="font-family: 'Courier New', Courier, monospace; font-size: 36px; font-weight: 800; letter-spacing: 8px; color: #540C18; display: inline-block;">
+                            ${code}
+                        </span>
+                    </div>
+                    <p style="font-size: 12.5px; color: #737373; margin: 0; line-height: 1.7;">
+                        Mã có hiệu lực trong vòng <b style="color: #6E1423;">5 phút</b>.<br>
+                        Vui lòng tuyệt đối không chia sẻ mã này cho bất kỳ ai.
+                    </p>
                 </div>
-
-                <p style="font-size: 15px; color: #334155; margin: 0 0 16px; font-weight: 600;">
-                    Mã xác thực OTP của bạn là:
-                </p>
-
-                <!-- MÃ OTP HIỂN THỊ RÕ RÀNG -->
-                <div style="display: inline-block; background-color: #ecfdf5; border: 2px dashed #059669; border-radius: 12px; padding: 14px 28px; margin: 10px 0 20px;">
-                    <span style="font-family: 'Courier New', Courier, monospace; font-size: 38px; font-weight: 900; letter-spacing: 8px; color: #064e3b; display: inline-block;">
-                        ${code}
-                    </span>
-                </div>
-
-                <p style="font-size: 13px; color: #64748b; margin: 0; line-height: 1.6;">
-                    Mã có hiệu lực trong vòng <b>5 phút</b>.<br>
-                    Vui lòng không cung cấp mã này cho bất kỳ ai.
-                </p>
-            </div>
-        </body>
-        </html>
-        `;
+            `
+        });
 
         const mailOptions = {
-            from: `"H.CAP" <${senderUser}>`,
+            from: `"Châu Anh" <${senderUser}>`,
             to: recipientEmail,
-            subject: `[H.CAP] Mã xác thực của bạn: ${code}`,
+            subject: `[Châu Anh] Mã xác thực của bạn: ${code}`,
             text: `Mã xác thực OTP của bạn là: ${code}\n\nMã có hiệu lực trong vòng 5 phút. Vui lòng không chia sẻ mã này cho bất kỳ ai.`,
             html: htmlContent
         };
@@ -516,17 +528,17 @@ export const sendWelcomeEmail = async (user) => {
                 Xin chào ${userName},
             </p>
             <p style="margin: 0 0 20px; font-size: 14px; line-height: 1.6; color: #475569;">
-                Chúc mừng bạn đã tạo thành công tài khoản thành viên tại <b>H-CAP</b>! Từ nay, bạn có thể dễ dàng theo dõi đơn hàng, lưu lại giỏ hàng và tham gia các chương trình ưu đãi độc quyền.
+                Chúc mừng bạn đã tạo thành công tài khoản thành viên tại <b>Châu Anh</b>! Từ nay, bạn có thể dễ dàng theo dõi đơn hàng, lưu lại giỏ hàng và tham gia các chương trình ưu đãi độc quyền.
             </p>
 
-            <div style="background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%); border: 2px dashed #059669; border-radius: 16px; padding: 20px; text-align: center; margin: 24px 0;">
-                <div style="font-size: 12px; font-weight: 800; color: #047857; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px;">
+            <div style="background: linear-gradient(135deg, #FDF4F5 0%, #f0fdf4 100%); border: 2px dashed #6E1423; border-radius: 16px; padding: 20px; text-align: center; margin: 24px 0;">
+                <div style="font-size: 12px; font-weight: 800; color: #6E1423; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px;">
                     🎁 MÃ QUÀ TẶNG THÀNH VIÊN MỚI
                 </div>
-                <div style="font-size: 26px; font-weight: 900; color: #064e3b; letter-spacing: 3px; font-family: monospace; padding: 6px 0;">
+                <div style="font-size: 26px; font-weight: 900; color: #540C18; letter-spacing: 3px; font-family: monospace; padding: 6px 0;">
                     HCAPNEW10
                 </div>
-                <div style="font-size: 13px; color: #059669; margin-top: 4px; font-weight: 600;">
+                <div style="font-size: 13px; color: #6E1423; margin-top: 4px; font-weight: 600;">
                     Giảm ngay 10.000đ cho đơn hàng đầu tiên của bạn
                 </div>
             </div>
@@ -538,30 +550,30 @@ export const sendWelcomeEmail = async (user) => {
                 <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: #475569; line-height: 1.8;">
                     <li>Tích lũy lịch sử đơn hàng và cập nhật vận đơn nhanh chóng.</li>
                     <li>Tham gia <b>Vòng Quay May Mắn (Gamification)</b> mỗi ngày nhận voucher.</li>
-                    <li>Trải nghiệm <b>AI Stylist 4.0</b> tư vấn nón chuẩn phong cách khuôn mặt.</li>
+                    <li>Trải nghiệm <b>AI Stylist 4.0</b> tư vấn trang phục chuẩn phong cách khuôn mặt.</li>
                 </ul>
             </div>
 
             <div style="text-align: center; margin: 28px 0 10px;">
-                <a href="${baseUrl}/sanpham" style="display: inline-block; background-color: #064e3b; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 800; padding: 14px 32px; border-radius: 12px; box-shadow: 0 4px 12px rgba(6, 78, 59, 0.25);">
+                <a href="${baseUrl}/sanpham" style="display: inline-block; background-color: #540C18; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 800; padding: 14px 32px; border-radius: 12px; box-shadow: 0 4px 12px rgba(6, 78, 59, 0.25);">
                     🛒 Khám Phá Bộ Sưu Tập Ngay
                 </a>
             </div>
         `;
 
         const htmlContent = renderEmailShell({
-            title: `Chào mừng ${userName} gia nhập đại gia đình H-CAP!`,
-            preheader: `Chào mừng bạn đến với H-CAP! Tặng bạn mã HCAPNEW10 cho đơn đầu tiên`,
+            title: `Chào mừng ${userName} gia nhập đại gia đình Châu Anh!`,
+            preheader: `Chào mừng bạn đến với Châu Anh! Tặng bạn mã HCAPNEW10 cho đơn đầu tiên`,
             bannerTitle: 'CHÀO MỪNG THÀNH VIÊN MỚI',
-            bannerSub: 'Bộ Sưu Tập Nón & Mũ Thời Trang Độc Bản',
+            bannerSub: 'thiết kế thời trang & Mũ Thời Trang Độc Bản',
             contentHtml,
             baseUrl
         });
 
         const mailOptions = {
-            from: `"H.CAP Headwear" <${senderUser}>`,
+            from: `"Châu Anh Fashion" <${senderUser}>`,
             to: recipientEmail,
-            subject: `🎉 [H.CAP] Chào mừng ${userName} gia nhập đại gia đình H-CAP! Tặng mã giảm giá`,
+            subject: `🎉 [Châu Anh] Chào mừng ${userName} gia nhập đại gia đình Châu Anh! Tặng mã giảm giá`,
             html: htmlContent
         };
 
@@ -603,8 +615,8 @@ export const sendPasswordResetEmail = async (email, pin, userName = 'Quý khách
         </head>
         <body style="margin: 0; padding: 25px 15px; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;">
             <div style="max-width: 460px; margin: 0 auto; background-color: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; padding: 32px 24px; text-align: center; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);">
-                <div style="font-size: 22px; font-weight: 900; color: #064e3b; letter-spacing: 2px; margin-bottom: 20px;">
-                    H.CAP
+                <div style="font-size: 22px; font-weight: 900; color: #540C18; letter-spacing: 2px; margin-bottom: 20px;">
+                    Châu Anh
                 </div>
 
                 <p style="font-size: 15px; color: #334155; margin: 0 0 16px; font-weight: 600;">
@@ -612,8 +624,8 @@ export const sendPasswordResetEmail = async (email, pin, userName = 'Quý khách
                 </p>
 
                 <!-- MÃ PIN HIỂN THỊ RÕ RÀNG -->
-                <div style="display: inline-block; background-color: #ecfdf5; border: 2px dashed #059669; border-radius: 12px; padding: 14px 28px; margin: 10px 0 20px;">
-                    <span style="font-family: 'Courier New', Courier, monospace; font-size: 38px; font-weight: 900; letter-spacing: 8px; color: #064e3b; display: inline-block;">
+                <div style="display: inline-block; background-color: #FDF4F5; border: 2px dashed #6E1423; border-radius: 12px; padding: 14px 28px; margin: 10px 0 20px;">
+                    <span style="font-family: 'Courier New', Courier, monospace; font-size: 38px; font-weight: 900; letter-spacing: 8px; color: #540C18; display: inline-block;">
                         ${code}
                     </span>
                 </div>
@@ -628,9 +640,9 @@ export const sendPasswordResetEmail = async (email, pin, userName = 'Quý khách
         `;
 
         const mailOptions = {
-            from: `"H.CAP" <${senderUser}>`,
+            from: `"Châu Anh" <${senderUser}>`,
             to: recipientEmail,
-            subject: `[H.CAP] Mã xác thực đặt lại mật khẩu của bạn: ${code}`,
+            subject: `[Châu Anh] Mã xác thực đặt lại mật khẩu của bạn: ${code}`,
             text: `Mã xác thực đặt lại mật khẩu của bạn là: ${code}\n\nMã có hiệu lực trong vòng 15 phút. Vui lòng không chia sẻ mã này cho bất kỳ ai.`,
             html: htmlContent
         };
@@ -665,31 +677,31 @@ export const sendPasswordChangedSuccessEmail = async (user) => {
 
         const contentHtml = `
             <div style="text-align: center; margin-bottom: 20px;">
-                <div style="display: inline-block; width: 56px; height: 56px; line-height: 56px; border-radius: 50%; background-color: #ecfdf5; color: #059669; font-size: 28px;">
+                <div style="display: inline-block; width: 56px; height: 56px; line-height: 56px; border-radius: 50%; background-color: #FDF4F5; color: #6E1423; font-size: 28px;">
                     ✓
                 </div>
             </div>
             <p style="margin: 0 0 14px; font-size: 15px; color: #0f172a;">Xin chào <b>${userName}</b>,</p>
             <p style="margin: 0 0 18px; font-size: 13px; line-height: 1.6; color: #475569;">
-                Mật khẩu tài khoản H-CAP của bạn vừa được cập nhật thành công vào lúc <b>${changeTime}</b>.
+                Mật khẩu tài khoản Châu Anh của bạn vừa được cập nhật thành công vào lúc <b>${changeTime}</b>.
             </p>
             <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin: 20px 0; font-size: 13px; color: #334155;">
                 <div>Tài khoản email: <b>${recipientEmail}</b></div>
-                <div style="margin-top: 6px;">Trạng thái: <span style="color: #059669; font-weight: 700;">Đã đổi mật khẩu mới</span></div>
+                <div style="margin-top: 6px;">Trạng thái: <span style="color: #6E1423; font-weight: 700;">Đã đổi mật khẩu mới</span></div>
             </div>
             <div style="background-color: #fef2f2; border: 1px solid #fee2e2; border-radius: 10px; padding: 12px 16px; margin-top: 20px; font-size: 12px; color: #991b1b;">
                 ⚠️ <b>Cảnh báo bảo mật:</b> Nếu bạn KHÔNG thực hiện thao tác này, vui lòng truy cập website đặt lại mật khẩu ngay hoặc liên hệ Hotline: <b>0354 717 445</b> để khóa tài khoản khẩn cấp!
             </div>
             <div style="text-align: center; margin-top: 25px;">
-                <a href="${baseUrl}/login" style="display: inline-block; background-color: #064e3b; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 700; padding: 12px 28px; border-radius: 10px;">
+                <a href="${baseUrl}/login" style="display: inline-block; background-color: #540C18; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 700; padding: 12px 28px; border-radius: 10px;">
                     Đăng Nhập Ngay
                 </a>
             </div>
         `;
 
         const htmlContent = renderEmailShell({
-            title: `Thông Báo Đổi Mật Khẩu Thành Công — H-CAP`,
-            preheader: `Mật khẩu tài khoản H-CAP của bạn đã được thay đổi thành công`,
+            title: `Thông Báo Đổi Mật Khẩu Thành Công — Châu Anh`,
+            preheader: `Mật khẩu tài khoản Châu Anh của bạn đã được thay đổi thành công`,
             bannerTitle: 'BẢO MẬT TÀI KHOẢN',
             bannerSub: 'Thông Báo Cập Nhật Mật Khẩu',
             contentHtml,
@@ -697,9 +709,9 @@ export const sendPasswordChangedSuccessEmail = async (user) => {
         });
 
         const mailOptions = {
-            from: `"H.CAP Security" <${senderUser}>`,
+            from: `"Châu Anh Security" <${senderUser}>`,
             to: recipientEmail,
-            subject: `🛡️ [H.CAP] Thông báo: Mật khẩu tài khoản của bạn đã được thay đổi`,
+            subject: `🛡️ [Châu Anh] Thông báo: Mật khẩu tài khoản của bạn đã được thay đổi`,
             html: htmlContent
         };
 
@@ -753,7 +765,7 @@ export const sendOrderConfirmationEmail = async (order) => {
 
         const productRowsHtml = (order.san_pham || []).map((item, idx) => {
             let imgUrl = '';
-            const rawImg = (item.hinh_anh || 'modern_black.jpg').toString().trim();
+            const rawImg = (item.hinh_anh || 'chauanh_p1_1.jpg').toString().trim();
 
             if (rawImg.startsWith('http://') || rawImg.startsWith('https://')) {
                 imgUrl = rawImg;
@@ -805,8 +817,8 @@ export const sendOrderConfirmationEmail = async (order) => {
 
         const contentHtml = `
             <!-- Huy hiệu trạng thái đơn hàng -->
-            <div style="background-color: #ecfdf5; border: 1px dashed #059669; border-radius: 12px; padding: 16px 20px; text-align: center; margin-bottom: 24px;">
-                <div style="color: #047857; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">🎉 ĐẶT HÀNG THÀNH CÔNG</div>
+            <div style="background-color: #FDF4F5; border: 1px dashed #6E1423; border-radius: 12px; padding: 16px 20px; text-align: center; margin-bottom: 24px;">
+                <div style="color: #6E1423; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">🎉 ĐẶT HÀNG THÀNH CÔNG</div>
                 <div style="color: #0f172a; font-size: 20px; font-weight: 800; margin: 4px 0;">Mã Đơn: #${order.ma_donhang}</div>
                 <div style="color: #64748b; font-size: 12px;">Thời gian: ${formattedDate}</div>
             </div>
@@ -833,7 +845,7 @@ export const sendOrderConfirmationEmail = async (order) => {
                             </tr>
                             <tr>
                                 <td style="color: #64748b; padding-bottom: 4px;">Thanh toán:</td>
-                                <td style="font-weight: 700; color: #047857; padding-bottom: 4px;">${paymentLabel}</td>
+                                <td style="font-weight: 700; color: #6E1423; padding-bottom: 4px;">${paymentLabel}</td>
                             </tr>
                             ${order.ghi_chu ? `
                             <tr>
@@ -848,7 +860,7 @@ export const sendOrderConfirmationEmail = async (order) => {
 
             <!-- Bảng danh sách sản phẩm trong đơn -->
             <h3 style="margin: 0 0 12px; color: #0f172a; font-size: 15px; font-weight: 700;">
-                🧢 Danh Sách Sản Phẩm (${(order.san_pham || []).length})
+                ✨ Danh Sách Sản Phẩm (${(order.san_pham || []).length})
             </h3>
             <table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse: collapse; margin-bottom: 20px;">
                 <thead>
@@ -877,12 +889,12 @@ export const sendOrderConfirmationEmail = async (order) => {
                 <tr>
                     <td style="padding: 4px 0;">Phí vận chuyển:</td>
                     <td align="right" style="font-weight: 600; color: #0f172a;">
-                        ${order.phi_van_chuyen === 0 ? '<span style="color: #059669; font-weight: 700;">Miễn phí (Freeship)</span>' : formatVND(order.phi_van_chuyen)}
+                        ${order.phi_van_chuyen === 0 ? '<span style="color: #6E1423; font-weight: 700;">Miễn phí (Freeship)</span>' : formatVND(order.phi_van_chuyen)}
                     </td>
                 </tr>
                 <tr style="border-top: 2px solid #e2e8f0;">
                     <td style="padding: 12px 0 4px; font-size: 16px; font-weight: 800; color: #0f172a;">TỔNG THANH TOÁN:</td>
-                    <td align="right" style="padding: 12px 0 4px; font-size: 20px; font-weight: 900; color: #047857;">
+                    <td align="right" style="padding: 12px 0 4px; font-size: 20px; font-weight: 900; color: #6E1423;">
                         ${formatVND(order.tong_thanh_toan)}
                     </td>
                 </tr>
@@ -890,25 +902,25 @@ export const sendOrderConfirmationEmail = async (order) => {
 
             <!-- Nút liên kết tra cứu đơn hàng -->
             <div style="text-align: center; margin: 10px 0 15px;">
-                <a href="${baseUrl}/my-orders" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #059669 0%, #047857 100%); color: #ffffff; font-size: 14px; font-weight: 700; text-decoration: none; padding: 14px 32px; border-radius: 9999px; box-shadow: 0 4px 14px rgba(5, 150, 105, 0.4); text-transform: uppercase; letter-spacing: 0.5px;">
+                <a href="${baseUrl}/my-orders" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #6E1423 0%, #6E1423 100%); color: #ffffff; font-size: 14px; font-weight: 700; text-decoration: none; padding: 14px 32px; border-radius: 9999px; box-shadow: 0 4px 14px rgba(5, 150, 105, 0.4); text-transform: uppercase; letter-spacing: 0.5px;">
                     🔍 Tra Cứu & Theo Dõi Đơn Hàng
                 </a>
             </div>
         `;
 
         const htmlContent = renderEmailShell({
-            title: `Xác Nhận Đơn Hàng #${order.ma_donhang} — H-CAP`,
-            preheader: `Cảm ơn bạn đã đặt đơn hàng #${order.ma_donhang} tại H-CAP Studio`,
-            bannerTitle: 'H.CAP STUDIO',
-            bannerSub: 'Cảm ơn bạn đã tin chọn nón thời trang cao cấp độc bản',
+            title: `Xác Nhận Đơn Hàng #${order.ma_donhang} — Châu Anh`,
+            preheader: `Cảm ơn bạn đã đặt đơn hàng #${order.ma_donhang} tại Châu Anh Studio`,
+            bannerTitle: 'Châu Anh STUDIO',
+            bannerSub: 'Cảm ơn bạn đã tin chọn thời trang thiết kế',
             contentHtml,
             baseUrl
         });
 
         const mailOptions = {
-            from: `"H.CAP Luxury Headwear" <${senderUser}>`,
+            from: `"Châu Anh" <${senderUser}>`,
             to: recipientEmail,
-            subject: `🧢 [H.CAP] Xác nhận đơn hàng thành công #${order.ma_donhang} - Cảm ơn quý khách!`,
+            subject: `✨ [Châu Anh] Xác nhận đơn hàng thành công #${order.ma_donhang} - Cảm ơn quý khách!`,
             html: htmlContent,
             attachments: emailAttachments
         };
@@ -944,12 +956,12 @@ export const sendOrderStatusUpdateEmail = async ({ order, newStatus, trackingNum
             'cho_xu_ly': { label: 'Chờ Xử Lý', color: '#d97706', bg: '#fef3c7', icon: '⏳', desc: 'Đơn hàng của bạn đang được nhân viên chuẩn bị và đóng gói cẩn thận.' },
             'dang_xu_ly': { label: 'Đang Xử Lý & Đóng Gói', color: '#2563eb', bg: '#dbeafe', icon: '📦', desc: 'Sản phẩm đã được chọn lọc và đang được đóng hộp cao cấp.' },
             'dang_giao': { label: 'Đang Giao Hàng', color: '#0284c7', bg: '#e0f2fe', icon: '🚚', desc: 'Kiện hàng đã được giao cho đơn vị vận chuyển và đang trên đường tới bạn.' },
-            'hoan_thanh': { label: 'Giao Hàng Thành Công', color: '#059669', bg: '#ecfdf5', icon: '🎉', desc: 'Đơn hàng đã được giao thành công. Chúc bạn có trải nghiệm tuyệt vời cùng H-CAP!' },
-            'da_giao': { label: 'Giao Hàng Thành Công', color: '#059669', bg: '#ecfdf5', icon: '✅', desc: 'Đơn hàng đã được giao thành công.' },
+            'hoan_thanh': { label: 'Giao Hàng Thành Công', color: '#6E1423', bg: '#FDF4F5', icon: '🎉', desc: 'Đơn hàng đã được giao thành công. Chúc bạn có trải nghiệm tuyệt vời cùng Châu Anh!' },
+            'da_giao': { label: 'Giao Hàng Thành Công', color: '#6E1423', bg: '#FDF4F5', icon: '✅', desc: 'Đơn hàng đã được giao thành công.' },
             'da_huy': { label: 'Đơn Hàng Đã Hủy', color: '#dc2626', bg: '#fee2e2', icon: '❌', desc: 'Đơn hàng đã được hủy trên hệ thống.' }
         };
 
-        const currentStatus = statusMap[newStatus] || { label: newStatus, color: '#059669', bg: '#ecfdf5', icon: '📦', desc: 'Đơn hàng của bạn đã được cập nhật trạng thái mới.' };
+        const currentStatus = statusMap[newStatus] || { label: newStatus, color: '#6E1423', bg: '#FDF4F5', icon: '📦', desc: 'Đơn hàng của bạn đã được cập nhật trạng thái mới.' };
         const tracking = trackingNumber || order.ma_van_don || '';
         const shippingCarrier = carrier || order.don_vi_vc || 'Đơn vị chuyển phát tiêu chuẩn';
 
@@ -989,7 +1001,7 @@ export const sendOrderStatusUpdateEmail = async ({ order, newStatus, trackingNum
                 ` : ''}
                 <tr>
                     <td style="color: #64748b;">Tổng thanh toán:</td>
-                    <td style="font-weight: 800; color: #059669;">${formatVND(order.tong_thanh_toan)}</td>
+                    <td style="font-weight: 800; color: #6E1423;">${formatVND(order.tong_thanh_toan)}</td>
                 </tr>
                 ${note ? `
                 <tr>
@@ -1000,7 +1012,7 @@ export const sendOrderStatusUpdateEmail = async ({ order, newStatus, trackingNum
             </table>
 
             <div style="text-align: center; margin: 20px 0 10px;">
-                <a href="${baseUrl}/my-orders" style="display: inline-block; background-color: #064e3b; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 800; padding: 13px 30px; border-radius: 9999px; box-shadow: 0 4px 12px rgba(6, 78, 59, 0.25);">
+                <a href="${baseUrl}/my-orders" style="display: inline-block; background-color: #540C18; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 800; padding: 13px 30px; border-radius: 9999px; box-shadow: 0 4px 12px rgba(6, 78, 59, 0.25);">
                     🔍 Xem Chi Tiết Hành Trình Đơn Hàng
                 </a>
             </div>
@@ -1016,9 +1028,9 @@ export const sendOrderStatusUpdateEmail = async ({ order, newStatus, trackingNum
         });
 
         const mailOptions = {
-            from: `"H.CAP Logistics" <${senderUser}>`,
+            from: `"Châu Anh Logistics" <${senderUser}>`,
             to: recipientEmail,
-            subject: `📦 [H.CAP] Đơn hàng #${order.ma_donhang} đã chuyển sang: ${currentStatus.label}`,
+            subject: `📦 [Châu Anh] Đơn hàng #${order.ma_donhang} đã chuyển sang: ${currentStatus.label}`,
             html: htmlContent
         };
 
@@ -1065,16 +1077,16 @@ export const sendOrderCancelledEmail = async ({ order, reason = 'Theo yêu cầu
                 <div><b>Lý do hủy đơn:</b> <span style="color: #b91c1c;">${reason}</span></div>
                 <div style="margin-top: 8px;"><b>Tổng giá trị đơn:</b> ${formatVND(order.tong_thanh_toan)}</div>
                 <div style="margin-top: 8px; font-size: 12px; color: #64748b;">
-                    Nếu bạn đã thanh toán trực tuyến qua PayOS hoặc chuyển khoản ngân hàng, bộ phận kế toán H-CAP sẽ liên hệ xác minh và tiến hành hoàn tiền cho bạn trong vòng 24 - 48 giờ làm việc.
+                    Nếu bạn đã thanh toán trực tuyến qua PayOS hoặc chuyển khoản ngân hàng, bộ phận kế toán Châu Anh sẽ liên hệ xác minh và tiến hành hoàn tiền cho bạn trong vòng 24 - 48 giờ làm việc.
                 </div>
             </div>
 
             <p style="font-size: 13px; color: #475569; line-height: 1.6;">
-                Rất tiếc vì sự bất tiện này. Bạn luôn có thể ghé thăm lại cửa hàng trực tuyến H-CAP để khám phá những mẫu nón mới nhất!
+                Rất tiếc vì sự bất tiện này. Bạn luôn có thể ghé thăm lại cửa hàng trực tuyến Châu Anh để khám phá những thiết kế thời trang mới nhất!
             </p>
 
             <div style="text-align: center; margin: 25px 0 10px;">
-                <a href="${baseUrl}/sanpham" style="display: inline-block; background-color: #064e3b; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 800; padding: 13px 30px; border-radius: 9999px;">
+                <a href="${baseUrl}/sanpham" style="display: inline-block; background-color: #540C18; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 800; padding: 13px 30px; border-radius: 9999px;">
                     🛒 Xem Thêm Sản Phẩm Khác
                 </a>
             </div>
@@ -1082,7 +1094,7 @@ export const sendOrderCancelledEmail = async ({ order, reason = 'Theo yêu cầu
 
         const htmlContent = renderEmailShell({
             title: `Thông Báo Hủy Đơn Hàng #${order.ma_donhang}`,
-            preheader: `Đơn hàng #${order.ma_donhang} của bạn đã được hủy trên hệ thống H-CAP`,
+            preheader: `Đơn hàng #${order.ma_donhang} của bạn đã được hủy trên hệ thống Châu Anh`,
             bannerTitle: 'THÔNG BÁO HỦY ĐƠN HÀNG',
             bannerSub: `Chi tiết hủy đơn #${order.ma_donhang}`,
             contentHtml,
@@ -1090,9 +1102,9 @@ export const sendOrderCancelledEmail = async ({ order, reason = 'Theo yêu cầu
         });
 
         const mailOptions = {
-            from: `"H.CAP Support" <${senderUser}>`,
+            from: `"Châu Anh Support" <${senderUser}>`,
             to: recipientEmail,
-            subject: `❌ [H.CAP] Thông báo hủy đơn hàng #${order.ma_donhang}`,
+            subject: `❌ [Châu Anh] Thông báo hủy đơn hàng #${order.ma_donhang}`,
             html: htmlContent
         };
 
@@ -1126,7 +1138,7 @@ export const sendFeedbackThankYouEmail = async ({ feedback }) => {
         const contentHtml = `
             <p style="margin: 0 0 14px; font-size: 15px; color: #0f172a;">Xin chào <b>${userName}</b>,</p>
             <p style="margin: 0 0 16px; font-size: 13px; line-height: 1.6; color: #475569;">
-                H.CAP Studio đã nhận được ý kiến đóng góp của bạn. Chúng tôi chân thành cảm ơn bạn đã dành thời gian chia sẻ trải nghiệm để giúp H.CAP hoàn thiện chất lượng dịch vụ mỗi ngày!
+                Châu Anh Studio đã nhận được ý kiến đóng góp của bạn. Chúng tôi chân thành cảm ơn bạn đã dành thời gian chia sẻ trải nghiệm để giúp Châu Anh hoàn thiện chất lượng dịch vụ mỗi ngày!
             </p>
 
             <div style="background-color: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0; padding: 18px 20px; margin: 20px 0;">
@@ -1140,13 +1152,13 @@ export const sendFeedbackThankYouEmail = async ({ feedback }) => {
             </div>
 
             <p style="font-size: 13px; color: #475569; line-height: 1.6;">
-                Bộ phận chăm sóc khách hàng của H-CAP sẽ đọc kỹ và phản hồi sớm nhất nếu bạn cần giải đáp thắc mắc hoặc hỗ trợ xử lý đơn hàng.
+                Bộ phận chăm sóc khách hàng của Châu Anh sẽ đọc kỹ và phản hồi sớm nhất nếu bạn cần giải đáp thắc mắc hoặc hỗ trợ xử lý đơn hàng.
             </p>
         `;
 
         const htmlContent = renderEmailShell({
-            title: `H.CAP Cảm Ơn Đóng Góp Ý Kiến Của Bạn`,
-            preheader: `Cảm ơn bạn đã gửi phản hồi tới H.CAP Luxury Headwear`,
+            title: `Châu Anh Cảm Ơn Đóng Góp Ý Kiến Của Bạn`,
+            preheader: `Cảm ơn bạn đã gửi phản hồi tới Châu Anh`,
             bannerTitle: 'TIẾP NHẬN PHẢN HỒI',
             bannerSub: 'Chân thành cảm ơn ý kiến đóng góp của bạn',
             contentHtml,
@@ -1154,9 +1166,9 @@ export const sendFeedbackThankYouEmail = async ({ feedback }) => {
         });
 
         const mailOptions = {
-            from: `"H.CAP Care" <${senderUser}>`,
+            from: `"Châu Anh Care" <${senderUser}>`,
             to: recipientEmail,
-            subject: `💌 [H.CAP] Cảm ơn bạn đã gửi ý kiến đóng góp cho chúng tôi!`,
+            subject: `💌 [Châu Anh] Cảm ơn bạn đã gửi ý kiến đóng góp cho chúng tôi!`,
             html: htmlContent
         };
 
@@ -1174,7 +1186,7 @@ export const sendFeedbackThankYouEmail = async ({ feedback }) => {
 /**
  * 9. Gửi email phản hồi trực tiếp từ Quản trị viên tới ý kiến khách hàng
  */
-export const sendFeedbackReplyEmail = async ({ feedback, replyContent, adminName = 'H.CAP Customer Care' }) => {
+export const sendFeedbackReplyEmail = async ({ feedback, replyContent, adminName = 'Châu Anh Customer Care' }) => {
     try {
         const recipientEmail = feedback ? (feedback.email || '').trim() : '';
         if (!recipientEmail || !recipientEmail.includes('@')) {
@@ -1190,13 +1202,13 @@ export const sendFeedbackReplyEmail = async ({ feedback, replyContent, adminName
         const contentHtml = `
             <p style="margin: 0 0 14px; font-size: 15px; color: #0f172a;">Xin chào <b>${userName}</b>,</p>
             <p style="margin: 0 0 16px; font-size: 13px; line-height: 1.6; color: #475569;">
-                Liên quan đến ý kiến đóng góp của bạn gửi cho H-CAP vào ngày <b>${new Date(feedback.created_at || Date.now()).toLocaleDateString('vi-VN')}</b>, đại diện bộ phận Quản trị & CSKH H.CAP xin phép phản hồi như sau:
+                Liên quan đến ý kiến đóng góp của bạn gửi cho Châu Anh vào ngày <b>${new Date(feedback.created_at || Date.now()).toLocaleDateString('vi-VN')}</b>, đại diện bộ phận Quản trị & CSKH Châu Anh xin phép phản hồi như sau:
             </p>
 
             <!-- Hộp nội dung phản hồi từ ban quản trị -->
-            <div style="background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%); border-left: 4px solid #059669; border-radius: 12px; padding: 20px; margin: 20px 0;">
-                <div style="font-size: 12px; font-weight: 800; color: #047857; text-transform: uppercase; margin-bottom: 8px;">
-                    💬 PHẢN HỒI TỪ BAN QUẢN TRỊ H-CAP:
+            <div style="background: linear-gradient(135deg, #FDF4F5 0%, #f0fdf4 100%); border-left: 4px solid #6E1423; border-radius: 12px; padding: 20px; margin: 20px 0;">
+                <div style="font-size: 12px; font-weight: 800; color: #6E1423; text-transform: uppercase; margin-bottom: 8px;">
+                    💬 PHẢN HỒI TỪ BAN QUẢN TRỊ Châu Anh:
                 </div>
                 <div style="font-size: 14px; color: #0f172a; line-height: 1.7; white-space: pre-line;">
 ${replyContent}
@@ -1212,13 +1224,13 @@ ${replyContent}
             </div>
 
             <p style="font-size: 13px; color: #475569; line-height: 1.6;">
-                Nếu có thêm bất kỳ câu hỏi hoặc cần hỗ trợ thêm, bạn có thể trả lời trực tiếp email này hoặc gọi đến số hotline: <b style="color: #059669;">0354 717 445</b>.
+                Nếu có thêm bất kỳ câu hỏi hoặc cần hỗ trợ thêm, bạn có thể trả lời trực tiếp email này hoặc gọi đến số hotline: <b style="color: #6E1423;">0354 717 445</b>.
             </p>
         `;
 
         const htmlContent = renderEmailShell({
-            title: `Phản Hồi Từ H.CAP Tới ${userName}`,
-            preheader: `H.CAP xin gửi phản hồi về ý kiến đóng góp của bạn`,
+            title: `Phản Hồi Từ Châu Anh Tới ${userName}`,
+            preheader: `Châu Anh xin gửi phản hồi về ý kiến đóng góp của bạn`,
             bannerTitle: 'PHẢN HỒI Ý KIẾN KHÁCH HÀNG',
             bannerSub: 'Chăm sóc & Lắng nghe khách hàng',
             contentHtml,
@@ -1226,9 +1238,9 @@ ${replyContent}
         });
 
         const mailOptions = {
-            from: `"H.CAP Customer Care" <${senderUser}>`,
+            from: `"Châu Anh Customer Care" <${senderUser}>`,
             to: recipientEmail,
-            subject: `💬 [H.CAP] Phản hồi ý kiến đóng góp của bạn từ Ban Quản Trị`,
+            subject: `💬 [Châu Anh] Phản hồi ý kiến đóng góp của bạn từ Ban Quản Trị`,
             html: htmlContent
         };
 
@@ -1262,16 +1274,16 @@ export const sendSystemTestEmail = async (targetEmail) => {
         const currentTime = new Date().toLocaleString('vi-VN');
 
         const contentHtml = `
-            <div style="background-color: #ecfdf5; border: 2px solid #059669; border-radius: 16px; padding: 24px; text-align: center; margin-bottom: 24px;">
+            <div style="background-color: #FDF4F5; border: 2px solid #6E1423; border-radius: 16px; padding: 24px; text-align: center; margin-bottom: 24px;">
                 <div style="font-size: 36px; margin-bottom: 8px;">🚀</div>
-                <div style="font-size: 13px; font-weight: 800; color: #047857; text-transform: uppercase; letter-spacing: 1.5px;">
+                <div style="font-size: 13px; font-weight: 800; color: #6E1423; text-transform: uppercase; letter-spacing: 1.5px;">
                     KIỂM TRA HỆ THỐNG EMAIL THÀNH CÔNG
                 </div>
                 <div style="font-size: 22px; font-weight: 900; color: #0f172a; margin: 8px 0;">
                     Kết Nối SMTP Hoạt Động Hoàn Hảo!
                 </div>
                 <div style="font-size: 13px; color: #475569; max-width: 440px; margin: 0 auto;">
-                    Hệ thống gửi email tự động của <b>H.CAP Luxury Headwear</b> đã được kiểm tra và hoạt động chuẩn xác 100%.
+                    Hệ thống gửi email tự động của <b>Châu Anh</b> đã được kiểm tra và hoạt động chuẩn xác 100%.
                 </div>
             </div>
 
@@ -1283,7 +1295,7 @@ export const sendSystemTestEmail = async (targetEmail) => {
                 </tr>
                 <tr>
                     <td style="color: #64748b;">Tài khoản gửi (Sender):</td>
-                    <td style="font-weight: 700; color: #047857; font-family: monospace;">${senderUser}</td>
+                    <td style="font-weight: 700; color: #6E1423; font-family: monospace;">${senderUser}</td>
                 </tr>
                 <tr>
                     <td style="color: #64748b;">Máy chủ SMTP Host:</td>
@@ -1291,7 +1303,7 @@ export const sendSystemTestEmail = async (targetEmail) => {
                 </tr>
                 <tr>
                     <td style="color: #64748b;">Trạng thái Template:</td>
-                    <td style="font-weight: 700; color: #059669;">HTML Responsive Brand 2026 Ready ✓</td>
+                    <td style="font-weight: 700; color: #6E1423;">HTML Responsive Brand 2026 Ready ✓</td>
                 </tr>
                 <tr>
                     <td style="color: #64748b;">Địa chỉ web gốc:</td>
@@ -1312,18 +1324,18 @@ export const sendSystemTestEmail = async (targetEmail) => {
         `;
 
         const htmlContent = renderEmailShell({
-            title: `[H.CAP TEST] Kiểm Tra Kết Nối Email Hệ Thống Hoàn Hảo`,
-            preheader: `Email thử nghiệm hệ thống H-CAP Luxury gửi thành công lúc ${currentTime}`,
+            title: `[Châu Anh TEST] Kiểm Tra Kết Nối Email Hệ Thống Hoàn Hảo`,
+            preheader: `Email thử nghiệm hệ thống Châu Anh gửi thành công lúc ${currentTime}`,
             bannerTitle: 'KIỂM TRA HỆ THỐNG GỬI MAIL',
-            bannerSub: 'H-CAP Luxury Mailer Diagnostic Tool',
+            bannerSub: 'Châu Anh Mailer Diagnostic Tool',
             contentHtml,
             baseUrl
         });
 
         const mailOptions = {
-            from: `"H.CAP System Test" <${senderUser}>`,
+            from: `"Châu Anh System Test" <${senderUser}>`,
             to: recipientEmail,
-            subject: `✨ [H.CAP TEST] Kiểm tra hệ thống email hoàn chỉnh — ${currentTime}`,
+            subject: `✨ [Châu Anh TEST] Kiểm tra hệ thống email hoàn chỉnh — ${currentTime}`,
             html: htmlContent
         };
 

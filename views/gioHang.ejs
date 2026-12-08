@@ -5,7 +5,7 @@
     <!-- ===== TIÊU ĐỀ TRANG ===== -->
     <div class="text-center space-y-2 py-4 mb-8">
         <span class="text-xs font-bold text-emerald-700 uppercase tracking-widest"><%= t.cart_tag || (lang === 'en' ? 'Shopping' : 'Mua Sắm') %></span>
-        <h1 class="text-3xl sm:text-4xl font-serif font-black text-[#0D3B2C]"><%= t.your_cart || (lang === 'en' ? 'Your Shopping Cart' : 'Giỏ Hàng Của Bạn') %></h1>
+        <h1 class="text-3xl sm:text-4xl font-serif font-black text-[#540C18]"><%= t.your_cart || (lang === 'en' ? 'Your Shopping Cart' : 'Giỏ Hàng Của Bạn') %></h1>
         <p class="text-xs sm:text-sm text-slate-500"><%= t.cart_subtitle || (lang === 'en' ? 'Review your selected items before checkout.' : 'Kiểm tra lại sản phẩm trước khi thanh toán.') %></p>
     </div>
 
@@ -19,7 +19,7 @@
                 <img src="/content/<%= item.hinh_anh %>" alt="<%= (lang === 'en' && item.ten_sanpham_en) ? item.ten_sanpham_en : item.ten_sanpham %>"
                     class="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-xl border border-slate-200 flex-shrink-0" />
                 <div class="flex-1 min-w-0 space-y-0.5 sm:space-y-1">
-                    <h3 class="font-bold text-[#0D3B2C] text-xs sm:text-sm truncate"><%= (lang === 'en' && item.ten_sanpham_en) ? item.ten_sanpham_en : item.ten_sanpham %></h3>
+                    <h3 class="font-bold text-[#540C18] text-xs sm:text-sm truncate"><%= (lang === 'en' && item.ten_sanpham_en) ? item.ten_sanpham_en : item.ten_sanpham %></h3>
                     <p class="text-[11px] sm:text-xs text-slate-500"><%= t.color_label || (lang === 'en' ? 'Color' : 'Màu') %>: <%= translateColor(item.mau_sac) %> | <%= t.size_label || 'Size' %>: <%= translateSize(item.kich_thuoc) %></p>
                     <p class="text-emerald-700 font-bold text-xs sm:text-sm">
                         <%= formatMoney(item.gia) %>
@@ -37,7 +37,7 @@
         <!-- ===== TÓM TẮT ĐƠN HÀNG ===== -->
         <div class="space-y-4">
             <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 sm:p-6 space-y-4 sticky top-24">
-                <h2 class="font-bold text-[#0D3B2C] text-base sm:text-lg"><%= t.order_summary || (lang === 'en' ? 'Order Summary' : 'Tóm Tắt Đơn Hàng') %></h2>
+                <h2 class="font-bold text-[#540C18] text-base sm:text-lg"><%= t.order_summary || (lang === 'en' ? 'Order Summary' : 'Tóm Tắt Đơn Hàng') %></h2>
                 <div class="flex justify-between text-xs sm:text-sm text-slate-600">
                     <span><%= t.subtotal || (lang === 'en' ? 'Subtotal:' : 'Tạm tính:') %></span>
                     <span class="font-semibold">
@@ -50,7 +50,7 @@
                     <span>- <%= formatMoney(discount) %></span>
                 </div>
                 <% } %>
-                <div class="flex justify-between font-bold text-[#0D3B2C] border-t pt-3 text-sm sm:text-base">
+                <div class="flex justify-between font-bold text-[#540C18] border-t pt-3 text-sm sm:text-base">
                     <span><%= t.total || (lang === 'en' ? 'Total:' : 'Tổng cộng:') %></span>
                     <span class="text-emerald-700 text-base sm:text-lg">
                         <%= formatMoney(total) %>
@@ -144,7 +144,7 @@
                 <% } %>
 
                 <a href="/order"
-                    class="block w-full text-center bg-[#0D3B2C] text-white py-3 sm:py-3.5 rounded-2xl font-bold text-xs sm:text-sm hover:bg-emerald-900 transition shadow-md shadow-emerald-950/10">
+                    class="block w-full text-center bg-[#540C18] text-white py-3 sm:py-3.5 rounded-2xl font-bold text-xs sm:text-sm hover:bg-emerald-900 transition shadow-md shadow-emerald-950/10">
                     <%= t.cart_proceed_checkout || (lang === 'en' ? 'Proceed to Checkout →' : 'Tiến Hành Thanh Toán →') %>
                 </a>
                 <a href="/sanpham" class="block text-center text-xs text-slate-400 hover:text-emerald-700 transition">
@@ -159,7 +159,7 @@
     <div class="text-center py-20 space-y-4">
         <div class="text-6xl">🛒</div>
         <h2 class="text-xl font-bold text-slate-600"><%= t.cart_empty_title || (lang === 'en' ? 'Your shopping cart is empty' : 'Giỏ hàng của bạn đang trống') %></h2>
-        <p class="text-sm text-slate-400"><%= t.cart_empty_desc || (lang === 'en' ? 'Explore our exclusive handcrafted hat collection at H-CAP!' : 'Hãy khám phá bộ sưu tập nón độc bản của H-CAP nhé!') %></p>
+        <p class="text-sm text-slate-400"><%= t.cart_empty_desc || (lang === 'en' ? 'Explore our exclusive handcrafted hat collection at Châu Anh!' : 'Hãy khám phá thiết kế thời trang độc bản của Châu Anh nhé!') %></p>
         <a href="/sanpham"
             class="inline-block bg-emerald-700 text-white px-8 py-3 rounded-2xl font-bold text-sm hover:bg-emerald-800 transition">
             <%= t.explore_products || (lang === 'en' ? 'Explore Products' : 'Khám Phá Sản Phẩm') %>

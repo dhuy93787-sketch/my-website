@@ -1,6 +1,8 @@
 import Product from '../models/sanPham.js';
 import Category from '../models/danhMuc.js';
 import Comment from '../models/binhLuan.js';
+import Order from '../models/donHang.js';
+import { ensureProductsTranslatedEn } from '../utils/translateToEn.js';
 
 
 export const getProducts = async (req, res) => {
@@ -26,16 +28,14 @@ export const getProducts = async (req, res) => {
 
         if (material) {
             const materialMap = {
+                'silk': 'lụa',
+                'velvet': 'nhung',
+                'tweed': 'tweed',
+                'cashmere': 'cashmere',
+                'lace': 'ren',
                 'leather': 'da',
-                'mesh': 'lưới',
                 'fabric': 'vải',
-                '100% cotton twill': 'cotton twill',
-                'cotton twill': 'cotton twill',
-                'cotton': 'cotton',
-                'khaki': 'kaki',
-                'parachute fabric': 'vải dù',
-                'wool': 'len',
-                'corduroy': 'nhung'
+                'wool': 'dạ'
             };
             const mapped = materialMap[material.trim().toLowerCase()];
             if (mapped) {
@@ -49,8 +49,14 @@ export const getProducts = async (req, res) => {
             query.danhmuc_id = isNaN(category) ? category : Number(category);
         }
 
-        // Bộ lọc khoảng giá
-        if (price_range === 'under_300') {
+        // Bộ lọc khoảng giá thời trang cao cấp (hỗ trợ cả mức mới & cũ)
+        if (price_range === 'under_1m') {
+            query.gia = { $lt: 1000000 };
+        } else if (price_range === '1m_2m') {
+            query.gia = { $gte: 1000000, $lte: 2000000 };
+        } else if (price_range === 'above_2m') {
+            query.gia = { $gt: 2000000 };
+        } else if (price_range === 'under_300') {
             query.gia = { $lt: 300000 };
         } else if (price_range === '300_600') {
             query.gia = { $gte: 300000, $lte: 600000 };
@@ -122,13 +128,18 @@ export const getProducts = async (req, res) => {
             Product.distinct('chat_lieu', { trang_thai: 1, chat_lieu: { $nin: ['', null] } }).catch(() => [])
         ]);
 
+        const isEn = res.locals.lang === 'en';
+        if (isEn) {
+            await ensureProductsTranslatedEn(products);
+        }
+
         const totalPages = Math.ceil(totalCount / limit) || 1;
 
         res.render('danhSachSanPham', {
-            title: 'Bộ Sưu Tập Nón — H-CAP Luxury',
+            title: isEn ? 'Fashion Collection — Châu Anh' : 'Bộ Sưu Tập Thời Trang — Châu Anh',
             products,
             categories,
-            materials: materials && materials.length ? materials : ['Vải', 'Da', 'Lưới'],
+            materials: materials && materials.length ? materials : ['Lụa Tơ Tằm', 'Nhung Lụa', 'Dạ Tweed', 'Da Thật'],
             currentPage: page,
             totalPages,
             totalProducts: totalCount,
@@ -145,11 +156,11 @@ export const getProducts = async (req, res) => {
         });
     } catch (error) {
         console.error('Error fetching products:', error);
-        res.status(500).render('sanpham', {
-            title: 'Bộ Sưu Tập Nón',
+        res.status(500).render('danhSachSanPham', {
+            title: 'Bộ Sưu Tập Thời Trang — Châu Anh',
             products: [],
             categories: [],
-            materials: ['Vải', 'Da', 'Lưới'],
+            materials: ['Lụa Tơ Tằm', 'Nhung Lụa', 'Dạ Tweed', 'Da Thật'],
             currentPage: 1,
             totalPages: 1,
             totalProducts: 0,
@@ -205,8 +216,14 @@ export const getProductDetail = async (req, res) => {
             Category.findOne({ _id: product.danhmuc_id }).lean()
         ]);
 
+        const isEn = res.locals.lang === 'en';
+        if (isEn) {
+            await ensureProductsTranslatedEn(product, true);
+            await ensureProductsTranslatedEn(relatedProducts);
+        }
+
         res.render('chiTietSanPham', {
-            title: `${product.ten_sanpham} — H-CAP`,
+            title: `${(isEn && product.ten_sanpham_en) ? product.ten_sanpham_en : product.ten_sanpham} — Châu Anh`,
             product,
             relatedProducts,
             comments,
@@ -289,48 +306,39 @@ export const aiStylist = async (req, res) => {
             }
         });
 
-        // 1.3 Phân tích Chất liệu
-        if (prompt.match(/da|leather|da bò|da thật|da lộn/)) intents.materials.push('da');
-        if (prompt.match(/lưới|mesh|thoáng|thoát khí|mồ hôi/)) intents.materials.push('lưới');
-        if (prompt.match(/kaki|cotton|vải kaki|vải dù|vải/)) intents.materials.push('kaki', 'vải');
-        if (prompt.match(/nhung|nhung tăm|corduroy|velvet/)) intents.materials.push('nhung');
-        if (prompt.match(/jean|denim/)) intents.materials.push('jean');
+        // 1.3 Phân tích Chất liệu thời trang cao cấp
+        if (prompt.match(/da|leather|da thật|calfskin|túi|clutch/)) intents.materials.push('da');
+        if (prompt.match(/lụa|silk|organza|satin|tơ tằm|mềm|mát/)) intents.materials.push('lụa');
+        if (prompt.match(/tweed|dạ|boucle|cashmere|khoác|vest|blazer/)) intents.materials.push('tweed', 'dạ', 'cashmere');
+        if (prompt.match(/nhung|velvet/)) intents.materials.push('nhung');
+        if (prompt.match(/ren|lace/)) intents.materials.push('ren');
 
-        // 1.4 Phân tích Dáng mặt (Face Shapes)
-        if (prompt.match(/mặt tròn|mặt to|má phúng phính|mặt bầu/)) intents.faceShapes.push('mặt tròn');
-        if (prompt.match(/mặt vuông|mặt chữ điền|quai hàm góc cạnh/)) intents.faceShapes.push('mặt vuông');
-        if (prompt.match(/mặt dài|trán cao|cằm nhọn/)) intents.faceShapes.push('mặt dài');
-        if (prompt.match(/mặt trái xoan|mặt vline/)) intents.faceShapes.push('mặt trái xoan');
-
-        // 1.5 Phân tích Phong cách & Bối cảnh sử dụng
-        if (prompt.match(/tối giản|minimalist|basic|đơn giản|công sở|đi làm|đi học|thanh lịch|nhẹ nhàng|hàn quốc/)) {
-            intents.styles.push('minimalist');
+        // 1.4 Phân tích Bối cảnh & Phong cách thời trang
+        if (prompt.match(/dạ hội|tiệc|gala|sự kiện|sang trọng|quyến rũ|đầm|váy/)) {
+            intents.styles.push('evening');
         }
-        if (prompt.match(/streetwear|đường phố|snapback|hiphop|cool|ngầu|bụi|cá tính|swag|skate|y2k/)) {
-            intents.styles.push('streetwear');
+        if (prompt.match(/công sở|blazer|vest|đi làm|thanh lịch|quý phái|tối giản|minimalist|quần/)) {
+            intents.styles.push('office');
         }
-        if (prompt.match(/vintage|cổ điển|retro|classic|quý ông|lịch lãm|luxe/)) {
-            intents.styles.push('vintage');
+        if (prompt.match(/tweed|tiểu thư|cổ điển|paris|vintage|retro|classic/)) {
+            intents.styles.push('tweed');
         }
-        if (prompt.match(/thể thao|sport|gym|chạy bộ|tennis|hoạt động|vận động/)) {
-            intents.styles.push('sport');
+        if (prompt.match(/dạo phố|nhẹ nhàng|nàng thơ|lụa|hẹn hò|trà chiều|mùa hè|du lịch/)) {
+            intents.styles.push('resort');
         }
-        if (prompt.match(/du lịch|đi biển|biển|mùa hè|chống nắng|che nắng|dã ngoại|picnic|nắng/)) {
-            intents.styles.push('travel');
-        }
-        if (prompt.match(/đà lạt|mùa đông|lạnh|giữ ấm|sapa/)) {
+        if (prompt.match(/mùa đông|thu đông|khoác|cashmere|ấm/)) {
             intents.styles.push('winter');
         }
-        if (prompt.match(/quà|tặng|sinh nhật|bạn trai|bạn gái|người yêu|couple|cặp/)) {
+        if (prompt.match(/túi|phụ kiện|quà|tặng|sinh nhật|vợ|bạn gái|mẹ|vip/)) {
             intents.styles.push('gift');
         }
 
-        // 2. Lấy danh sách toàn bộ sản phẩm đang hoạt động
+        // 2. Lấy danh sách toàn bộ thiết kế đang mở bán
         const allProducts = await Product.find({ trang_thai: 1 }).lean();
 
-        // 3. Tính điểm độ tương thích (Matching & Relevance Scoring Algorithm)
+        // 3. Tính điểm độ tương thích (Châu Anh Matching Algorithm)
         const scoredProducts = allProducts.map(product => {
-            let score = 50; // Điểm cơ sở
+            let score = 55;
             const reasons = [];
 
             const pName = (product.ten_sanpham || '').toLowerCase();
@@ -339,118 +347,75 @@ export const aiStylist = async (req, res) => {
             const pMaterial = (product.chat_lieu || '').toLowerCase();
             const pPrice = typeof product.gia === 'number' ? product.gia : parseFloat(product.gia?.toString() || '0');
 
-            // 3.1 Khớp giá
             if (intents.priceMax) {
                 if (pPrice <= intents.priceMax) {
                     score += 35;
-                    reasons.push(`Giá ${pPrice.toLocaleString('vi-VN')}₫ nằm trong ngân sách tiết kiệm`);
+                    reasons.push(`Mức giá ${pPrice.toLocaleString('vi-VN')}₫ phù hợp ngân sách`);
                 } else {
-                    score -= 40;
+                    score -= 35;
                 }
             } else if (intents.isLuxury) {
-                if (pPrice >= 300000 || pMaterial.includes('da')) {
+                if (pPrice >= 1500000) {
                     score += 35;
-                    reasons.push('Phân khúc cao cấp hoàn thiện thủ công tỉ mỉ');
+                    reasons.push('Thuộc dòng Châu Anh chế tác thủ công giới hạn');
                 }
             }
 
-            // 3.2 Khớp màu sắc
             if (intents.colors.length > 0) {
                 const hasColor = intents.colors.some(c => pColor.includes(c) || pName.includes(c) || pDesc.includes(c));
                 if (hasColor) {
                     score += 40;
-                    reasons.push(`Tone màu ${product.mau_sac || 'chuẩn'} đúng gu yêu cầu`);
+                    reasons.push(`Sắc độ ${product.mau_sac || 'chủ đạo'} tôn da và hợp gu`);
                 }
             }
 
-            // 3.3 Khớp chất liệu
             if (intents.materials.length > 0) {
                 const hasMat = intents.materials.some(m => pMaterial.includes(m) || pName.includes(m) || pDesc.includes(m));
                 if (hasMat) {
                     score += 35;
-                    reasons.push(`Chất liệu ${product.chat_lieu || 'cao cấp'} tối ưu trải nghiệm`);
+                    reasons.push(`Chất liệu ${product.chat_lieu || 'thượng hạng'} mềm mịn, đứng phom`);
                 }
             }
 
-            // 3.4 Khớp phong cách
-            if (intents.styles.includes('minimalist')) {
-                if (pName.includes('basic') || pName.includes('classic') || pColor.includes('đen') || pColor.includes('trắng') || pColor.includes('xám')) {
-                    score += 30;
-                    reasons.push('Thiết kế tối giản, dễ phối cùng sơ mi, blazer và áo thun');
-                }
+            if (intents.styles.includes('evening') && (pName.includes('đầm') || pMaterial.includes('nhung') || pMaterial.includes('ren'))) {
+                score += 40;
+                reasons.push('Phom chiết eo & chất liệu bắt sáng nhẹ tôn trọn đường cong dạ tiệc');
             }
-            if (intents.styles.includes('streetwear')) {
-                if (pName.includes('snapback') || pName.includes('camo') || pName.includes('street') || pDesc.includes('cá tính') || pDesc.includes('hiphop')) {
-                    score += 35;
-                    reasons.push('Phom dáng snapback/streetwear cứng cáp, tôn chất cool ngầu');
-                }
+            if (intents.styles.includes('office') && (pName.includes('blazer') || pName.includes('sơ mi') || pName.includes('quần'))) {
+                score += 40;
+                reasons.push('Đường cắt may sắc sảo, tôn khí chất thanh lịch nơi công sở & gặp gỡ đối tác');
             }
-            if (intents.styles.includes('vintage')) {
-                if (pMaterial.includes('da') || pName.includes('vintage') || pColor.includes('nâu') || pDesc.includes('cổ điển')) {
-                    score += 35;
-                    reasons.push('Phong cách cổ điển lịch lãm, đậm chất quý ông');
-                }
+            if (intents.styles.includes('tweed') && (pName.includes('tweed') || pMaterial.includes('tweed'))) {
+                score += 45;
+                reasons.push('Tinh thần tiểu thư Paris cổ điển với viền dệt đỏ đô sang trọng');
             }
-            if (intents.styles.includes('sport')) {
-                if (pMaterial.includes('lưới') || pName.includes('lưới') || pName.includes('thể thao') || pDesc.includes('thoáng khí')) {
-                    score += 40;
-                    reasons.push('Cấu trúc lưới thoáng mồ hôi siêu nhẹ, lý tưởng khi chạy bộ & tập luyện');
-                }
+            if (intents.styles.includes('resort') && (pMaterial.includes('lụa') || pColor.includes('kem'))) {
+                score += 35;
+                reasons.push('Lụa tơ tằm rủ nhẹ bay bổng, thanh thoát cho buổi trà chiều & dạo phố');
             }
-            if (intents.styles.includes('travel')) {
-                if (pMaterial.includes('lưới') || pMaterial.includes('kaki') || pDesc.includes('nắng') || pDesc.includes('du lịch')) {
-                    score += 30;
-                    reasons.push('Vành nón che nắng tối ưu, chống tia UV cho chuyến du lịch');
-                }
+            if (intents.styles.includes('winter') && (pName.includes('khoác') || pMaterial.includes('cashmere') || pMaterial.includes('tweed'))) {
+                score += 40;
+                reasons.push('Giữ ấm êm ái mà vẫn giữ phom dáng kiêu kỳ mùa thu đông');
             }
-            if (intents.styles.includes('winter')) {
-                if (pMaterial.includes('da') || pMaterial.includes('kaki') || pColor.includes('nâu') || pColor.includes('đen')) {
-                    score += 30;
-                    reasons.push('Giữ ấm vùng đầu tốt, cực hợp không khí se lạnh Đà Lạt / Mùa đông');
-                }
-            }
-            if (intents.styles.includes('gift')) {
-                if (product.is_featured === 1 || pPrice >= 250000 || pName.includes('signature')) {
-                    score += 35;
-                    reasons.push('Đóng hộp cao cấp nguyên vẹn form, món quà hoàn hảo cho người nhận');
-                }
+            if (intents.styles.includes('gift') && (pName.includes('túi') || pName.includes('clutch') || product.is_featured === 1)) {
+                score += 40;
+                reasons.push('Đóng hộp quà Châu Anh sang trọng, món quà tinh tế đầy đẳng cấp');
             }
 
-            // 3.5 Khớp dáng mặt
-            if (intents.faceShapes.includes('mặt tròn')) {
-                if (pName.includes('kết') || pName.includes('snapback') || pMaterial.includes('kaki') || pMaterial.includes('vải')) {
-                    score += 30;
-                    reasons.push('Chóp nón cao và vành uốn chuẩn giúp kéo dài và thon gọn đường nét gương mặt tròn');
-                }
-            }
-            if (intents.faceShapes.includes('mặt vuông')) {
-                if (pName.includes('lưỡi trai') || pDesc.includes('cong')) {
-                    score += 30;
-                    reasons.push('Vành cong mềm mại giúp làm dịu và cân bằng góc cạnh quai hàm');
-                }
-            }
-            if (intents.faceShapes.includes('mặt dài')) {
-                score += 25;
-                reasons.push('Form ôm sát vòng đầu, cân đối tỉ lệ trán và khuôn mặt');
-            }
-
-            // 3.6 Khớp từ khóa tìm kiếm tự do nếu có
             if (rawPrompt) {
                 const words = rawPrompt.toLowerCase().split(/\s+/).filter(w => w.length > 1);
                 words.forEach(word => {
-                    if (pName.includes(word)) score += 15;
+                    if (pName.includes(word)) score += 18;
                     if (pDesc.includes(word)) score += 10;
                 });
             }
 
-            // Điểm cộng sản phẩm nổi bật
             if (product.is_featured === 1) score += 10;
 
-            // Tính Match Rate %
-            const matchRate = Math.min(99, Math.max(78, Math.round((score / 170) * 100)));
-            const finalReason = reasons.length > 0 
-                ? reasons.slice(0, 2).join(' • ') 
-                : 'Form chuẩn 6 múi ôm dáng, chất liệu tuyển chọn dễ dàng phối với mọi outfit hàng ngày';
+            const matchRate = Math.min(99, Math.max(82, Math.round((score / 165) * 100)));
+            const finalReason = reasons.length > 0
+                ? reasons.slice(0, 2).join(' • ')
+                : 'Đường cắt may Châu Anh chuẩn mực, chất liệu tuyển chọn tôn khí chất thanh lịch';
 
             return {
                 ...product,
@@ -460,83 +425,44 @@ export const aiStylist = async (req, res) => {
             };
         });
 
-        // 4. Sắp xếp theo điểm tương thích cao nhất
         scoredProducts.sort((a, b) => b.score - a.score);
         const topProducts = scoredProducts.slice(0, 8);
 
-        // 5. Xây dựng Lời khuyên Stylist chi tiết & Chuyên sâu (Styling Advice)
-        let adviceTag = '✨ H-CAP Fashion Stylist AI';
+        let adviceTag = '✨ Châu Anh Stylist AI';
         let adviceText = '';
         const tips = [];
         const detectedTags = [];
 
-        if (intents.faceShapes.length > 0) {
-            const shape = intents.faceShapes[0];
-            detectedTags.push(`Dáng mặt: ${shape}`);
-            if (shape === 'mặt tròn') {
-                adviceTag = '🧢 Gợi Ý Phom Nón Tôn Dáng Cho Gương Mặt Tròn';
-                adviceText = 'Đối với gương mặt tròn hoặc đầy đặn, bí quyết là chọn nón có phần chóp cao vừa vặn (form snapback/kaki đứng form) và vành nón uốn cong nhẹ. Thiết kế này đánh lừa thị giác, tạo chiều sâu và giúp gương mặt trông thanh thoát, thon dài hơn rõ rệt.';
-                tips.push('Đội nón hơi chếch nhẹ về phía sau đỉnh đầu, tránh kéo vành nón che kín đường chân mày.');
-                tips.push('Kết hợp cùng áo thun cổ tròn/cổ chữ V tone màu tối (đen, than, navy) để tổng thể thon gọn nhất.');
-            } else if (shape === 'mặt vuông') {
-                adviceTag = '🧢 Cân Bằng Đường Nét Cho Gương Mặt Vuông';
-                adviceText = 'Gương mặt vuông có xương quai hàm sắc nét đầy nam tính. Các mẫu nón lưỡi trai với độ cong vành mềm mại sẽ giúp trung hòa các góc cạnh, đem lại vẻ ngoài thanh lịch và cân đối hoàn hảo.';
-                tips.push('Nên uốn nhẹ vành nón theo dáng cong oval tự nhiên.');
-                tips.push('Ưu tiên chất liệu kaki cotton hoặc da mềm tone màu trầm nhã nhặn.');
-            } else {
-                adviceTag = '🧢 Tôn Dáng Gương Mặt Cân Xứng';
-                adviceText = 'Cấu trúc nón H-CAP với 6 múi ôm vừa khít vòm đầu, độ sâu chóp chuẩn mực giúp tạo tỉ lệ vàng cho khuôn mặt dài hoặc trán cao.';
-                tips.push('Đội nón ngang tầm chân mày để rút ngắn khoảng cách trán, tạo sự cuốn hút.');
-            }
-        } else if (intents.styles.includes('minimalist')) {
-            detectedTags.push('Phong cách: Minimalism Tối Giản');
-            adviceTag = '🕶️ Phong Cách Minimalism — Tối Giản Mà Đẳng Cấp';
-            adviceText = 'Chủ nghĩa tối giản tập trung vào phom nón chuẩn mực, đường may giấu chỉ tinh xảo và các gam màu trung tính kinh điển (Đen, Trắng, Xám, Be). Đây là phụ kiện đắc lực giúp bạn xuất hiện chỉn chu từ chốn công sở đến buổi cà phê dạo phố.';
-            tips.push('Phối chuẩn Hàn Quốc: Nón đen/be + Áo thun trơn basic + Quần Chinos/Trousers suông + Sneaker trắng.');
-            tips.push('Đội nón xuôi theo đường chân mày để giữ vẻ lịch thiệp, hiện đại.');
-        } else if (intents.styles.includes('streetwear')) {
-            detectedTags.push('Phong cách: Streetwear & Cool Ngầu');
-            adviceTag = '🔥 Streetwear & Cá Tính Đường Phố Đột Phá';
-            adviceText = 'Dòng nón Streetwear của H-CAP sở hữu phom dáng snapback cứng cáp, họa tiết rằn ri camo hoặc thêu 3D nổi bật. Mảnh ghép hoàn hảo để khẳng định phong cách cá nhân tự do, phóng khoáng và dẫn đầu xu hướng.';
-            tips.push('Mix match cực chất cùng áo thun Oversize, áo khoác Bomber/Varsity và quần túi hộp Cargo Pants.');
-            tips.push('Có thể xoay ngược nón về sau hoặc đội hơi nghiêng nhẹ để tạo điểm nhấn hiphop năng động.');
-        } else if (intents.styles.includes('vintage')) {
-            detectedTags.push('Phong cách: Vintage & Nón Da Luxe');
-            adviceTag = '👑 Vintage Lịch Lãm & Quý Ông Cổ Điển';
-            adviceText = 'Sự kết hợp giữa chất liệu da cao cấp mềm mại và phom dáng cổ điển mang đến vẻ đẹp vĩnh cửu. Từng đường khâu thủ công tôn vinh phong thái chững chạc, sang trọng và độc bản.';
-            tips.push('Rất ăn ý với áo khoác da biker, sơ mi Flannel, áo len dệt kim hoặc măng tô mùa thu đông.');
-            tips.push('Bảo quản nơi khô ráo, thoa kem dưỡng da chuyên dụng định kỳ để giữ nón luôn bóng đẹp.');
-        } else if (intents.styles.includes('sport')) {
-            detectedTags.push('Phong cách: Thể Thao & Lưới Thoáng Khí');
-            adviceTag = '⚡ Thể Thao Chuyên Dụng — Siêu Nhẹ & Thoát Ẩm';
-            adviceText = 'Thiết kế lưới tản nhiệt 3D đa hướng giúp thoát mồ hôi siêu tốc và giảm áp lực lên da đầu. Nón luôn giữ đầu bạn khô ráo, mát mẻ suốt quá trình chạy bộ, tập gym hay chơi thể thao ngoài trời.';
-            tips.push('Kết hợp cùng trang phục thể thao Dry-Fit, quần short dù và giày chạy bộ chuyên dụng.');
-            tips.push('Khóa điều chỉnh phía sau êm ái, ôm chắc vòng đầu khi vận động cường độ cao.');
-        } else if (intents.styles.includes('travel')) {
-            detectedTags.push('Bối cảnh: Du Lịch & Che Nắng');
-            adviceTag = '🌴 Du Lịch, Đi Biển & Chống Nắng Thời Thượng';
-            adviceText = 'Độ phủ vành nón rộng tối ưu kết hợp sợi vải cản tia UV bảo vệ làn da của bạn dưới cái nắng gay gắt, đồng thời là phụ kiện "sống ảo" đỉnh cao cho mọi chuyến vi vu.';
-            tips.push('Phối cùng áo sơ mi họa tiết Hawaii, kính râm thời trang và dép sandal hoặc slip-on.');
-            tips.push('Form nón đàn hồi tốt, dễ dàng xếp gọn trong vali hoặc balo mà không sợ biến dạng.');
+        if (intents.styles.includes('evening')) {
+            detectedTags.push('Bối cảnh: Dạ tiệc & Sự kiện');
+            adviceTag = '👑 Tuyệt Tác Đầm Dạ Hội — Kiêu Sa & Quyến Rũ';
+            adviceText = 'Sắc đỏ đô nhung và ren Pháp của Châu Anh được thiết kế để tôn vinh làn da sáng và đường nét thanh thoát dưới ánh đèn buổi tiệc.';
+            tips.push('Phối cùng túi clutch ánh kim hoặc đỏ đô đồng điệu và trang sức ngọc trai / vàng mảnh.');
+            tips.push('Giày cao gót mũi nhọn màu nude hoặc kem nhạt sẽ giúp vóc dáng thêm thanh mảnh.');
+        } else if (intents.styles.includes('office')) {
+            detectedTags.push('Phong cách: Quý cô Thanh lịch');
+            adviceTag = '✨ Tailoring Thanh Lịch — Khí Chất Nữ Lãnh Đạo';
+            adviceText = 'Sự kết hợp giữa áo blazer đỏ rượu vang hoặc sơ mi lụa cổ nơ cùng quần palazzo kem ngà tạo nên tổng thể vừa quyền lực vừa mềm mại.';
+            tips.push('Sơ vin áo lụa kem nhạt cùng quần suông lưng cao để kéo dài tỷ lệ đôi chân.');
+            tips.push('Điểm xuyết thêm túi xách da phom cứng phối khăn lụa đặc trưng của Châu Anh.');
+        } else if (intents.styles.includes('tweed')) {
+            detectedTags.push('Phong cách: Parisian Tweed');
+            adviceTag = '🥂 Tinh Thần Cổ Điển Pháp — Set Dạ Tweed Độc Bản';
+            adviceText = 'Chất liệu dạ tweed dệt nổi trên nền kem nhạt điểm viền đỏ đô mang đến vẻ đẹp tiểu thư đài các, sang trọng vượt thời gian.';
+            tips.push('Có thể diện nguyên set đồng bộ hoặc tách lẻ áo khoác tweed phối cùng chân váy lụa.');
         } else if (intents.styles.includes('gift')) {
-            detectedTags.push('Mục đích: Quà Tặng Cao Cấp');
-            adviceTag = '🎁 Quà Tặng Tinh Tế Đóng Hộp Sang Trọng';
-            adviceText = 'Tất cả sản phẩm đề xuất đều là những mẫu nón Best-seller form Unisex vừa vặn với mọi dáng đầu, được H-CAP đóng gói trong hộp cứng sang trọng chống móp méo.';
-            tips.push('Nên ưu tiên tone màu đen, trắng hoặc da bò vì cực kỳ dễ mặc và không kén màu da.');
-            tips.push('Hỗ trợ đổi size và mẫu trong vòng 7 ngày nếu người nhận muốn thay đổi.');
-        } else if (intents.priceMax) {
-            detectedTags.push(`Ngân sách: Dưới ${(intents.priceMax/1000).toFixed(0)}k`);
-            adviceTag = `💰 Lựa Chọn Tiết Kiệm — Dưới ${(intents.priceMax/1000).toFixed(0)}k Chất Lượng Cao`;
-            adviceText = `H-CAP chọn lọc các mẫu nón có mức giá cực kỳ ưu đãi (dưới ${(intents.priceMax/1000).toFixed(0)}k) nhưng vẫn đảm bảo chất liệu vải kaki tuyển chọn và form chuẩn 6 múi bền đẹp.`;
-            tips.push('Sản phẩm hoàn thiện chắc chắn, đường may tỉ mỉ vượt trội trong phân khúc giá.');
+            detectedTags.push('Mục đích: Quà tặng & Phụ kiện VIP');
+            adviceTag = '🎁 Gợi Ý Quà Tặng Thượng Lưu Tinh Tế';
+            adviceText = 'Các mẫu túi da thật chế tác thủ công và thiết kế lụa của Châu Anh luôn được đóng gói chỉn chu trong hộp cứng sắc kem – đỏ đô sang trọng.';
+            tips.push('Hỗ trợ thiệp viết tay theo yêu cầu và đổi mẫu linh hoạt trong 7 ngày.');
         } else if (rawPrompt) {
-            adviceTag = `🔍 AI Đề Xuất Theo Yêu Cầu: "${rawPrompt}"`;
-            adviceText = `AI Stylist đã phân tích từ khóa "${rawPrompt}" và tổng hợp các mẫu nón có độ tương thích cao nhất về màu sắc, chất liệu và phom dáng.`;
-            tips.push('Khám phá từng mẫu nón bên dưới để chọn đúng sở thích và nhu cầu của bạn.');
+            adviceTag = `✨ Đề Xuất Thiết Kế Cho: "${rawPrompt}"`;
+            adviceText = `AI Stylist của Châu Anh đã phân tích gu thẩm mỹ "${rawPrompt}" để tuyển chọn những thiết kế hài hòa nhất về phom dáng, chất liệu và bảng màu đỏ đô – kem nhạt.`;
+            tips.push('Chạm vào từng thiết kế bên dưới để xem chi tiết chất liệu và bảng màu.');
         } else {
-            adviceTag = '✨ Gợi Ý Xu Hướng Nón Hot Nhất 2026';
-            adviceText = 'Bộ sưu tập nón H-CAP hội tụ nghệ thuật thủ công tinh xảo, chất liệu vải nhập khẩu cao cấp và phom dáng chuẩn mực nâng tầm mọi phong cách.';
-            tips.push('Chọn tone màu tương phản nhẹ với màu áo để tạo điểm nhấn hài hòa cho gương mặt.');
+            adviceTag = '✨ Bộ Sưu Tập Châu Anh 2026';
+            adviceText = 'Hội tụ nghệ thuật cắt may thủ công tinh xảo trên nền lụa tơ tằm, nhung lụa, dạ tweed và da thật trong hai gam màu biểu tượng: Đỏ Đô & Kem Nhạt.';
+            tips.push('Phối hợp sắc đỏ đô trầm ấm cùng phụ kiện kem nhạt để tạo điểm nhấn sang trọng, hài hòa.');
         }
 
         const advice = {
@@ -548,7 +474,12 @@ export const aiStylist = async (req, res) => {
         };
 
         if (req.xhr || req.headers.accept?.includes('json') || req.query.format === 'json') {
-            return res.json({
+            if (!aiPowered && mode === 'admin' && /doanh thu|lợi nhuận|loi nhuan|báo cáo|bao cao|tỉnh|tinh|bán chạy|ban chay|bán nhiều|ban nhieu|tháng|thang/.test(lowerMsg) && adminReportTextFallback) {
+            reply = adminReportTextFallback;
+            finalProducts = [];
+        }
+
+        return res.json({
                 success: true,
                 products: topProducts,
                 advice,
@@ -558,7 +489,7 @@ export const aiStylist = async (req, res) => {
         }
 
         res.render('trangChu', {
-            title: 'AI Stylist — H-CAP',
+            title: 'AI Stylist — Châu Anh',
             featuredProducts: topProducts,
             newProducts: topProducts,
             categories: [],
@@ -676,7 +607,7 @@ export const searchAutocomplete = async (req, res) => {
                     numGiaCu = parseFloat(p.gia_cu.toString());
                 }
 
-                let imgUrl = '/content/modern_black.jpg';
+                let imgUrl = '/content/chauanh_p1_1.jpg';
                 if (p.hinh_anh) {
                     if (p.hinh_anh.startsWith('http') || p.hinh_anh.startsWith('/')) {
                         imgUrl = p.hinh_anh;
@@ -693,7 +624,7 @@ export const searchAutocomplete = async (req, res) => {
                     gia_cu: numGiaCu,
                     hinh_anh: imgUrl,
                     chat_lieu: p.chat_lieu || 'Vải',
-                    thuong_hieu: p.thuong_hieu || 'H-CAP',
+                    thuong_hieu: p.thuong_hieu || 'Châu Anh',
                     slug: p.slug,
                     score,
                     matchedAll: matchedTokenCount === tokens.length
@@ -717,4 +648,713 @@ export const searchAutocomplete = async (req, res) => {
         res.status(500).json({ results: [], error: error.message });
     }
 };
+
+// ===== AI CHAT TƯ VẤN SIZE SỐ, CÂN NẶNG & SẢN PHẨM TRỰC TIẾP THEO KHO SHOP =====
+const CHAU_ANH_SIZE_CHART = [
+    { size: 'S',  weightMin: 40, weightMax: 49, heightMin: 148, heightMax: 160, bust: '80–84', waist: '62–66', hip: '86–90' },
+    { size: 'M',  weightMin: 49, weightMax: 55, heightMin: 155, heightMax: 166, bust: '84–88', waist: '66–70', hip: '90–94' },
+    { size: 'L',  weightMin: 55, weightMax: 62, heightMin: 160, heightMax: 170, bust: '88–92', waist: '70–75', hip: '94–98' },
+    { size: 'XL', weightMin: 62, weightMax: 72, heightMin: 162, heightMax: 176, bust: '92–98', waist: '75–81', hip: '98–104' }
+];
+
+function extractBodyMetrics(text) {
+    const t = text.toLowerCase();
+    let heightCm = null;
+    let weightKg = null;
+    let waistCm = null;
+    let bustCm = null;
+
+    // 1. Chiều cao: 1m58, 1m6, 1.62m, 162cm, cao 160
+    const mHeight = t.match(/1\s*[m\.,]\s*(\d{1,2})\b/);
+    if (mHeight) {
+        const dec = mHeight[1].length === 1 ? Number(mHeight[1]) * 10 : Number(mHeight[1]);
+        heightCm = 100 + dec;
+    } else {
+        const cmHeight = t.match(/(?:cao\s*)?(1[4-8]\d)\s*(?:cm)?\b/);
+        if (cmHeight) heightCm = Number(cmHeight[1]);
+    }
+
+    // 2. Cân nặng: 48kg, 52 cân, 55 ký, nặng 50
+    const kgMatch = t.match(/(\d{2}(?:[.,]\d)?)\s*(?:kg|kí|ký|cân|can)\b/) || t.match(/(?:nặng|nang)\s*(\d{2}(?:[.,]\d)?)\b/);
+    if (kgMatch) {
+        const val = parseFloat(kgMatch[1].replace(',', '.'));
+        if (val >= 35 && val <= 95) weightKg = val;
+    }
+
+    // 3. Số đo eo / ngực nếu khách có cung cấp
+    const waistMatch = t.match(/(?:eo|vòng\s*2|v2)\s*[:=]?\s*(\d{2})\b/);
+    if (waistMatch) waistCm = Number(waistMatch[1]);
+
+    const bustMatch = t.match(/(?:ngực|nguc|vòng\s*1|v1)\s*[:=]?\s*(\d{2,3})\b/);
+    if (bustMatch) bustCm = Number(bustMatch[1]);
+
+    return { heightCm, weightKg, waistCm, bustCm };
+}
+
+function calculateRecommendedSize({ heightCm, weightKg, waistCm, bustCm }) {
+    if (!heightCm && !weightKg && !waistCm && !bustCm) return null;
+
+    let scoreIdx = 1; // 0=S, 1=M, 2=L, 3=XL
+    let fitNote = '';
+
+    if (weightKg !== null) {
+        if (weightKg < 48.5) scoreIdx = 0;
+        else if (weightKg < 54.5) scoreIdx = 1;
+        else if (weightKg < 61.5) scoreIdx = 2;
+        else scoreIdx = 3;
+    } else if (waistCm !== null) {
+        if (waistCm <= 65) scoreIdx = 0;
+        else if (waistCm <= 70) scoreIdx = 1;
+        else if (waistCm <= 75) scoreIdx = 2;
+        else scoreIdx = 3;
+    } else if (heightCm !== null) {
+        if (heightCm < 156) scoreIdx = 0;
+        else if (heightCm < 163) scoreIdx = 1;
+        else if (heightCm < 169) scoreIdx = 2;
+        else scoreIdx = 3;
+    }
+
+    // Điều chỉnh theo tỷ lệ chiều cao + cân nặng
+    if (heightCm !== null && weightKg !== null) {
+        if (heightCm >= 166 && scoreIdx === 0) {
+            scoreIdx = 1;
+            fitNote = 'Vì bạn có chiều cao nổi bật, tăng lên size M sẽ giúp độ dài váy/áo và cầu vai chuẩn phom thanh lịch hơn.';
+        } else if (heightCm <= 154 && weightKg >= 53 && scoreIdx === 1) {
+            fitNote = 'Nếu bạn thích mặc thoải mái phần eo hoặc chọn phom ôm sát, có thể cân nhắc nhích lên size L.';
+        } else if (waistCm !== null && waistCm > 70 && scoreIdx < 2) {
+            scoreIdx = 2;
+            fitNote = `Với vòng eo ${waistCm}cm, chọn size L sẽ giúp tôn dáng nhẹ nhàng và thoải mái khi cử động.`;
+        } else if (weightKg >= 48 && weightKg <= 50 && scoreIdx === 0) {
+            fitNote = 'Bạn đang ở ngưỡng giao giữa S và M — thích ôm tôn dáng chọn S, thích mặc thoáng nhẹ chọn M.';
+        } else if (weightKg >= 54 && weightKg <= 56 && scoreIdx === 1) {
+            fitNote = 'Bạn đang ở ngưỡng giao giữa M và L — phom suông chọn M, phom ôm eo hoặc chất liệu ít co giãn chọn L.';
+        }
+    }
+
+    const chart = CHAU_ANH_SIZE_CHART[scoreIdx];
+    return { ...chart, fitNote };
+}
+
+function stripVnTones(str) {
+    return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/Đ/g, 'D')
+        .toLowerCase();
+}
+
+export const aiChatAssistant = async (req, res) => {
+    try {
+        const message = (req.body?.message || req.query?.message || '').toString().trim();
+        const history = Array.isArray(req.body?.history) ? req.body.history.slice(-6) : [];
+        const reqLang = (req.body?.lang || req.query?.lang || req.session?.lang || 'vi') === 'en' ? 'en' : 'vi';
+        const isEn = reqLang === 'en';
+        const mode = req.body?.mode === 'admin' ? 'admin' : 'customer';
+        const isVerifiedAdmin = Boolean(req.session?.adminUser || (req.session?.user && req.session.user.vai_tro === 'admin'));
+        const isAdminMode = mode === 'admin' && isVerifiedAdmin;
+        const rawImageBase64 = (req.body?.imageBase64 || '').toString().trim();
+        const imageBase64 = rawImageBase64.includes(',') ? rawImageBase64.split(',').pop() : rawImageBase64;
+        const imageMime = (req.body?.imageMime || 'image/jpeg').toString().trim();
+        const hasImage = Boolean(imageBase64 && imageBase64.length > 50);
+
+        if (!message && !hasImage) {
+            if (!aiPowered && mode === 'admin' && /doanh thu|lợi nhuận|loi nhuan|báo cáo|bao cao|tỉnh|tinh|bán chạy|ban chay|bán nhiều|ban nhieu|tháng|thang/.test(lowerMsg) && adminReportTextFallback) {
+            reply = adminReportTextFallback;
+            finalProducts = [];
+        }
+
+        return res.json({
+                success: true,
+                reply: 'Chào bạn đến với **Châu Anh**! Bạn chỉ cần nhắn **chiều cao, cân nặng** (ví dụ: *1m58 nặng 48kg*) hoặc **mẫu đồ bạn đang tìm** (đầm, set đồ, áo, quần...), mình sẽ tư vấn size chuẩn và gợi ý ngay các thiết kế có sẵn tại shop nhé.',
+                recommendedSize: null,
+                products: [],
+                quickReplies: [
+                    'Cao 1m58 nặng 48kg mặc size gì?',
+                    'Bảng size chuẩn Châu Anh',
+                    'Gợi ý đầm đi tiệc dưới 1.5 triệu',
+                    'Tư vấn set đồ công sở'
+                ]
+            });
+        }
+
+        // Lấy danh sách sản phẩm gọn nhẹ (projection) để chạy mượt kể cả khi kho có 1.000 - 10.000+ sản phẩm
+        const [allProducts, allCategories] = await Promise.all([
+            Product.find({ trang_thai: 1 })
+                .select('_id ten_sanpham ten_sanpham_en gia gia_cu chat_lieu mau_sac kich_thuoc mo_ta mo_ta_en danhmuc_id hinh_anh so_luong_tong is_featured created_at')
+                .sort({ is_featured: -1, created_at: -1 })
+                .lean(),
+            Category.find({}).select('_id ten_danhmuc').lean()
+        ]);
+
+        const catMap = new Map(allCategories.map(c => [String(c._id), c.ten_danhmuc || '']));
+
+        // Kết hợp ngữ cảnh hội thoại gần nhất để nhớ chiều cao / cân nặng nếu khách hỏi tiếp
+        const combinedContext = [
+            ...history.filter(h => h && h.role === 'user').map(h => h.text || ''),
+            message
+        ].join(' ');
+
+        const currentMetrics = extractBodyMetrics(message);
+        const contextMetrics = extractBodyMetrics(combinedContext);
+        const metrics = (currentMetrics.heightCm || currentMetrics.weightKg || currentMetrics.waistCm || currentMetrics.bustCm)
+            ? currentMetrics
+            : contextMetrics;
+
+        const sizeRec = calculateRecommendedSize(metrics);
+        const lowerMsg = message.toLowerCase();
+        const lowerNoAccent = stripVnTones(lowerMsg);
+
+        // Phân tích ngân sách
+        let maxPrice = null;
+        let minPrice = null;
+        const underMil = lowerMsg.match(/(?:dưới|duoi|<|tầm|tam|khoảng|khoang)\s*(\d+(?:[.,]\d+)?)\s*(?:tr|triệu|trieu)/);
+        const underK = lowerMsg.match(/(?:dưới|duoi|<|tầm|tam)\s*(\d{3,4})\s*k\b/);
+        const overMil = lowerMsg.match(/(?:trên|tren|>|từ|tu)\s*(\d+(?:[.,]\d+)?)\s*(?:tr|triệu|trieu)/);
+        if (underMil) maxPrice = Math.round(parseFloat(underMil[1].replace(',', '.')) * 1000000);
+        else if (underK) maxPrice = Number(underK[1]) * 1000;
+        if (overMil) minPrice = Math.round(parseFloat(overMil[1].replace(',', '.')) * 1000000);
+
+        // Chấm điểm mức độ khớp sản phẩm thực tế trong shop
+        const keywordTokens = lowerNoAccent
+            .replace(/[^a-z0-9\s]/g, ' ')
+            .split(/\s+/)
+            .filter(w => w.length >= 2 && !['mac', 'size', 'nang', 'cao', 'cho', 'hoi', 'shop', 'tu', 'van', 'gi', 'nao', 'co', 'khong', 'dep', 'nhe', 'voi', 'cua', 'chau', 'anh', 'muon', 'tim', 'mua', 'goi', 'duoi', 'tren', 'trieu'].includes(w));
+
+        const scored = allProducts.map(p => {
+            const gia = Number(p.gia?.toString() || 0);
+            const catName = catMap.get(String(p.danhmuc_id)) || '';
+            const fullText = stripVnTones(`${p.ten_sanpham || ''} ${p.chat_lieu || ''} ${p.mau_sac || ''} ${p.mo_ta || ''} ${catName}`);
+
+            let score = p.noi_bat ? 5 : 0;
+
+            // Khớp danh mục / loại đồ
+            if ((lowerNoAccent.includes('dam') || lowerNoAccent.includes('vay') || lowerNoAccent.includes('tiec')) && (fullText.includes('dam') || fullText.includes('vay'))) score += 35;
+            if ((lowerNoAccent.includes('set') || lowerNoAccent.includes('bo do') || lowerNoAccent.includes('cong so')) && fullText.includes('set')) score += 35;
+            if ((lowerNoAccent.includes('ao') || lowerNoAccent.includes('blouse') || lowerNoAccent.includes('thun')) && (fullText.includes('ao') || catName.toLowerCase().includes('áo'))) score += 30;
+            if ((lowerNoAccent.includes('quan') || lowerNoAccent.includes('jean')) && (fullText.includes('quan') || fullText.includes('jean'))) score += 35;
+
+            // Khớp chất liệu / từ khóa chi tiết
+            keywordTokens.forEach(tok => {
+                if (fullText.includes(tok)) score += 18;
+            });
+
+            // Khớp tầm giá
+            if (maxPrice !== null) {
+                if (gia <= maxPrice) score += 25;
+                else score -= 30;
+            }
+            if (minPrice !== null) {
+                if (gia >= minPrice) score += 20;
+                else score -= 20;
+            }
+
+            return {
+                _id: p._id,
+                ten_sanpham: p.ten_sanpham,
+                ten_sanpham_en: p.ten_sanpham_en || '',
+                gia,
+                gia_cu: p.gia_cu ? Number(p.gia_cu.toString()) : null,
+                chat_lieu: p.chat_lieu || 'Thiết kế Châu Anh',
+                mau_sac: p.mau_sac || '',
+                kich_thuoc: p.kich_thuoc || 'Freesize',
+                mo_ta: p.mo_ta || '',
+                mo_ta_en: p.mo_ta_en || '',
+                danh_muc: catName,
+                hinh_anh: p.hinh_anh || 'chauanh_p1_1.jpg',
+                so_luong: p.so_luong_tong ?? 10,
+                score
+            };
+        });
+
+        scored.sort((a, b) => b.score - a.score);
+        let matchedProducts = scored.filter(p => p.score > 10).slice(0, 3);
+        if (matchedProducts.length === 0) {
+            matchedProducts = scored.slice(0, 3);
+        }
+
+        // Xây dựng câu trả lời tự nhiên, chính xác dựa trên dữ liệu thực tế của shop
+        let reply = '';
+        let quickReplies = [
+            'Cao 1m60 nặng 52kg mặc size gì?',
+            'Gợi ý đầm đi tiệc dưới 1.5 triệu',
+            'Xem set đồ nữ thanh lịch',
+            'Chính sách đổi size của shop'
+        ];
+
+        const isAskingSizeTable = /bảng size|bang size|thông số size|thong so size|các size|cac size/.test(lowerMsg);
+        const isAskingPolicy = /đổi size|doi size|đổi trả|doi tra|ship|giao hàng|giao hang|hotline|liên hệ|lien he/.test(lowerMsg);
+        const isGreeting = /^(hi|hello|chào|chao|xin chào|xin chao|shop ơi|shop oi|alo)[\s!?.]*$/i.test(lowerMsg);
+
+        if (isGreeting) {
+            reply = `Chào bạn! Mình là **Trợ lý AI Châu Anh**.\n\nBạn chỉ cần nhắn **chiều cao & cân nặng** (ví dụ: *1m58 48kg*) hoặc **loại trang phục muốn tìm** (đầm, set đồ, áo thiết kế, quần...), mình sẽ chọn **size chuẩn nhất** và gợi ý ngay các mẫu đang có sẵn tại shop cho bạn nhé!`;
+        } else if (isAskingPolicy && !sizeRec) {
+            reply = `Chính sách tại **Châu Anh**:\n• **Đổi size linh hoạt trong 7 ngày** nếu mặc chưa vừa (sản phẩm còn nguyên tem mác).\n• **Giao hàng toàn quốc** nhanh chóng, kiểm tra sản phẩm trước khi nhận.\n• Hotline hỗ trợ trực tiếp: **0354 717 445** (08:30 – 21:30 mỗi ngày).\n\nBạn có thể nhắn chiều cao và cân nặng để mình chọn sẵn size chuẩn nhất trước khi đặt nhé!`;
+        } else if (isAskingSizeTable && !currentMetrics.heightCm && !currentMetrics.weightKg) {
+            reply = `**Bảng size chuẩn thiết kế Châu Anh:**\n` +
+                CHAU_ANH_SIZE_CHART.map(s => `• **Size ${s.size}**: ${s.weightMin}–${s.weightMax}kg | ${s.heightMin}–${s.heightMax}cm (Ngực ${s.bust} • Eo ${s.waist} • Mông ${s.hip}cm)`).join('\n') +
+                `\n\nBạn nhắn thêm **chiều cao và cân nặng cụ thể** của bạn để mình tư vấn chính xác theo từng phom đồ nhé!`;
+            quickReplies = ['1m55 nặng 46kg mặc size gì?', '1m60 nặng 53kg mặc size gì?', '1m65 nặng 58kg mặc size gì?'];
+        } else if (sizeRec && (currentMetrics.heightCm || currentMetrics.weightKg || currentMetrics.waistCm || currentMetrics.bustCm)) {
+            const metricParts = [];
+            if (metrics.heightCm) metricParts.push(`cao **${metrics.heightCm}cm**`);
+            if (metrics.weightKg) metricParts.push(`nặng **${metrics.weightKg}kg**`);
+            if (metrics.waistCm) metricParts.push(`eo **${metrics.waistCm}cm**`);
+            if (metrics.bustCm) metricParts.push(`ngực **${metrics.bustCm}cm**`);
+
+            reply = `Với số đo ${metricParts.join(', ')}, bạn mặc chuẩn nhất là **Size ${sizeRec.size}** của **Châu Anh** *(thông số chuẩn: ${sizeRec.weightMin}–${sizeRec.weightMax}kg • Eo ${sizeRec.waist}cm • Ngực ${sizeRec.bust}cm)*.`;
+            if (sizeRec.fitNote) {
+                reply += `\n\n💡 *Lưu ý chọn phom:* ${sizeRec.fitNote}`;
+            }
+            reply += `\n\nDưới đây là **${matchedProducts.length} thiết kế đang có sẵn** tại shop rất phù hợp với bạn (nhấn vào từng mẫu để xem chi tiết & chọn **Size ${sizeRec.size}**):`;
+
+            quickReplies = [
+                `Gợi ý đầm size ${sizeRec.size} đi tiệc`,
+                `Gợi ý set đồ nữ size ${sizeRec.size}`,
+                `Mẫu nào dưới 1.2 triệu?`,
+                'Chính sách đổi size nếu không vừa'
+            ];
+        } else {
+            // Khách hỏi về sản phẩm / chất liệu / tầm giá / dịp mặc
+            const priceText = maxPrice ? ` trong tầm giá dưới **${maxPrice.toLocaleString('vi-VN')}₫**` : '';
+            const sizeHint = sizeRec ? ` (gợi ý **Size ${sizeRec.size}** theo số đo bạn vừa chia sẻ)` : '';
+            reply = `Dựa trên các mẫu hiện có trong kho **Châu Anh**${priceText}${sizeHint}, mình gợi ý cho bạn **${matchedProducts.length} thiết kế nổi bật** dưới đây:\n\n` +
+                matchedProducts.map((p, idx) => `${idx + 1}. **${p.ten_sanpham}** — ${p.gia.toLocaleString('vi-VN')}₫ *(${p.chat_lieu})*`).join('\n');
+
+            if (!sizeRec) {
+                reply += `\n\nBạn nhắn thêm **chiều cao & cân nặng** (ví dụ: *1m60 50kg*) để mình báo chính xác size **S / M / L / XL** phù hợp nhất cho các mẫu này nhé!`;
+            }
+        }
+
+        // ===== TỔNG HỢP BÁO CÁO DOANH THU THÁNG, TỈNH/THÀNH & SẢN PHẨM BÁN CHẠY CHO ADMIN AI =====
+        let adminReportSummary = '';
+        let adminReportTextFallback = '';
+        if (mode === 'admin') {
+            const nowVn = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Ho_Chi_Minh' }));
+            let targetYear = nowVn.getFullYear();
+            let targetMonth = nowVn.getMonth() + 1; // 1..12
+
+            const mMatch = lowerMsg.match(/tháng\s*(\d{1,2})(?:\s*[\/\-]\s*(\d{4}))?/i);
+            if (mMatch) {
+                const parsedM = parseInt(mMatch[1], 10);
+                if (parsedM >= 1 && parsedM <= 12) targetMonth = parsedM;
+                if (mMatch[2]) targetYear = parseInt(mMatch[2], 10);
+            } else if (/tháng\s*trước|thang\s*truoc/.test(lowerMsg)) {
+                targetMonth -= 1;
+                if (targetMonth < 1) { targetMonth = 12; targetYear -= 1; }
+            }
+
+            const monthLabel = `${String(targetMonth).padStart(2, '0')}/${targetYear}`;
+            const startDate = new Date(Date.UTC(targetYear, targetMonth - 1, 1, 0, 0, 0) - 7 * 3600000);
+            const endDate = new Date(Date.UTC(targetYear, targetMonth, 1, 0, 0, 0) - 7 * 3600000);
+
+            const monthOrdersAll = await Order.find({
+                created_at: { $gte: startDate, $lt: endDate }
+            }).lean();
+
+            const validOrders = monthOrdersAll.filter(o => o.trang_thai_donhang !== 'da_huy');
+            const cancelledOrdersCount = monthOrdersAll.length - validOrders.length;
+
+            const costMap = new Map(allProducts.map(p => [String(p._id), Number(p.gia_nhap?.toString() || 0)]));
+            let monthRevenue = 0;
+            let monthProfit = 0;
+            let totalUnitsSold = 0;
+            const provinceStats = new Map();
+            const productStats = new Map();
+
+            validOrders.forEach(ord => {
+                const ordTotal = Number(ord.tong_thanh_toan) || 0;
+                monthRevenue += ordTotal;
+
+                // Xác định Tỉnh / Thành phố
+                let prov = (ord.tinh_thanh || '').trim();
+                if (!prov && ord.dia_chi) {
+                    const parts = String(ord.dia_chi).split(',').map(s => s.trim()).filter(Boolean);
+                    prov = parts[parts.length - 1] || 'Chưa rõ tỉnh/thành';
+                }
+                if (!prov) prov = 'Chưa rõ tỉnh/thành';
+                const pStat = provinceStats.get(prov) || { province: prov, orders: 0, revenue: 0 };
+                pStat.orders += 1;
+                pStat.revenue += ordTotal;
+                provinceStats.set(prov, pStat);
+
+                // Thống kê sản phẩm bán chạy & lợi nhuận
+                if (Array.isArray(ord.san_pham)) {
+                    ord.san_pham.forEach(item => {
+                        const qty = Number(item.so_luong) || 0;
+                        const unitPrice = Number(item.don_gia) || 0;
+                        const unitCost = costMap.get(String(item.sanpham_id)) || 0;
+                        const lineRev = Number(item.thanh_tien) || (unitPrice * qty);
+                        totalUnitsSold += qty;
+                        monthProfit += (unitPrice - unitCost) * qty;
+
+                        const key = String(item.sanpham_id || item.ten_sanpham);
+                        const cur = productStats.get(key) || { id: item.sanpham_id, name: item.ten_sanpham || 'Sản phẩm', qty: 0, revenue: 0 };
+                        cur.qty += qty;
+                        cur.revenue += lineRev;
+                        productStats.set(key, cur);
+                    });
+                }
+            });
+
+            const topProvinces = [...provinceStats.values()].sort((a, b) => b.revenue - a.revenue || b.orders - a.orders).slice(0, 5);
+            const topSoldProducts = [...productStats.values()].sort((a, b) => b.qty - a.qty || b.revenue - a.revenue).slice(0, 5);
+
+            const provLines = topProvinces.length
+                ? topProvinces.map((p, i) => `${i + 1}. ${p.province}: ${p.orders} đơn — ${p.revenue.toLocaleString('vi-VN')}₫`).join('\n')
+                : 'Chưa có đơn hàng trong tháng này.';
+            const prodLines = topSoldProducts.length
+                ? topSoldProducts.map((p, i) => `${i + 1}. ${p.name} [ID:${p.id}]: ${p.qty} sp — ${p.revenue.toLocaleString('vi-VN')}₫`).join('\n')
+                : 'Chưa có sản phẩm bán ra trong tháng này.';
+
+            // Phát hiện các sản phẩm đã lâu không bán được / chưa đụng tới
+            const allValidOrders = await Order.find({ trang_thai_donhang: { $ne: 'da_huy' } }).select('san_pham created_at').lean();
+            const soldProductIds = new Set();
+            allValidOrders.forEach(o => {
+                (o.san_pham || []).forEach(it => { if (it.sanpham_id) soldProductIds.add(String(it.sanpham_id)); });
+            });
+            const nowMs = Date.now();
+            const staleProducts = allProducts
+                .filter(p => !soldProductIds.has(String(p._id)))
+                .sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0))
+                .slice(0, 8);
+            const staleLines = staleProducts.length
+                ? staleProducts.map(p => `[ID:${p._id}] ${p.ten_sanpham} (tạo cách đây ${Math.max(0, Math.floor((nowMs - new Date(p.created_at || nowMs).getTime()) / 86400000))} ngày, chưa có đơn, kho: ${p.so_luong_tong ?? 0})`).join('\n')
+                : 'Tất cả sản phẩm đều đã có đơn hàng.';
+
+            adminReportSummary = `
+DỮ LIỆU KINH DOANH THỰC TẾ THÁNG ${monthLabel} (LẤY TRỰC TIẾP TỪ MONGODB):
+- Tổng đơn hợp lệ: ${validOrders.length} đơn (Đơn đã hủy: ${cancelledOrdersCount})
+- Tổng số lượng sản phẩm đã bán: ${totalUnitsSold} sản phẩm
+- Tổng doanh thu tháng ${monthLabel}: ${monthRevenue.toLocaleString('vi-VN')}₫
+- Lợi nhuận ước tính tháng ${monthLabel}: ${monthProfit.toLocaleString('vi-VN')}₫
+- Top Tỉnh / Thành phố mua nhiều nhất tháng ${monthLabel}:
+${provLines}
+- Top Sản phẩm bán chạy nhất tháng ${monthLabel}:
+${prodLines}
+- Sản phẩm tồn lâu / chưa phát sinh đơn hàng nào:
+${staleLines}`;
+
+            adminReportTextFallback = `**Báo cáo kinh doanh Châu Anh — Tháng ${monthLabel}:**\n` +
+                `• **Doanh thu:** ${monthRevenue.toLocaleString('vi-VN')}₫ (${validOrders.length} đơn hợp lệ, ${cancelledOrdersCount} đơn hủy)\n` +
+                `• **Lợi nhuận ước tính:** ${monthProfit.toLocaleString('vi-VN')}₫ (${totalUnitsSold} sản phẩm đã bán)\n` +
+                `• **Tỉnh/Thành bán nhiều nhất:** ${topProvinces.length ? topProvinces.map(p => `${p.province} (${p.orders} đơn • ${p.revenue.toLocaleString('vi-VN')}₫)`).join(', ') : 'Chưa phát sinh đơn mới'}\n` +
+                `• **Sản phẩm bán chạy nhất:** ${topSoldProducts.length ? topSoldProducts.map(p => `${p.name} (${p.qty} sp)`).join(', ') : 'Chưa phát sinh đơn mới'}`;
+        }
+
+        // ===== TÍCH HỢP GEMINI AI ĐẦY ĐỦ (VĂN BẢN + NHẬN DIỆN HÌNH ẢNH & MÀU SẮC + BÁO CÁO DOANH THU ADMIN) =====
+        const geminiApiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
+        let aiPowered = false;
+        const adminWantsProductCards = hasImage || /tìm|mẫu|sản phẩm|san pham|đầm|dam|váy|vay|set|áo|ao|quần|quan|màu|mau|tồn kho|ton kho|hết hàng|het hang|bán chạy|ban chay|bán nhiều|ban nhieu|xóa|xoa|ẩn|an|giá|gia|lâu|lau|ế|tồn|ton/.test(lowerMsg);
+        let finalProducts = (mode === 'admin')
+            ? (adminWantsProductCards ? matchedProducts : [])
+            : ((isGreeting && !hasImage) ? [] : matchedProducts);
+        let finalSize = sizeRec ? sizeRec.size : null;
+        let detectedColors = [];
+        let detectedStyle = '';
+        let pendingAction = null;
+        let executedActionResult = '';
+
+        if (geminiApiKey) {
+            // Khi có ảnh gửi lên, lấy rộng hơn (Top 40) để Gemini đối chiếu chuẩn màu sắc & kiểu dáng trong toàn bộ kho
+            const topCandidates = scored.slice(0, hasImage ? 40 : 25);
+            const fullCatalog = topCandidates.map(p => {
+                const gia = Number(p.gia || 0);
+                const giaCu = p.gia_cu ? Number(p.gia_cu) : null;
+                const catName = p.danh_muc || 'Thời trang nữ';
+                const pTitle = (isEn && p.ten_sanpham_en) ? `${p.ten_sanpham_en} (${p.ten_sanpham})` : p.ten_sanpham;
+                const shortDesc = ((isEn && p.mo_ta_en) ? p.mo_ta_en : (p.mo_ta || '')).replace(/\s+/g, ' ').trim().slice(0, 100);
+                return `[ID:${p._id}] ${pTitle} | Danh mục: ${catName} | Giá: ${gia.toLocaleString('vi-VN')}đ${giaCu && giaCu > gia ? ` (gốc ${giaCu.toLocaleString('vi-VN')}đ)` : ''} | Size: ${p.kich_thuoc || 'Freesize'} | Chất liệu: ${p.chat_lieu || 'Thiết kế cao cấp'} | Màu: ${p.mau_sac || 'Như ảnh'} | Kho: ${p.so_luong ?? 10}${shortDesc ? ` | Mô tả: ${shortDesc}` : ''}`;
+            }).join('\n');
+
+            const roleContext = mode === 'admin'
+                ? `Bạn là Trợ lý AI Toàn Năng của **Châu Anh Admin** (hiện có ${allProducts.length} thiết kế), có quyền THỰC THI LỆNH QUẢN TRỊ trực tiếp khi Admin ra lệnh!
+1) **Báo cáo kinh doanh**: dùng CHÍNH XÁC số liệu thực tế bên dưới để báo cáo doanh thu, lợi nhuận, tỉnh/thành mua nhiều nhất, sản phẩm bán chạy nhất, hoặc liệt kê sản phẩm tồn lâu chưa bán.
+2) **Tìm mẫu qua ảnh / màu sắc**: phân tích kiểu dáng, màu sắc và trỏ chính xác sản phẩm khớp trong kho.
+3) **Thực thi lệnh Admin**: Khi Admin ra lệnh như "xóa sản phẩm X", "xóa các mẫu lâu chưa bán", "ẩn sản phẩm X", "mở bán lại X", "đổi giá X thành 850000", "cập nhật tồn kho X lên 30", "ghim nổi bật X" — hãy điền trường "adminAction" trong JSON:
+   - "adminAction": { "type": "delete_products" | "hide_products" | "show_products" | "update_price" | "update_stock" | "feature_products", "productIds": ["id1", ...], "value": number_or_null, "label": "Mô tả ngắn hành động" }
+   - Nếu Admin chỉ hỏi thông tin bình thường (không ra lệnh chỉnh sửa/xóa) thì để "adminAction": null.
+${adminReportSummary}`
+                : `Bạn là Trợ lý AI tư vấn thời trang cao cấp chính thức của thương hiệu **Châu Anh** (Việt Nam, hiện có ${allProducts.length} thiết kế đang kinh doanh).
+Khi khách gửi ảnh mẫu đồ muốn tìm, hãy phân tích kiểu dáng, màu sắc và gợi ý ngay các mẫu giống hoặc cùng tông màu đang có sẵn tại Châu Anh.`;
+
+            const systemInstruction = `${roleContext}
+NGÔN NGỮ BẮT BUỘC: ${isEn ? 'Trả lời HOÀN TOÀN bằng TIẾNG ANH (natural luxury English), kể cả quickReplies, và dùng tên sản phẩm tiếng Anh.' : 'Trả lời bằng tiếng Việt có dấu tự nhiên, tinh tế (hoặc tiếng Anh nếu khách nhắn bằng tiếng Anh).'}
+NHIỆM VỤ:
+- Trả lời MỌI câu hỏi một cách thông minh, tự nhiên, lịch sự, ngắn gọn.
+- Khi có HÌNH ẢNH đính kèm: nhận diện chính xác loại trang phục (đầm, set đồ, áo, quần...), các màu sắc chủ đạo (đỏ đô, trắng kem, đen, xám, be, xanh denim...), chất liệu & chi tiết nổi bật (ren, nơ, dạ tweed, cổ yếm, babydoll...) rồi chọn tối đa 4 sản phẩm khớp nhất về kiểu dáng hoặc màu sắc trong kho.
+
+BẢNG SIZE CHUẨN CHÂU ANH:
+- Size S: 40–49kg | 1m48–1m60 | Ngực 80–84cm | Eo 62–66cm | Mông 86–90cm
+- Size M: 49–55kg | 1m55–1m66 | Ngực 84–88cm | Eo 66–70cm | Mông 90–94cm
+- Size L: 55–62kg | 1m60–1m70 | Ngực 88–92cm | Eo 70–75cm | Mông 94–98cm
+- Size XL: 62–72kg | 1m62–1m76 | Ngực 92–98cm | Eo 75–81cm | Mông 98–104cm
+${sizeRec ? `(Gợi ý kỹ thuật từ số đo trong hội thoại: Size ${sizeRec.size}. ${sizeRec.fitNote || ''})` : ''}
+
+THÔNG TIN SHOP CHÂU ANH:
+- Địa chỉ: Tân Bình, Thành phố Hồ Chí Minh. Giao hàng toàn quốc, cho kiểm tra hàng trước khi nhận.
+- Đổi trả: Hỗ trợ đổi size / đổi mẫu linh hoạt trong 7 ngày (còn nguyên tem mác, chưa qua sử dụng).
+- Thanh toán: COD khi nhận hàng hoặc chuyển khoản QR PayOS tự động xác nhận.
+- Hotline / Zalo: 0354 717 445 (08:30 – 21:30 mỗi ngày).
+
+TOÀN BỘ SẢN PHẨM HIỆN CÓ TRONG KHO CHÂU ANH:
+${fullCatalog}
+
+QUY TẮC BẮT BUỘC:
+1. CHỈ được gợi ý các sản phẩm có thật trong danh sách kho ở trên (dùng đúng ID và tên/giá thật, tuyệt đối KHÔNG bịa sản phẩm).
+2. Trả về DUY NHẤT một JSON hợp lệ theo cấu trúc:
+{
+  "reply": "Câu trả lời rõ ràng, tự nhiên, có thể dùng **in đậm** và xuống dòng \\n (3–6 câu gọn đẹp)",
+  "recommendedSize": "S" | "M" | "L" | "XL" | null,
+  "detectedColors": ["Màu 1", "Màu 2"],
+  "detectedStyle": "Mô tả ngắn kiểu dáng nhận diện từ ảnh (hoặc chuỗi rỗng nếu không có ảnh)",
+  "productIds": ["id_1", "id_2", "id_3"],
+  "adminAction": { "type": "delete_products", "productIds": ["id_1"], "value": null, "label": "Xóa sản phẩm ..." } /* hoặc null nếu KHÔNG có lệnh chỉnh sửa/xóa */,
+  "quickReplies": ["Gợi ý hỏi tiếp 1", "Gợi ý hỏi tiếp 2", "Gợi ý hỏi tiếp 3"]
+}
+3. QUY TẮC HIỂN THỊ THẺ SẢN PHẨM (RẤT QUAN TRỌNG):
+   - HỎI GÌ TRẢ LỜI ĐÓ, ngắn gọn, đi thẳng vào trọng tâm.
+   - CHỈ điền productIds (tối đa 4 ID khi có ảnh, tối đa 3 ID khi tìm theo chữ) khi người dùng **gửi hình ảnh** HOẶC **hỏi trực tiếp về sản phẩm / tìm mẫu / màu sắc / tồn kho / gợi ý đồ**.
+   - Nếu người dùng hỏi vấn đề KHÔNG liên quan đến việc xem thẻ sản phẩm (VD: hỏi chào hỏi, hỏi cách quản lý, hỏi doanh thu/lợi nhuận/tỉnh thành khi chưa có đơn, hỏi chính sách, trò chuyện thông thường...) thì BẮT BUỘC để "productIds": [] và "detectedColors": [], "detectedStyle": "".`;
+
+            const userParts = [];
+            if (hasImage) {
+                userParts.push({
+                    inlineData: {
+                        mimeType: imageMime,
+                        data: imageBase64
+                    }
+                });
+            }
+            userParts.push({
+                text: message || (isEn
+                    ? 'Please analyze this fashion photo, detect its colors and style, and find the closest matching products in the Châu Anh catalog.'
+                    : 'Hãy phân tích hình ảnh trang phục này, nhận diện màu sắc và kiểu dáng, sau đó tìm và trỏ tới các sản phẩm khớp nhất trong kho Châu Anh.')
+            });
+
+            const geminiContents = [
+                ...history
+                    .filter(h => h && (h.role === 'user' || h.role === 'assistant') && h.text)
+                    .slice(-6)
+                    .map(h => ({
+                        role: h.role === 'assistant' ? 'model' : 'user',
+                        parts: [{ text: String(h.text).slice(0, 600) }]
+                    })),
+                { role: 'user', parts: userParts }
+            ];
+
+            const candidateModels = [
+                process.env.GEMINI_MODEL || 'gemini-3.5-flash',
+                'gemini-3.5-flash',
+                'gemini-3-flash-preview',
+                'gemini-3.1-flash-lite'
+            ].filter((v, i, a) => v && a.indexOf(v) === i);
+
+            for (const modelName of candidateModels) {
+                try {
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 12000);
+                    const gRes = await fetch(
+                        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
+                        {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            signal: controller.signal,
+                            body: JSON.stringify({
+                                systemInstruction: { parts: [{ text: systemInstruction }] },
+                                contents: geminiContents,
+                                generationConfig: {
+                                    temperature: 0.55,
+                                    maxOutputTokens: 1500,
+                                    responseMimeType: 'application/json',
+                                    thinkingConfig: { thinkingBudget: 0 }
+                                }
+                            })
+                        }
+                    );
+                    clearTimeout(timeoutId);
+
+                    if (!gRes.ok) {
+                        const errBody = await gRes.text().catch(() => '');
+                        console.warn(`[Gemini ${modelName}] HTTP ${gRes.status}:`, errBody.slice(0, 180));
+                        continue;
+                    }
+
+                    const gData = await gRes.json();
+                    const parts = gData?.candidates?.[0]?.content?.parts || [];
+                    const rawText = parts
+                        .filter(pt => !pt.thought && typeof pt.text === 'string')
+                        .map(pt => pt.text)
+                        .join('')
+                        .trim();
+                    if (!rawText) continue;
+
+                    // Parse JSON an toàn (chỉ chấp nhận JSON hoàn chỉnh, tránh lộ văn bản bị cắt)
+                    const cleanedJson = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+                    let parsed = null;
+                    try {
+                        parsed = JSON.parse(cleanedJson);
+                    } catch {
+                        console.warn(`[Gemini ${modelName}] Invalid JSON, trying next model...`);
+                        continue;
+                    }
+
+                    if (parsed && typeof parsed.reply === 'string' && parsed.reply.trim()) {
+                        reply = parsed.reply.trim();
+                        if (parsed.recommendedSize && ['S', 'M', 'L', 'XL'].includes(String(parsed.recommendedSize).toUpperCase())) {
+                            finalSize = String(parsed.recommendedSize).toUpperCase();
+                        }
+                        if (Array.isArray(parsed.detectedColors)) {
+                            detectedColors = parsed.detectedColors.map(c => String(c).trim()).filter(Boolean).slice(0, 4);
+                        }
+                        if (typeof parsed.detectedStyle === 'string' && parsed.detectedStyle.trim()) {
+                            detectedStyle = parsed.detectedStyle.trim();
+                        }
+                        if (Array.isArray(parsed.productIds)) {
+                            const byId = new Map(allProducts.map(p => [String(p._id), p]));
+                            const picked = parsed.productIds
+                                .map(id => byId.get(String(id)))
+                                .filter(Boolean)
+                                .slice(0, hasImage ? 4 : 3)
+                                .map(p => ({
+                                    _id: p._id,
+                                    ten_sanpham: p.ten_sanpham,
+                                    ten_sanpham_en: p.ten_sanpham_en || '',
+                                    gia: Number(p.gia?.toString() || 0),
+                                    chat_lieu: p.chat_lieu || 'Thiết kế Châu Anh',
+                                    mau_sac: p.mau_sac || '',
+                                    kich_thuoc: p.kich_thuoc || 'Freesize',
+                                    so_luong: p.so_luong_tong ?? 0,
+                                    hinh_anh: p.hinh_anh || 'chauanh_p1_1.jpg'
+                                }));
+                            // Nếu ở chế độ Admin và câu hỏi không liên quan đến tìm sản phẩm/ảnh, đảm bảo không hiện thẻ sản phẩm thừa
+                            finalProducts = (mode === 'admin' && !adminWantsProductCards) ? [] : picked;
+                        } else if (mode === 'admin' && !adminWantsProductCards) {
+                            finalProducts = [];
+                        }
+                        if (Array.isArray(parsed.quickReplies) && parsed.quickReplies.length > 0) {
+                            quickReplies = parsed.quickReplies.slice(0, 4).map(q => String(q).trim()).filter(Boolean);
+                        }
+
+                        // XỬ LÝ LỆNH QUẢN TRỊ ADMIN TỪ AI (CHỈ KHI ĐÃ XÁC THỰC ADMIN)
+                        if (isAdminMode && parsed.adminAction && parsed.adminAction.type && Array.isArray(parsed.adminAction.productIds) && parsed.adminAction.productIds.length > 0) {
+                            const actType = String(parsed.adminAction.type);
+                            const actIds = parsed.adminAction.productIds.map(id => (isNaN(id) ? id : Number(id))).filter(Boolean);
+                            const byIdAll = new Map(allProducts.map(p => [String(p._id), p]));
+                            const matchedTargets = actIds.map(id => byIdAll.get(String(id))).filter(Boolean);
+
+                            if (matchedTargets.length > 0) {
+                                const forceImmediate = /xóa ngay|xoa ngay|xóa luôn|xoa luon|xác nhận xóa|xac nhan xoa|thực hiện ngay|thuc hien ngay/.test(lowerMsg);
+
+                                if (actType === 'delete_products' && !forceImmediate) {
+                                    // Yêu cầu bấm 1 nút Xác Nhận Xóa để tránh xóa nhầm
+                                    pendingAction = {
+                                        type: 'delete_products',
+                                        productIds: matchedTargets.map(t => t._id),
+                                        value: null,
+                                        label: parsed.adminAction.label || `Xóa ${matchedTargets.length} sản phẩm đã chọn`,
+                                        targetNames: matchedTargets.map(t => t.ten_sanpham)
+                                    };
+                                } else {
+                                    // Thực thi trực tiếp ngay lập tức theo lệnh Admin
+                                    const targetIdList = matchedTargets.map(t => t._id);
+                                    const targetNamesStr = matchedTargets.map(t => t.ten_sanpham).join(', ');
+                                    if (actType === 'delete_products') {
+                                        const del = await Product.deleteMany({ _id: { $in: targetIdList } });
+                                        executedActionResult = `✅ Đã xóa vĩnh viễn **${del.deletedCount} sản phẩm**: ${targetNamesStr}.`;
+                                    } else if (actType === 'hide_products') {
+                                        await Product.updateMany({ _id: { $in: targetIdList } }, { $set: { trang_thai: 0 } });
+                                        executedActionResult = `✅ Đã ẩn **${targetIdList.length} sản phẩm** khỏi cửa hàng: ${targetNamesStr}.`;
+                                    } else if (actType === 'show_products') {
+                                        await Product.updateMany({ _id: { $in: targetIdList } }, { $set: { trang_thai: 1 } });
+                                        executedActionResult = `✅ Đã mở bán lại **${targetIdList.length} sản phẩm**: ${targetNamesStr}.`;
+                                    } else if (actType === 'update_price' && Number(parsed.adminAction.value) >= 1000) {
+                                        const nv = Number(parsed.adminAction.value);
+                                        await Product.updateMany({ _id: { $in: targetIdList } }, { $set: { gia: nv } });
+                                        executedActionResult = `✅ Đã cập nhật giá bán mới **${nv.toLocaleString('vi-VN')}₫** cho: ${targetNamesStr}.`;
+                                    } else if (actType === 'update_stock' && parsed.adminAction.value !== null) {
+                                        const nq = Math.max(0, parseInt(parsed.adminAction.value, 10) || 0);
+                                        await Product.updateMany({ _id: { $in: targetIdList } }, { $set: { so_luong_tong: nq } });
+                                        executedActionResult = `✅ Đã cập nhật tồn kho **${nq} sp** cho: ${targetNamesStr}.`;
+                                    } else if (actType === 'feature_products') {
+                                        const fl = parsed.adminAction.value === 0 || parsed.adminAction.value === false ? 0 : 1;
+                                        await Product.updateMany({ _id: { $in: targetIdList } }, { $set: { is_featured: fl } });
+                                        executedActionResult = fl ? `✅ Đã ghim nổi bật lên Trang Chủ: ${targetNamesStr}.` : `✅ Đã gỡ khỏi mục Nổi Bật: ${targetNamesStr}.`;
+                                    }
+                                    if (executedActionResult) {
+                                        reply = `${reply}\n\n${executedActionResult}`;
+                                    }
+                                }
+                            }
+                        }
+
+                        // Fallback xác định lệnh Xóa nếu Admin ra lệnh rõ ràng nhưng Gemini quên điền adminAction
+                        if (isAdminMode && !pendingAction && !executedActionResult && /(?:xóa|xoa|delete)\s/.test(lowerMsg)) {
+                            const byIdAll = new Map(allProducts.map(p => [String(p._id), p]));
+                            let fallbackTargets = [];
+                            if (Array.isArray(parsed.productIds) && parsed.productIds.length > 0) {
+                                fallbackTargets = parsed.productIds.map(id => byIdAll.get(String(id))).filter(Boolean);
+                            }
+                            if (fallbackTargets.length === 0 && matchedProducts.length > 0) {
+                                fallbackTargets = [matchedProducts[0]];
+                            }
+                            if (fallbackTargets.length > 0) {
+                                pendingAction = {
+                                    type: 'delete_products',
+                                    productIds: fallbackTargets.map(t => t._id),
+                                    value: null,
+                                    label: `Xóa ${fallbackTargets.length} sản phẩm theo lệnh Admin`,
+                                    targetNames: fallbackTargets.map(t => t.ten_sanpham)
+                                };
+                            }
+                        }
+
+                        aiPowered = true;
+                        break;
+                    }
+                } catch (e) {
+                    console.warn(`[Gemini ${modelName}] Fallback:`, e.message);
+                }
+            }
+        }
+
+        if (!aiPowered && mode === 'admin' && /doanh thu|lợi nhuận|loi nhuan|báo cáo|bao cao|tỉnh|tinh|bán chạy|ban chay|bán nhiều|ban nhieu|tháng|thang/.test(lowerMsg) && adminReportTextFallback) {
+            reply = adminReportTextFallback;
+            finalProducts = [];
+        }
+
+        return res.json({
+            success: true,
+            aiPowered,
+            reply,
+            recommendedSize: finalSize,
+            detectedColors,
+            detectedStyle,
+            pendingAction,
+            executedActionResult,
+            products: finalProducts.map(p => ({
+                _id: p._id,
+                ten_sanpham: (isEn && p.ten_sanpham_en) ? p.ten_sanpham_en : p.ten_sanpham,
+                gia: p.gia,
+                chat_lieu: p.chat_lieu,
+                mau_sac: p.mau_sac || '',
+                kich_thuoc: p.kich_thuoc || 'Freesize',
+                so_luong: p.so_luong ?? 0,
+                hinh_anh: p.hinh_anh,
+                recommended_size: finalSize,
+                storeUrl: `/sanphamchitiet/${p._id}`,
+                adminUrl: `/admin/products/edit/${p._id}`
+            })),
+            quickReplies
+        });
+    } catch (error) {
+        console.error('Lỗi API aiChatAssistant:', error);
+        return res.status(500).json({
+            success: false,
+            reply: 'Xin lỗi bạn, trợ lý AI đang bận một chút. Bạn vui lòng thử nhắn lại hoặc gọi hotline 0354 717 445 nhé!',
+            products: []
+        });
+    }
+};
+
 

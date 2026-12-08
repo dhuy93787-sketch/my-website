@@ -17,7 +17,7 @@ export const getInventory = async (req, res) => {
         categories.forEach(c => { catMap[c._id.toString()] = c.ten_danhmuc; });
 
         res.render('khoHang', {
-            title: 'H.CAP Admin — Quản Lý Tồn Kho & Nhập Hàng',
+            title: 'Châu Anh Admin — Quản Lý Tồn Kho & Nhập Hàng',
             activeTab: 'inventory',
             products: products.map(p => ({
                 ...p,
@@ -99,7 +99,7 @@ export const getInventoryHistory = async (req, res) => {
         const totalPages = Math.ceil(totalHistory / limit);
 
         res.render('lichSuKho', {
-            title: 'H.CAP Admin — Lịch Sử Biến Động Xuất Nhập Kho',
+            title: 'Châu Anh Admin — Lịch Sử Biến Động Xuất Nhập Kho',
             activeTab: 'inventory',
             history,
             totalHistory,
@@ -138,9 +138,9 @@ export const postImportStock = async (req, res) => {
                 so_luong_nhap: qty,
                 loai: 'nhap',
                 gia_nhap: Number(gia_nhap) || Number(product.gia_nhap) || 0,
-                nha_cung_cap: nha_cung_cap || 'Tổng kho H-CAP',
+                nha_cung_cap: nha_cung_cap || 'Tổng kho Châu Anh',
                 ghi_chu: ghi_chu || 'Nhập hàng bổ sung kho',
-                nguoi_nhap: req.session.adminUser?.ho_ten || req.session.adminUser?.email || 'Admin H.CAP',
+                nguoi_nhap: req.session.adminUser?.ho_ten || req.session.adminUser?.email || 'Admin Châu Anh',
                 created_at: new Date()
             });
         }

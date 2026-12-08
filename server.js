@@ -2,10 +2,13 @@ import express from 'express';
 import dotenv from 'dotenv';
 import dns from 'dns';
 
-// Ưu tiên kết nối IPv4 để đồng bộ chính xác với IP Whitelist trên PayOS (Cổng thanh toán H-CAP)
+// Ưu tiên kết nối IPv4 và DNS công khai ổn định cho cả Mongoose lẫn MongoStore
 if (dns.setDefaultResultOrder) {
     dns.setDefaultResultOrder('ipv4first');
 }
+try {
+    dns.setServers(['8.8.8.8', '1.1.1.1']);
+} catch (_) {}
 import path from 'path';
 import { fileURLToPath } from 'url';
 import session from 'express-session';
@@ -20,6 +23,7 @@ import webRoutes from './routes/web.js';
 import adminRoutes from './admin/routes/adminRoutes.js';
 import apiRoutes from './routes/api.js';
 import { createTransporter, getActiveMailProvider } from './utils/sendEmail.js';
+import { getActiveSeasonalTheme } from './utils/seasonalTheme.js';
 
 // Cấu hình môi trường & đường dẫn thư mục gốc
 dotenv.config();
@@ -36,8 +40,8 @@ const PORT = process.env.PORT || 3000;
 
 // Cấu hình Body Parser và CORS
 app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(cookieParser());
 
 // Cấu hình các thư mục file tĩnh (ảnh, css, js client)
@@ -122,6 +126,9 @@ app.use((req, res, next) => {
         }
         return res.redirect('/admin');
     }
+
+    // Tự động kích hoạt giao diện trang trí theo dịp lễ Tết trong năm (Noel, Tết, 14/2, 8/3, Trung Thu, 20/10)
+    res.locals.seasonalTheme = req.path.startsWith('/admin') ? null : getActiveSeasonalTheme(req);
 
     next();
 });

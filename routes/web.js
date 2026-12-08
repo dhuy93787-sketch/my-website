@@ -46,6 +46,7 @@ router.post('/upload-payment', upload.single('payment_proof'), orderController.u
 router.get('/my-orders', requireAuth, orderController.getMyOrders);
 router.post('/my-orders/cancel/:id', requireAuth, orderController.cancelOrder);
 router.post('/order/cancel/:id', requireAuth, orderController.cancelOrder);
+router.post('/my-orders/reorder/:id', requireAuth, orderController.reorderOrder);
 
 // ==========================================
 // 5. CỔNG THANH TOÁN PAYOS (VIETQR ONLINE)

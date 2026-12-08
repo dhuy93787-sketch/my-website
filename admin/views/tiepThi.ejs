@@ -65,7 +65,7 @@
         </div>
 
         <div class="glass-panel p-6">
-            <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Tổng Số Nón Đã Bán</div>
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Tổng Số Sản Phẩm Đã Bán</div>
             <div class="text-2xl font-black text-slate-900 mt-2">
                 <%= (summary.totalItemsSold || 0).toLocaleString('vi-VN') %> <span class="text-sm text-slate-500">chiếc</span>
             </div>
@@ -91,7 +91,7 @@
                     <div>
                         <div class="flex items-center gap-2">
                             <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                            <h3 class="text-base font-extrabold text-slate-900">Sản Lượng Bán Theo Mẫu Nón (Theo Tháng)</h3>
+                            <h3 class="text-base font-extrabold text-slate-900">Sản Lượng Bán Theo Thiết Kế (Theo Tháng)</h3>
                         </div>
                         <p class="text-xs text-slate-500 mt-0.5">Mỗi cột là 1 sản phẩm thực tế đã bán — sản phẩm chưa bán sẽ chưa xuất hiện cột</p>
                     </div>
@@ -106,7 +106,7 @@
             </div>
 
             <div class="text-[11px] text-slate-400 font-medium text-center pt-2 border-t border-slate-100">
-                💡 <span class="font-bold text-slate-600">Mẹo:</span> Nhấp vào nhãn mẫu nón trên chú giải để bật/tắt cột so sánh. Chỉ sản phẩm có đơn mới xuất hiện.
+                💡 <span class="font-bold text-slate-600">Mẹo:</span> Nhấp vào nhãn thiết kế trên chú giải để bật/tắt cột so sánh. Chỉ sản phẩm có đơn mới xuất hiện.
             </div>
         </div>
 
@@ -117,7 +117,7 @@
                     <div>
                         <div class="flex items-center gap-2">
                             <i class="fa-solid fa-bullhorn text-indigo-600 text-sm"></i>
-                            <h3 class="text-base font-extrabold text-slate-900">Top 5 Nón Tiềm Năng Chạy Ads</h3>
+                            <h3 class="text-base font-extrabold text-slate-900">Top 5 Thiết Kế Tiềm Năng Chạy Ads</h3>
                         </div>
                         <p class="text-xs text-slate-500 mt-0.5">Chấm điểm tiềm năng AI Ads Score (0 - 100 điểm)</p>
                     </div>
@@ -526,7 +526,7 @@
                 const doughnutCounts = regionalData.map(r => r.order_count);
 
                 const palette = [
-                    '#10b981','#6366f1','#f59e0b','#06b6d4','#a855f7',
+                    '#6E1423','#6366f1','#f59e0b','#06b6d4','#a855f7',
                     '#ef4444','#3b82f6','#84cc16','#f97316','#ec4899',
                     '#14b8a6','#8b5cf6','#eab308','#0284c7','#d946ef',
                     '#f43f5e','#2563eb','#65a30d','#ea580c','#db2777'
@@ -600,8 +600,8 @@
                             {
                                 label: 'Doanh số (nghìn ₫)',
                                 data: barRevenues,
-                                backgroundColor: 'rgba(16, 185, 129, 0.82)',
-                                borderColor: '#059669',
+                                backgroundColor: 'rgba(110, 20, 35, 0.82)',
+                                borderColor: '#540C18',
                                 borderWidth: 1,
                                 borderRadius: 5,
                                 borderSkipped: false,

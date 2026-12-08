@@ -63,5 +63,11 @@ productSchema.methods.getOldPriceNumber = function() {
     return typeof this.gia_cu === 'number' ? this.gia_cu : parseFloat(this.gia_cu.toString());
 };
 
+// Index tối ưu hiệu năng khi cửa hàng mở rộng lên hàng nghìn sản phẩm
+productSchema.index({ trang_thai: 1, created_at: -1 });
+productSchema.index({ trang_thai: 1, danhmuc_id: 1, gia: 1 });
+productSchema.index({ trang_thai: 1, is_featured: -1 });
+productSchema.index({ trang_thai: 1, chat_lieu: 1 });
+
 const Product = mongoose.model('Product', productSchema);
 export default Product;

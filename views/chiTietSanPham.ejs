@@ -53,12 +53,20 @@
 
     let productColors = [];
     if (product.danh_sach_mau && Array.isArray(product.danh_sach_mau) && product.danh_sach_mau.length > 0) {
-        productColors = product.danh_sach_mau;
+        productColors = [...new Set(product.danh_sach_mau.flatMap(c => String(c).split(/[,;\/&]+/)).map(s => s.trim()).filter(Boolean))];
     } else if (product.mau_sac) {
-        productColors = product.mau_sac.split(/[,;\/]+/).map(s => s.trim()).filter(Boolean);
+        productColors = [...new Set(String(product.mau_sac).split(/[,;\/&]+/).map(s => s.trim()).filter(Boolean))];
     }
-    if (productColors.length === 0) productColors = ['Đen'];
+    if (productColors.length === 0) productColors = ['Tiêu chuẩn'];
     const hasMultipleColors = productColors.length > 1;
+
+    const productSizes = [...new Set(
+        String(product.kich_thuoc || 'Freesize')
+            .split(/[,;\/]+/)
+            .map(s => s.trim())
+            .filter(Boolean)
+    )];
+    const hasMultipleSizes = productSizes.length > 1;
 %>
 
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 space-y-12 py-8">
@@ -82,8 +90,8 @@
             <!-- Ảnh đại diện chính -->
             <div class="glass-card rounded-[2rem] overflow-hidden aspect-square flex items-center justify-center p-6 bg-white shadow-xl border border-white">
                 <img id="main-product-img"
-                     src="/content/<%= product.hinh_anh || 'modern_black.jpg' %>"
-                     onerror="this.onerror=null; this.src='/content/modern_black.jpg';"
+                     src="/content/<%= product.hinh_anh || 'chauanh_p1_1.jpg' %>"
+                     onerror="this.onerror=null; this.src='/content/chauanh_p1_1.jpg';"
                      alt="<%= product.ten_sanpham %>"
                      class="max-h-[460px] w-auto object-contain rounded-2xl transition-all duration-500 hover:scale-105">
             </div>
@@ -92,10 +100,10 @@
             <div class="flex items-center gap-2.5 overflow-x-auto pb-1 scrollbar-none" id="productGalleryThumbnails">
                 <!-- Ảnh thu nhỏ của ảnh chính -->
                 <button type="button" onclick="switchProductImage(this.dataset.img, this)"
-                        data-img="/content/<%= product.hinh_anh || 'modern_black.jpg' %>"
+                        data-img="/content/<%= product.hinh_anh || 'chauanh_p1_1.jpg' %>"
                         class="gallery-thumb-btn w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 border-brand-900 ring-2 ring-brand-900/30 bg-white p-1 shadow-sm transition-all duration-200 shrink-0">
-                    <img src="/content/<%= product.hinh_anh || 'modern_black.jpg' %>"
-                         onerror="this.onerror=null; this.src='/content/modern_black.jpg';"
+                    <img src="/content/<%= product.hinh_anh || 'chauanh_p1_1.jpg' %>"
+                         onerror="this.onerror=null; this.src='/content/chauanh_p1_1.jpg';"
                          class="w-full h-full object-cover rounded-xl" loading="lazy" alt="Ảnh đại diện">
                 </button>
 
@@ -106,7 +114,7 @@
                                 data-img="/content/<%= img %>"
                                 class="gallery-thumb-btn w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 border-slate-200 hover:border-brand-900/60 bg-white p-1 shadow-xs hover:shadow-md transition-all duration-200 shrink-0 opacity-75 hover:opacity-100">
                             <img src="/content/<%= img %>"
-                                 onerror="this.onerror=null; this.src='/content/modern_black.jpg';"
+                                 onerror="this.onerror=null; this.src='/content/chauanh_p1_1.jpg';"
                                  class="w-full h-full object-cover rounded-xl" loading="lazy" alt="Ảnh phụ <%= idx + 1 %>">
                         </button>
                     <% }) %>
@@ -179,7 +187,7 @@
             <div class="space-y-2">
                 <h4 class="text-[10px] font-bold text-slate-500 uppercase tracking-widest"><%= t.description || 'Mô Tả Sản Phẩm' %></h4>
                 <p class="text-sm text-slate-600 leading-relaxed whitespace-pre-line">
-                    <%= (lang === 'en' && product.mo_ta_en) ? product.mo_ta_en : (product.mo_ta || (lang === 'en' ? 'Exclusive premium hat handcrafted with highest standard fabric and precision embroidery.' : 'Mẫu nón thời trang cao cấp của H-CAP với đường may tỉ mỉ, form dáng giữ nếp chuẩn mực và chất liệu thoáng khí mang lại cảm giác thoải mái khi đội.')) %>
+                    <%= (lang === 'en' && product.mo_ta_en) ? product.mo_ta_en : (product.mo_ta || (lang === 'en' ? 'Exclusive Châu Anh piece crafted from curated luxury fabrics with precision tailoring.' : 'Thiết kế thời trang cao cấp của Châu Anh với đường cắt may thủ công tỉ mỉ, phom dáng tôn nét thanh lịch và chất liệu thượng hạng êm ái.')) %>
                 </p>
             </div>
 
@@ -191,7 +199,7 @@
                 </div>
                 <div class="space-y-0.5">
                     <span class="text-slate-400 block text-[10px] uppercase tracking-wider font-semibold"><%= t.brand_label %>:</span>
-                    <span class="font-bold text-slate-800"><%= product.thuong_hieu || 'H-CAP' %></span>
+                    <span class="font-bold text-slate-800"><%= (product.thuong_hieu || 'Châu Anh').replace(/H[-•.]?CAP|CapZone/gi, 'Châu Anh') %></span>
                 </div>
                 <div class="space-y-0.5">
                     <span class="text-slate-400 block text-[10px] uppercase tracking-wider font-semibold"><%= t.color %>:</span>
@@ -213,7 +221,40 @@
             <% if (user) { %>
             <form id="addToCartForm" action="/cart/add" method="POST" class="space-y-4">
                 <input type="hidden" name="product_id" value="<%= product._id %>">
-                <input type="hidden" name="size" value="<%= product.kich_thuoc || 'One size' %>">
+
+                <!-- LỰA CHỌN KÍCH THƯỚC (SIZE) SẢN PHẨM -->
+                <% if (hasMultipleSizes) { %>
+                <div class="space-y-2.5 p-4 rounded-2xl bg-neutral-50 border border-neutral-200">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-semibold text-neutral-800 flex items-center gap-1.5">
+                            <i class="fa-solid fa-ruler-combined text-[#6E1423]"></i>
+                            <span><%= lang === 'en' ? 'Select Size' : 'Chọn Kích Thước (Size)' %>:</span>
+                            <span id="selected-size-label" class="text-[#6E1423] font-bold ml-1">(<%= lang === 'en' ? 'Not selected' : 'Chưa chọn' %>)</span>
+                        </label>
+                        <span class="text-[10px] font-semibold text-[#6E1423] bg-[#FDF4F5] px-2.5 py-0.5 rounded-full border border-[#6E1423]/20">
+                            <%= lang === 'en' ? 'Required' : 'Bắt buộc chọn size' %>
+                        </span>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 pt-1" id="size-options-group">
+                        <% productSizes.forEach((sz) => { %>
+                        <label class="relative cursor-pointer select-none group">
+                            <input type="radio" name="size" value="<%= sz %>" class="peer sr-only size-radio-input" required>
+                            <div class="min-w-[52px] text-center px-4 py-2 rounded-xl border-2 border-neutral-200 bg-white text-neutral-800 text-xs font-semibold transition-all group-hover:border-[#6E1423]/40 peer-checked:border-[#6E1423] peer-checked:bg-[#6E1423] peer-checked:text-white peer-checked:shadow-sm">
+                                <%= sz %>
+                            </div>
+                        </label>
+                        <% }) %>
+                    </div>
+
+                    <p id="size-error-msg" class="text-rose-600 text-xs font-semibold hidden items-center gap-1.5 mt-1 bg-rose-50 p-2.5 rounded-xl border border-rose-200">
+                        <i class="fa-solid fa-circle-exclamation text-rose-500"></i>
+                        <span><%= lang === 'en' ? 'Please select a size before adding to bag.' : 'Vui lòng chọn kích thước (size) trước khi thêm vào giỏ hàng.' %></span>
+                    </p>
+                </div>
+                <% } else { %>
+                <input type="hidden" name="size" value="<%= productSizes[0] %>">
+                <% } %>
 
                 <!-- LỰA CHỌN MÀU SẮC SẢN PHẨM -->
                 <% if (hasMultipleColors) { %>
@@ -244,7 +285,7 @@
                     </div>
 
                     <p id="color-error-msg" class="text-rose-600 text-xs font-bold hidden items-center gap-1.5 mt-2 bg-rose-50 p-2.5 rounded-xl border border-rose-200">
-                        <i class="fa-solid fa-circle-exclamation text-rose-500"></i> Vui lòng bấm chọn một màu nón trước khi thêm vào giỏ hàng.
+                        <i class="fa-solid fa-circle-exclamation text-rose-500"></i> Vui lòng bấm chọn một màu sắc trước khi thêm vào giỏ hàng.
                     </p>
                 </div>
                 <% } else { %>
@@ -353,7 +394,7 @@
             <div>
                 <label class="text-xs text-slate-600 block mb-1.5 font-semibold">Cảm nhận sản phẩm:</label>
                 <textarea name="noi_dung" rows="3"
-                          placeholder="Chia sẻ trải nghiệm về chất liệu, form dáng chiếc nón..."
+                          placeholder="Chia sẻ trải nghiệm về chất liệu, đường may và phom dáng thiết kế..."
                           required class="form-input text-sm resize-none"></textarea>
             </div>
             <button type="submit" class="btn-primary text-xs">
@@ -407,7 +448,7 @@
             <div class="product-card">
                 <div class="card-img-wrap aspect-square bg-slate-50">
                     <a href="/sanphamchitiet/<%= rel._id %>">
-                        <img src="/content/<%= rel.hinh_anh || 'modern_black.jpg' %>"
+                        <img src="/content/<%= rel.hinh_anh || 'chauanh_p1_1.jpg' %>"
                              class="w-full h-full object-cover" loading="lazy" alt="<%= rel.ten_sanpham %>">
                     </a>
                 </div>
@@ -458,16 +499,20 @@ function stepQuantity(step) {
 // ===== BỘ XỬ LÝ CHỌN MÀU SẮC & XÁC THỰC BIẾN THỂ =====
 (function() {
     const colorRadios = document.querySelectorAll('.color-radio-input');
+    const sizeRadios = document.querySelectorAll('.size-radio-input');
     const hasMulti = colorRadios.length > 0;
+    const hasMultiSize = sizeRadios.length > 0;
     const colorLabel = document.getElementById('selected-color-label');
     const colorError = document.getElementById('color-error-msg');
+    const sizeLabel = document.getElementById('selected-size-label');
+    const sizeError = document.getElementById('size-error-msg');
     const form = document.getElementById('addToCartForm');
 
     colorRadios.forEach(radio => {
         radio.addEventListener('change', function() {
             if (colorLabel) {
                 colorLabel.textContent = this.value;
-                colorLabel.className = 'text-emerald-700 font-black ml-1';
+                colorLabel.className = 'text-[#6E1423] font-bold ml-1';
             }
             if (colorError) {
                 colorError.classList.add('hidden');
@@ -476,25 +521,103 @@ function stepQuantity(step) {
         });
     });
 
-    if (form && hasMulti) {
-        form.addEventListener('submit', function(e) {
-            const checked = document.querySelector('.color-radio-input:checked');
-            if (!checked) {
-                e.preventDefault();
-                if (colorError) {
-                    colorError.classList.remove('hidden');
-                    colorError.classList.add('flex');
+    sizeRadios.forEach(radio => {
+        radio.addEventListener('change', function() {
+            if (sizeLabel) {
+                sizeLabel.textContent = this.value;
+                sizeLabel.className = 'text-[#6E1423] font-bold ml-1';
+            }
+            if (sizeError) {
+                sizeError.classList.add('hidden');
+                sizeError.classList.remove('flex');
+            }
+        });
+    });
+
+    if (form) {
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            let hasValidationError = false;
+            if (hasMultiSize) {
+                const checkedSize = document.querySelector('.size-radio-input:checked');
+                if (!checkedSize) {
+                    hasValidationError = true;
+                    if (sizeError) {
+                        sizeError.classList.remove('hidden');
+                        sizeError.classList.add('flex');
+                    }
+                    const sizeGroup = document.getElementById('size-options-group');
+                    if (sizeGroup) {
+                        sizeGroup.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        sizeGroup.classList.add('ring-2', 'ring-rose-500', 'rounded-xl', 'p-1');
+                        setTimeout(() => sizeGroup.classList.remove('ring-2', 'ring-rose-500', 'p-1'), 1500);
+                    }
                 }
-                const optionsGroup = document.getElementById('color-options-group');
-                if (optionsGroup) {
-                    optionsGroup.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    // Hiệu ứng nhấp nháy làm nổi bật lựa chọn màu
-                    optionsGroup.classList.add('ring-2', 'ring-rose-500', 'rounded-xl');
-                    setTimeout(() => {
-                        optionsGroup.classList.remove('ring-2', 'ring-rose-500');
-                    }, 1500);
+            }
+            if (hasMulti) {
+                const checked = document.querySelector('.color-radio-input:checked');
+                if (!checked) {
+                    hasValidationError = true;
+                    if (colorError) {
+                        colorError.classList.remove('hidden');
+                        colorError.classList.add('flex');
+                    }
+                    const optionsGroup = document.getElementById('color-options-group');
+                    if (optionsGroup) {
+                        optionsGroup.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        optionsGroup.classList.add('ring-2', 'ring-rose-500', 'rounded-xl');
+                        setTimeout(() => {
+                            optionsGroup.classList.remove('ring-2', 'ring-rose-500');
+                        }, 1500);
+                    }
                 }
-                return false;
+            }
+            if (hasValidationError) return false;
+
+            const fd = new FormData(form);
+            const payload = {
+                product_id: fd.get('product_id'),
+                quantity: parseInt(fd.get('quantity') || '1', 10) || 1,
+                color: fd.get('color') || '',
+                size: fd.get('size') || ''
+            };
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            const origHtml = submitBtn ? submitBtn.innerHTML : '';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> <%= lang === "en" ? "Adding..." : "Đang thêm..." %>';
+            }
+
+            try {
+                const res = await fetch('/api/cart/add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (data.requireLogin) {
+                    if (typeof showToast === 'function') showToast(data.message || 'Vui lòng đăng nhập để thêm vào giỏ hàng!');
+                    setTimeout(() => { window.location.href = '/login'; }, 900);
+                    return;
+                }
+                if (data.success) {
+                    if (typeof updateHeaderCartBadge === 'function') updateHeaderCartBadge(data.cartCount);
+                    if (typeof openCartDrawer === 'function') {
+                        openCartDrawer(data, payload.product_id);
+                    } else {
+                        window.location.href = '/giohang';
+                    }
+                } else if (typeof showToast === 'function') {
+                    showToast(data.message || 'Không thể thêm vào giỏ hàng');
+                }
+            } catch (err) {
+                form.submit();
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = origHtml;
+                }
             }
         });
     }

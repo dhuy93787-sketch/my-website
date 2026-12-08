@@ -1,6 +1,7 @@
 import Product from '../../models/sanPham.js';
 import Category from '../../models/danhMuc.js';
 import StockHistory from '../../models/khoHang.js';
+import { translateTextToEn } from '../../utils/translateToEn.js';
 
 const VN_NON_WORD = '[^a-zA-Z0-9àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđĐ]';
 
@@ -154,7 +155,7 @@ export const getProducts = async (req, res) => {
         }
 
         res.render('sanPham', {
-            title: 'H.CAP Admin — Quản Lý Danh Mục Sản Phẩm Cao Cấp',
+            title: 'Châu Anh Admin — Quản Lý Danh Mục Sản Phẩm Cao Cấp',
             activeTab: 'products',
             products: products.map(p => ({
                 ...p,
@@ -170,12 +171,12 @@ export const getProducts = async (req, res) => {
 };
 
 /**
- * Hiển thị form thêm sản phẩm nón mới
+ * Hiển thị form thêm sản phẩm thời trang mới
  */
 export const getAddProduct = async (req, res) => {
     const categories = await Category.find({}).lean();
     res.render('themSanPham', {
-        title: 'Thêm Sản Phẩm Mới — H-CAP Studio',
+        title: 'Thêm Sản Phẩm Mới — Châu Anh',
         categories,
         activeTab: 'products'
     });
@@ -209,7 +210,7 @@ export const postAddProduct = async (req, res) => {
             .replace(/[^a-z0-9]+/g, '-')
             .replace(/^-+|-+$/g, '');
 
-        let mainImage = 'modern_black.jpg';
+        let mainImage = 'chauanh_p1_1.jpg';
         const galleryImages = [];
 
         if (req.files) {
@@ -242,22 +243,30 @@ export const postAddProduct = async (req, res) => {
 
         const newId = Date.now();
 
+        // Tự động dịch tên & mô tả sang tiếng Anh khi thêm sản phẩm mới
+        const finalTenEn = (ten_sanpham_en && ten_sanpham_en.trim())
+            ? ten_sanpham_en.trim()
+            : await translateTextToEn(ten_sanpham);
+        const finalMoTaEn = (mo_ta_en && mo_ta_en.trim())
+            ? mo_ta_en.trim()
+            : (mo_ta && mo_ta.trim() ? await translateTextToEn(mo_ta) : '');
+
         await Product.create({
             _id: newId,
             ten_sanpham,
-            ten_sanpham_en: ten_sanpham_en || '',
+            ten_sanpham_en: finalTenEn,
             slug: `${slug}-${newId.toString().slice(-4)}`,
             gia: Number(gia) || 0,
             gia_nhap: Number(gia_nhap) || 0,
             gia_cu: gia_cu ? Number(gia_cu) : null,
             danhmuc_id: isNaN(danhmuc_id) ? danhmuc_id : Number(danhmuc_id),
-            chat_lieu: chat_lieu || 'Vải',
-            thuong_hieu: thuong_hieu || 'CapZone',
+            chat_lieu: chat_lieu || 'Thiết kế Châu Anh',
+            thuong_hieu: thuong_hieu || 'Châu Anh',
             mau_sac: formattedMauSac,
             danh_sach_mau: colorArray,
             so_luong_tong: Number(so_luong_tong) || 0,
             mo_ta: mo_ta || '',
-            mo_ta_en: mo_ta_en || '',
+            mo_ta_en: finalMoTaEn,
             hinh_anh: mainImage,
             hinh_anh_phu: galleryImages,
             is_featured: is_featured ? 1 : 0,
@@ -276,7 +285,7 @@ export const postAddProduct = async (req, res) => {
                 gia_nhap: Number(gia_nhap) || 0,
                 nha_cung_cap: 'Khởi tạo sản phẩm mới',
                 ghi_chu: 'Tạo sản phẩm ban đầu',
-                nguoi_nhap: req.session.adminUser?.ho_ten || 'Admin H.CAP'
+                nguoi_nhap: req.session.adminUser?.ho_ten || 'Admin Châu Anh'
             });
         }
 
@@ -301,7 +310,7 @@ export const getEditProduct = async (req, res) => {
         if (!product) return res.redirect('/admin/products');
 
         res.render('suaSanPham', {
-            title: `Chỉnh Sửa: ${product.ten_sanpham} — H-CAP Studio`,
+            title: `Chỉnh Sửa: ${product.ten_sanpham} — Châu Anh`,
             product,
             categories,
             activeTab: 'products'
@@ -351,20 +360,28 @@ export const postEditProduct = async (req, res) => {
         if (colorArray.length === 0) colorArray = ['Đen'];
         const formattedMauSac = colorArray.join(', ');
 
+        // Tự động dịch sang tiếng Anh nếu chưa nhập bản tiếng Anh
+        const finalTenEn = (ten_sanpham_en && ten_sanpham_en.trim())
+            ? ten_sanpham_en.trim()
+            : await translateTextToEn(ten_sanpham);
+        const finalMoTaEn = (mo_ta_en && mo_ta_en.trim())
+            ? mo_ta_en.trim()
+            : (mo_ta && mo_ta.trim() ? await translateTextToEn(mo_ta) : '');
+
         const updateData = {
             ten_sanpham,
-            ten_sanpham_en: ten_sanpham_en || '',
+            ten_sanpham_en: finalTenEn,
             gia: Number(gia) || 0,
             gia_nhap: Number(gia_nhap) || 0,
             gia_cu: gia_cu ? Number(gia_cu) : null,
             danhmuc_id: isNaN(danhmuc_id) ? danhmuc_id : Number(danhmuc_id),
-            chat_lieu: chat_lieu || 'Vải',
-            thuong_hieu: thuong_hieu || 'CapZone',
+            chat_lieu: chat_lieu || 'Thiết kế Châu Anh',
+            thuong_hieu: thuong_hieu || 'Châu Anh',
             mau_sac: formattedMauSac,
             danh_sach_mau: colorArray,
             so_luong_tong: Number(so_luong_tong) || 0,
             mo_ta: mo_ta || '',
-            mo_ta_en: mo_ta_en || '',
+            mo_ta_en: finalMoTaEn,
             is_featured: is_featured ? 1 : 0,
             trang_thai: trang_thai ? 1 : 0
         };
