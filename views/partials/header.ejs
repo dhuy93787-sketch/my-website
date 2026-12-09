@@ -640,9 +640,9 @@
         </style>
         <div id="seasonal-holiday-ribbon"
              style="background: <%= seasonalTheme.ribbonBg %>; border-bottom: 1px solid <%= seasonalTheme.borderTint || 'rgba(243, 217, 164, 0.28)' %>;"
-             class="seasonal-sheen relative w-full text-white py-2 px-4 overflow-hidden">
-            <div class="max-w-7xl mx-auto flex items-center justify-center relative z-10">
-                <div class="flex items-center justify-center gap-2 sm:gap-3 pr-16 sm:pr-0 min-w-0">
+             class="seasonal-sheen relative w-full text-white py-2 px-3 sm:px-4 overflow-hidden">
+            <div class="max-w-7xl mx-auto flex items-center justify-between sm:justify-center gap-2 relative z-10">
+                <div class="flex items-center justify-start sm:justify-center gap-1.5 sm:gap-3 min-w-0 flex-1 sm:flex-initial">
                     <!-- Nhãn lễ hội ánh kim riêng theo từng dịp -->
                     <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-[0.16em] shrink-0"
                           style="background: <%= seasonalTheme.pillBg || 'rgba(243, 217, 164, 0.14)' %>; border: 1px solid <%= seasonalTheme.borderTint || 'rgba(243, 217, 164, 0.35)' %>; color: <%= seasonalTheme.accentColor %>;">
@@ -650,10 +650,13 @@
                         <span><%= lang === 'en' ? seasonalTheme.badge_en : seasonalTheme.badge_vi %></span>
                     </span>
 
-                    <span class="sm:hidden seasonal-icon-glow text-xs shrink-0" style="color: <%= seasonalTheme.accentColor %>;"><%= seasonalTheme.leftIcon %></span>
+                    <span class="sm:hidden seasonal-icon-glow text-[11px] shrink-0" style="color: <%= seasonalTheme.accentColor %>;"><%= seasonalTheme.leftIcon %></span>
 
-                    <!-- Dòng thông điệp lễ hội biên tập sang trọng -->
-                    <span class="font-serif italic text-[13px] sm:text-sm tracking-[0.03em] text-white/95 truncate">
+                    <!-- Dòng thông điệp lễ hội: gọn trọn chữ trên Mobile, đầy đủ trên iPad/Desktop -->
+                    <span class="sm:hidden font-serif italic text-[12px] leading-snug text-white/95 whitespace-normal">
+                        <%= lang === 'en' ? (seasonalTheme.badge_en + ' — Châu Anh') : (seasonalTheme.badge_vi + ' An Lành — Châu Anh') %>
+                    </span>
+                    <span class="hidden sm:inline font-serif italic text-sm tracking-[0.03em] text-white/95 truncate">
                         <%= lang === 'en' ? seasonalTheme.banner_en : seasonalTheme.banner_vi %>
                     </span>
 
@@ -666,12 +669,12 @@
                     </a>
                 </div>
 
-                <!-- Nút bật/tắt hiệu ứng rơi nhẹ gọn góc phải -->
+                <!-- Nút bật/tắt hiệu ứng rơi nhẹ gọn góc phải (chỉ hiện icon trên Mobile để không che chữ) -->
                 <button type="button" id="toggle-seasonal-fx-btn" onclick="toggleSeasonalEffects()"
                         title="<%= lang === 'en' ? 'Toggle holiday animation' : 'Bật / tắt hiệu ứng tuyết & hoa rơi' %>"
-                        class="absolute right-0 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 text-[10px] text-white/75 hover:text-white bg-white/10 hover:bg-white/20 border border-white/15 px-2.5 py-0.5 rounded-full transition whitespace-nowrap cursor-pointer">
+                        class="sm:absolute sm:right-0 sm:top-1/2 sm:-translate-y-1/2 inline-flex items-center gap-1 text-[10px] text-white/80 hover:text-white bg-white/10 hover:bg-white/20 border border-white/15 px-2 sm:px-2.5 py-0.5 rounded-full transition whitespace-nowrap shrink-0 cursor-pointer">
                     <i class="fa-solid fa-sparkles text-[9px]" style="color: <%= seasonalTheme.accentColor %>;"></i>
-                    <span id="seasonal-fx-label"><%= lang === 'en' ? 'FX On' : 'Hiệu ứng' %></span>
+                    <span id="seasonal-fx-label" class="hidden sm:inline"><%= lang === 'en' ? 'FX On' : 'Hiệu ứng' %></span>
                 </button>
             </div>
         </div>
