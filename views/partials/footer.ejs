@@ -118,29 +118,30 @@
         </button>
     </div>
 
-    <!-- ===== CỤM TIỆN ÍCH NỔI GÓC DƯỚI (Lên đầu trang + Zalo + Hotline) ===== -->
-    <div class="fixed bottom-6 right-5 sm:right-6 z-40 flex flex-col items-end gap-2.5 select-none">
+    <!-- ===== CỤM TIỆN ÍCH NỔI GÓC DƯỚI (Cân đối gọn trên Mobile & iPad) ===== -->
+    <div class="fixed bottom-4 right-3 sm:bottom-6 sm:right-6 z-40 flex flex-col items-end gap-2 select-none">
 
         <!-- Nút cuộn lên đầu trang -->
         <button id="back-top" aria-label="Lên đầu trang" title="Lên đầu trang"
-                class="w-10 h-10 rounded-full bg-white/95 backdrop-blur-md border border-neutral-200 shadow-lg text-[#6E1423] hover:bg-[#6E1423] hover:text-white hover:border-[#6E1423] flex items-center justify-center transition-all duration-300 opacity-0 pointer-events-none translate-y-4 hover:scale-105">
+                class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 backdrop-blur-md border border-neutral-200 shadow-lg text-[#6E1423] hover:bg-[#6E1423] hover:text-white hover:border-[#6E1423] flex items-center justify-center transition-all duration-300 opacity-0 pointer-events-none translate-y-4 hover:scale-105">
             <i class="fa-solid fa-chevron-up text-xs"></i>
         </button>
 
         <!-- Nút chat Zalo -->
         <a href="https://zalo.me/0354717445" target="_blank" rel="noopener" title="Chat Zalo: 0354 717 445" aria-label="Chat Zalo"
-           class="group flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#0068ff] hover:bg-blue-600 text-white text-xs font-semibold shadow-lg hover:scale-105 active:scale-95 transition-all duration-300 border border-white/20">
+           class="group flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-full bg-[#0068ff] hover:bg-blue-600 text-white text-[11px] sm:text-xs font-semibold shadow-lg hover:scale-105 active:scale-95 transition-all duration-300 border border-white/20">
             <span class="w-4 h-4 rounded-full bg-white text-[#0068ff] font-black text-[10px] flex items-center justify-center shadow-inner">Z</span>
             <span class="tracking-tight whitespace-nowrap">Zalo</span>
         </a>
 
         <!-- Nút gọi điện Hotline -->
         <a href="tel:0354717445" title="Hotline tư vấn: 0354 717 445" aria-label="Gọi điện hỗ trợ 0354 717 445"
-           class="group flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#540C18] hover:bg-[#3B0811] text-white text-xs font-semibold shadow-lg hover:scale-105 active:scale-95 transition-all duration-300 border border-white/20">
+           class="group flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-full bg-[#540C18] hover:bg-[#3B0811] text-white text-[11px] sm:text-xs font-semibold shadow-lg hover:scale-105 active:scale-95 transition-all duration-300 border border-white/20">
             <span class="w-4 h-4 rounded-full bg-white/15 flex items-center justify-center text-white">
                 <i class="fa-solid fa-phone text-[9px]"></i>
             </span>
-            <span class="text-[11px] font-semibold tracking-tight whitespace-nowrap">0354 717 445</span>
+            <span class="text-[11px] font-semibold tracking-tight whitespace-nowrap hidden sm:inline">0354 717 445</span>
+            <span class="text-[11px] font-semibold tracking-tight whitespace-nowrap sm:hidden">Gọi</span>
         </a>
     </div>
 
@@ -218,11 +219,11 @@
                 <span id="ai-roam-bubble-arrow" class="absolute -bottom-1.5 left-6 w-3 h-3 bg-white border-r border-b border-[#6E1423]/25 rotate-45"></span>
             </div>
 
-            <!-- Linh vật Robot AI Đỏ Đô Châu Anh -->
+            <!-- Linh vật Robot AI Đỏ Đô Châu Anh (gọn cân đối trên Mobile & iPad) -->
             <button type="button" id="ai-roam-orb" onclick="handleRoamOrbClick()"
                     title="Robot AI Châu Anh — Nhấn để chat hoặc kéo di chuyển"
                     aria-label="Mở Robot AI Châu Anh"
-                    class="group relative w-[68px] h-[82px] bg-transparent border-0 p-0 flex flex-col items-center justify-center cursor-pointer hover:scale-110 active:scale-95 transition-transform focus:outline-none">
+                    class="group relative w-[56px] h-[68px] sm:w-[68px] sm:h-[82px] bg-transparent border-0 p-0 flex flex-col items-center justify-center cursor-pointer hover:scale-110 active:scale-95 transition-transform focus:outline-none">
 
                 <svg viewBox="0 0 72 86" class="ai-orb-bob w-full h-full drop-shadow-[0_10px_14px_rgba(84,12,24,0.32)]" aria-hidden="true">
                     <defs>
@@ -350,7 +351,7 @@
          aria-hidden="true"></div>
 
     <aside id="chauanh-cart-drawer" role="dialog" aria-modal="true" aria-label="Giỏ hàng Châu Anh"
-           class="fixed top-0 right-0 z-50 h-full w-full max-w-[420px] bg-white shadow-2xl border-l border-neutral-200 flex flex-col translate-x-full transition-transform duration-300 ease-out">
+           class="fixed top-0 right-0 z-50 h-full w-[92vw] sm:w-full max-w-[420px] bg-white shadow-2xl border-l border-neutral-200 flex flex-col translate-x-full transition-transform duration-300 ease-out">
 
         <!-- Header giỏ hàng trượt -->
         <div class="px-6 py-5 bg-white border-b border-neutral-200 flex items-center justify-between shrink-0">
@@ -419,7 +420,7 @@
 
     <!-- ===== KHUNG CHAT TRỢ LÝ AI CHÂU ANH (TƯ VẤN SIZE SỐ, CÂN NẶNG & SẢN PHẨM TRỰC TIẾP) ===== -->
     <div id="chauanh-ai-chatbox"
-         class="fixed bottom-24 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] sm:w-[400px] h-[560px] max-h-[78vh] bg-white rounded-2xl shadow-2xl border border-neutral-200 flex flex-col overflow-hidden opacity-0 pointer-events-none translate-y-4 scale-95 transition-all duration-300"
+         class="fixed bottom-20 sm:bottom-24 inset-x-3 sm:inset-x-auto sm:right-6 z-50 sm:w-[400px] h-[540px] max-h-[76vh] bg-white rounded-2xl shadow-2xl border border-neutral-200 flex flex-col overflow-hidden opacity-0 pointer-events-none translate-y-4 scale-95 transition-all duration-300"
          role="dialog" aria-label="Trợ lý AI Châu Anh">
 
         <!-- Header khung chat -->

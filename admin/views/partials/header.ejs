@@ -90,8 +90,12 @@
 <body class="bg-[#FAFAFA] text-neutral-800 antialiased selection:bg-[#6E1423] selection:text-white">
 
 <div class="flex h-screen overflow-hidden">
-    <!-- ===== THANH ĐIỀU HƯỚNG BÊN TRÁI (SIDEBAR ĐỎ ĐÔ CHÂU ANH) ===== -->
-    <aside class="fixed left-0 top-0 h-screen w-72 glass-sidebar text-white flex flex-col z-50 transition-all duration-300">
+    <!-- Nền mờ đóng Sidebar trên Mobile & iPad -->
+    <div id="admin-sidebar-backdrop" onclick="toggleAdminSidebar(false)"
+         class="fixed inset-0 bg-neutral-950/50 backdrop-blur-[2px] z-40 hidden lg:hidden"></div>
+
+    <!-- ===== THANH ĐIỀU HƯỚNG BÊN TRÁI (RESPONSIVE DRAWER TRÊN MOBILE/IPAD, CỐ ĐỊNH TRÊN DESKTOP) ===== -->
+    <aside id="admin-sidebar" class="fixed left-0 top-0 h-screen w-72 glass-sidebar text-white flex flex-col z-50 -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-out">
 
         <!-- LOGO CHỮ A ĐỎ ĐÔ & THƯƠNG HIỆU CHÂU ANH -->
         <div class="px-5 pt-6 pb-4 relative z-10 border-b border-white/10">
@@ -251,34 +255,55 @@
 
     </aside>
 
-    <!-- VÙNG NỘI DUNG CHÍNH -->
-    <div class="flex-1 flex flex-col pl-72 h-screen overflow-hidden">
+    <!-- VÙNG NỘI DUNG CHÍNH (Tự động bỏ lề trái trên Mobile/iPad) -->
+    <div class="flex-1 flex flex-col pl-0 lg:pl-72 h-screen overflow-hidden w-full">
 
         <!-- THANH ĐIỀU HƯỚNG TRÊN CÙNG (PURE WHITE TOPBAR) -->
-        <header class="h-16 bg-white border-b border-neutral-200 px-8 flex items-center justify-between flex-shrink-0 z-30">
+        <header class="h-16 bg-white border-b border-neutral-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 flex-shrink-0 z-30">
             <div class="flex items-center gap-3 min-w-0">
-                <h1 class="font-serif text-lg sm:text-xl font-semibold text-neutral-900 tracking-tight truncate">
+                <button type="button" onclick="toggleAdminSidebar(true)" aria-label="Mở menu quản trị"
+                        class="lg:hidden w-9 h-9 rounded-xl bg-[#FDF4F5] text-[#6E1423] border border-[#6E1423]/20 flex items-center justify-center shrink-0 cursor-pointer">
+                    <i class="fa-solid fa-bars text-sm"></i>
+                </button>
+                <h1 class="font-serif text-base sm:text-xl font-semibold text-neutral-900 tracking-tight truncate">
                     <%= typeof title !== 'undefined' ? title.replace(/H[-.]?CAP(\s*Studio|\s*Admin)?/gi, 'Châu Anh') : 'Bảng Quản Trị Châu Anh' %>
                 </h1>
             </div>
 
-            <div class="flex items-center gap-3 shrink-0">
-                <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#FDF4F5] border border-[#6E1423]/15 text-[#6E1423] text-[11px] font-semibold">
+            <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#FDF4F5] border border-[#6E1423]/15 text-[#6E1423] text-[11px] font-semibold">
                     <span class="w-1.5 h-1.5 rounded-full bg-[#6E1423] animate-pulse"></span>
                     <span>Châu Anh System</span>
                 </div>
 
-                <a href="/" target="_blank" class="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white hover:bg-[#FDF4F5] border border-neutral-200 hover:border-[#6E1423]/30 text-neutral-700 hover:text-[#6E1423] text-xs font-semibold transition">
+                <a href="/" target="_blank" class="flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full bg-white hover:bg-[#FDF4F5] border border-neutral-200 hover:border-[#6E1423]/30 text-neutral-700 hover:text-[#6E1423] text-xs font-semibold transition">
                     <i class="fa-solid fa-store text-[#6E1423] text-[11px]"></i>
-                    <span>Xem Cửa Hàng</span>
+                    <span class="hidden sm:inline">Xem Cửa Hàng</span>
                 </a>
 
-                <div class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#540C18] text-xs font-medium text-white">
+                <div class="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#540C18] text-xs font-medium text-white">
                     <i class="fa-solid fa-shield-halved text-[11px]"></i>
                     <span><%= (typeof adminUser !== 'undefined' && adminUser) ? (adminUser.ho_ten || adminUser.email) : ((typeof user !== 'undefined' && user) ? (user.ho_ten || user.email) : 'Quản trị viên') %></span>
                 </div>
             </div>
         </header>
 
+        <script>
+            function toggleAdminSidebar(open) {
+                const sb = document.getElementById('admin-sidebar');
+                const bd = document.getElementById('admin-sidebar-backdrop');
+                if (!sb || !bd) return;
+                if (open) {
+                    sb.classList.remove('-translate-x-full');
+                    sb.classList.add('translate-x-0');
+                    bd.classList.remove('hidden');
+                } else {
+                    sb.classList.add('-translate-x-full');
+                    sb.classList.remove('translate-x-0');
+                    bd.classList.add('hidden');
+                }
+            }
+        </script>
+
         <!-- NỘI DUNG GIAO DIỆN TỪNG TRANG -->
-        <main class="flex-1 overflow-y-auto p-6 sm:p-8 custom-scrollbar">
+        <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 custom-scrollbar">

@@ -2,10 +2,10 @@
 
 <div class="bg-white">
 
-    <!-- ===== BANNER CHÍNH TỐI GIẢN PHONG CÁCH CHOUCHOU (TRẮNG & ĐỎ ĐÔ — CHÂU ANH) ===== -->
+    <!-- ===== BANNER CHÍNH TỐI GIẢN (CÂN ĐỐI TRÊN MOBILE, IPAD & DESKTOP — CHÂU ANH) ===== -->
     <section class="relative w-full overflow-hidden bg-white border-b border-neutral-100">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-8">
-            <div class="relative rounded-2xl overflow-hidden bg-neutral-100 aspect-[16/9] sm:aspect-[19/9] shadow-sm group">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-10 py-4 sm:py-8">
+            <div class="relative rounded-2xl overflow-hidden bg-neutral-100 aspect-[16/9] sm:aspect-[16/9] lg:aspect-[19/9] shadow-sm group">
                 <img id="hero-banner-img"
                      src="/content/chauanh_banner_1.jpg"
                      onerror="this.onerror=null; this.src='/content/chauanh_p1_1.jpg';"
@@ -13,31 +13,31 @@
                      class="w-full h-full object-cover object-center transition-all duration-700"
                      loading="eager">
 
-                <!-- Lớp phủ tối rất nhẹ ở góc trái dưới để chữ sắc nét -->
-                <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent"></div>
+                <!-- Lớp phủ tối nhẹ trên Tablet/Desktop để chữ sắc nét -->
+                <div class="hidden sm:block absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent"></div>
 
-                <!-- Nội dung chữ tối giản chuẩn Playfair Display + Inter -->
-                <div class="absolute inset-x-0 bottom-0 p-6 sm:p-10 lg:p-14 flex flex-col sm:flex-row sm:items-end justify-between gap-5 text-white">
-                    <div class="space-y-2 max-w-xl">
+                <!-- Nội dung overlay cho iPad & Desktop (sm+) -->
+                <div class="hidden sm:flex absolute inset-x-0 bottom-0 p-7 md:p-10 lg:p-14 items-end justify-between gap-5 text-white">
+                    <div class="space-y-2 max-w-lg lg:max-w-xl">
                         <p class="text-[11px] font-medium uppercase tracking-[0.25em] text-white/85">
                             <%= t.hero_badge %>
                         </p>
-                        <h1 class="font-serif font-semibold text-3xl sm:text-5xl tracking-[0.04em] text-white leading-tight">
+                        <h1 class="font-serif font-semibold text-3xl md:text-4xl lg:text-5xl tracking-[0.04em] text-white leading-tight">
                             Châu Anh
                         </h1>
-                        <p class="text-xs sm:text-sm text-white/85 font-normal leading-relaxed max-w-md hidden sm:block">
+                        <p class="text-xs md:text-sm text-white/85 font-normal leading-relaxed max-w-md hidden md:block">
                             <%= t.hero_desc %>
                         </p>
                     </div>
 
-                    <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-2.5 lg:gap-3 shrink-0">
                         <a href="/sanpham"
-                           class="inline-flex items-center gap-2 px-6 py-3 bg-transparent hover:bg-[#6E1423] border border-white/85 hover:border-[#6E1423] backdrop-blur-[2px] text-white text-xs font-semibold uppercase tracking-[0.14em] rounded-full transition-all duration-300 hover:shadow-md">
+                           class="inline-flex items-center gap-2 px-5 lg:px-6 py-2.5 lg:py-3 bg-transparent hover:bg-[#6E1423] border border-white/85 hover:border-[#6E1423] backdrop-blur-[2px] text-white text-[11px] lg:text-xs font-semibold uppercase tracking-[0.14em] rounded-full transition-all duration-300 hover:shadow-md whitespace-nowrap">
                             <span><%= t.hero_cta %></span>
                             <i class="fa-solid fa-arrow-right text-[10px]"></i>
                         </a>
                         <button type="button" onclick="openAiChat()"
-                                class="inline-flex items-center gap-2 px-5 py-3 bg-white/95 hover:bg-white text-[#6E1423] text-xs font-semibold uppercase tracking-[0.12em] rounded-full transition shadow-md">
+                                class="inline-flex items-center gap-2 px-4 lg:px-5 py-2.5 lg:py-3 bg-white/95 hover:bg-white text-[#6E1423] text-[11px] lg:text-xs font-semibold uppercase tracking-[0.12em] rounded-full transition shadow-md whitespace-nowrap cursor-pointer">
                             <i class="fa-regular fa-comments text-xs"></i>
                             <span><%= lang === 'en' ? 'AI Size Assistant' : 'Tư Vấn Size AI' %></span>
                         </button>
@@ -45,9 +45,34 @@
                 </div>
 
                 <!-- Nút chuyển 2 ảnh banner tinh tế -->
-                <div class="absolute bottom-4 left-1/2 -translate-x-1/2 hidden sm:flex items-center gap-2 z-20">
-                    <button type="button" onclick="switchHeroBanner(1)" id="banner-dot-1" class="w-6 h-1.5 rounded-full bg-white transition-all" aria-label="Banner 1"></button>
-                    <button type="button" onclick="switchHeroBanner(2)" id="banner-dot-2" class="w-2.5 h-1.5 rounded-full bg-white/50 hover:bg-white/80 transition-all" aria-label="Banner 2"></button>
+                <div class="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20">
+                    <button type="button" onclick="switchHeroBanner(1)" id="banner-dot-1" class="w-6 h-1.5 rounded-full bg-white transition-all shadow-sm" aria-label="Banner 1"></button>
+                    <button type="button" onclick="switchHeroBanner(2)" id="banner-dot-2" class="w-2.5 h-1.5 rounded-full bg-white/50 hover:bg-white/80 transition-all shadow-sm" aria-label="Banner 2"></button>
+                </div>
+            </div>
+
+            <!-- Nội dung mở đầu cân đối riêng cho Mobile (< 640px), không che ảnh banner -->
+            <div class="sm:hidden pt-5 pb-1 text-center space-y-3 px-2">
+                <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#6E1423]">
+                    <%= t.hero_badge %>
+                </p>
+                <h1 class="font-serif font-semibold text-2xl tracking-[0.04em] text-neutral-900 leading-tight">
+                    Châu Anh
+                </h1>
+                <p class="text-xs text-neutral-600 leading-relaxed max-w-sm mx-auto">
+                    <%= t.hero_desc %>
+                </p>
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <a href="/sanpham"
+                       class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 bg-[#6E1423] hover:bg-[#540C18] text-white text-[11px] font-semibold uppercase tracking-[0.1em] rounded-full transition shadow-sm">
+                        <span><%= t.hero_cta %></span>
+                        <i class="fa-solid fa-arrow-right text-[9px]"></i>
+                    </a>
+                    <button type="button" onclick="openAiChat()"
+                            class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 bg-white border border-[#6E1423]/35 text-[#6E1423] text-[11px] font-semibold uppercase tracking-[0.1em] rounded-full transition cursor-pointer">
+                        <i class="fa-regular fa-comments text-xs"></i>
+                        <span><%= lang === 'en' ? 'AI Size' : 'Tư Vấn AI' %></span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -89,7 +114,7 @@
 
                         <!-- Nút thêm nhanh vào giỏ -->
                         <button onclick="addToCartAjax('<%= product._id %>')"
-                                class="opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 absolute bottom-3 right-3 w-9 h-9 rounded-full bg-[#6E1423] hover:bg-[#540C18] text-white flex items-center justify-center shadow-md transition-all duration-200"
+                                class="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:translate-y-2 lg:group-hover:translate-y-0 absolute bottom-2.5 right-2.5 sm:bottom-3 sm:right-3 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#6E1423] hover:bg-[#540C18] text-white flex items-center justify-center shadow-md transition-all duration-200 cursor-pointer"
                                 title="<%= t.add_to_cart_tooltip %>">
                             <i class="fa-solid fa-plus text-xs"></i>
                         </button>
@@ -149,7 +174,7 @@
                         </span>
 
                         <button onclick="addToCartAjax('<%= product._id %>')"
-                                class="opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 absolute bottom-3 right-3 w-9 h-9 rounded-full bg-[#6E1423] hover:bg-[#540C18] text-white flex items-center justify-center shadow-md transition-all duration-200"
+                                class="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:translate-y-2 lg:group-hover:translate-y-0 absolute bottom-2.5 right-2.5 sm:bottom-3 sm:right-3 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#6E1423] hover:bg-[#540C18] text-white flex items-center justify-center shadow-md transition-all duration-200 cursor-pointer"
                                 title="<%= t.add_to_cart_tooltip %>">
                             <i class="fa-solid fa-plus text-xs"></i>
                         </button>
