@@ -9,7 +9,7 @@ import { getPayOS, createPayOSLink, verifyPayOSWebhook, syncOrderWithPayOS, getP
 
 /**
  * Xác định URL gốc công khai chuẩn xác của website cho ReturnURL / CancelURL của PayOS
- * Luôn ưu tiên tên miền thật đang truy cập (ví dụ https://my-website-qcmy.onrender.com), tránh nhảy về localhost:3000
+ * Luôn ưu tiên tên miền thật đang truy cập (ví dụ https://chauanh.onrender.com), tránh nhảy về localhost:3000
  */
 const resolveBaseUrl = (req) => {
     const reqHost = req?.get?.('host') || '';

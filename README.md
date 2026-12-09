@@ -204,7 +204,7 @@ Chỉnh sửa file `.env`:
 ```env
 PORT=3000
 BASE_URL=http://localhost:3000
-MONGO_URI=mongodb://127.0.0.1:27017/shopnon
+MONGO_URI=mongodb://127.0.0.1:27017/chauanh
 SESSION_SECRET=hcap_luxury_secret_session_2026
 
 # PayOS (tùy chọn — bỏ qua nếu chỉ dùng COD)

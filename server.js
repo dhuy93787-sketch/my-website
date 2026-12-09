@@ -31,7 +31,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Kết nối cơ sở dữ liệu MongoDB
-const mongoUri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/shopnon';
+const mongoUri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/chauanh';
 connectDB();
 
 const app = express();

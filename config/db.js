@@ -6,7 +6,7 @@ import dns from 'dns';
  * Tự động đọc biến môi trường MONGO_URI từ file .env và tự fallback DNS 8.8.8.8 nếu nhà mạng lỗi phân giải SRV
  */
 export const connectDB = async () => {
-    const uri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/shopnon';
+    const uri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/chauanh';
     try {
         const conn = await mongoose.connect(uri, { autoIndex: true });
         console.log(`✅ MongoDB Connected: ${conn.connection.host} / Database: ${conn.connection.name}`);
