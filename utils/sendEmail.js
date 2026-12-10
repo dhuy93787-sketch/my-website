@@ -531,12 +531,12 @@ export const sendWelcomeEmail = async (user) => {
                 Chúc mừng bạn đã tạo thành công tài khoản thành viên tại <b>Châu Anh</b>! Từ nay, bạn có thể dễ dàng theo dõi đơn hàng, lưu lại giỏ hàng và tham gia các chương trình ưu đãi độc quyền.
             </p>
 
-            <div style="background: linear-gradient(135deg, #FDF4F5 0%, #f0fdf4 100%); border: 2px dashed #6E1423; border-radius: 16px; padding: 20px; text-align: center; margin: 24px 0;">
+            <div style="background: linear-gradient(135deg, #FDF4F5 0%, #FFFFFF 100%); border: 2px dashed #6E1423; border-radius: 16px; padding: 20px; text-align: center; margin: 24px 0;">
                 <div style="font-size: 12px; font-weight: 800; color: #6E1423; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px;">
                     🎁 MÃ QUÀ TẶNG THÀNH VIÊN MỚI
                 </div>
                 <div style="font-size: 26px; font-weight: 900; color: #540C18; letter-spacing: 3px; font-family: monospace; padding: 6px 0;">
-                    HCAPNEW10
+                    CHAUANH10
                 </div>
                 <div style="font-size: 13px; color: #6E1423; margin-top: 4px; font-weight: 600;">
                     Giảm ngay 10.000đ cho đơn hàng đầu tiên của bạn
@@ -548,24 +548,24 @@ export const sendWelcomeEmail = async (user) => {
                     Quyền lợi đặc quyền dành riêng cho bạn:
                 </div>
                 <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: #475569; line-height: 1.8;">
-                    <li>Tích lũy lịch sử đơn hàng và cập nhật vận đơn nhanh chóng.</li>
-                    <li>Tham gia <b>Vòng Quay May Mắn (Gamification)</b> mỗi ngày nhận voucher.</li>
-                    <li>Trải nghiệm <b>AI Stylist 4.0</b> tư vấn trang phục chuẩn phong cách khuôn mặt.</li>
+                    <li>Tích lũy lịch sử đơn hàng và theo dõi tiến trình giao hàng trực tuyến nhanh chóng.</li>
+                    <li>Trải nghiệm <b>Trợ lý AI Châu Anh</b> tư vấn size số theo chiều cao, cân nặng và tìm thiết kế qua hình ảnh.</li>
+                    <li>Ưu tiên nhận thông báo bộ sưu tập thời trang thiết kế mới nhất và ưu đãi dành riêng cho thành viên.</li>
                 </ul>
             </div>
 
             <div style="text-align: center; margin: 28px 0 10px;">
-                <a href="${baseUrl}/sanpham" style="display: inline-block; background-color: #540C18; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 800; padding: 14px 32px; border-radius: 12px; box-shadow: 0 4px 12px rgba(6, 78, 59, 0.25);">
-                    🛒 Khám Phá Bộ Sưu Tập Ngay
+                <a href="${baseUrl}/sanpham" style="display: inline-block; background-color: #540C18; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 800; padding: 14px 32px; border-radius: 12px; box-shadow: 0 4px 12px rgba(84, 12, 24, 0.25);">
+                    ✨ Khám Phá Bộ Sưu Tập Ngay
                 </a>
             </div>
         `;
 
         const htmlContent = renderEmailShell({
             title: `Chào mừng ${userName} gia nhập đại gia đình Châu Anh!`,
-            preheader: `Chào mừng bạn đến với Châu Anh! Tặng bạn mã HCAPNEW10 cho đơn đầu tiên`,
+            preheader: `Chào mừng bạn đến với Châu Anh! Tặng bạn mã ưu đãi thành viên mới`,
             bannerTitle: 'CHÀO MỪNG THÀNH VIÊN MỚI',
-            bannerSub: 'thiết kế thời trang & Mũ Thời Trang Độc Bản',
+            bannerSub: 'Thời Trang Thiết Kế Cao Cấp & Độc Bản',
             contentHtml,
             baseUrl
         });
@@ -776,7 +776,7 @@ export const sendOrderConfirmationEmail = async (order) => {
                 if (isPublicHttps && fs.existsSync(localFilePath)) {
                     imgUrl = `${baseUrl}/content/${encodeURIComponent(fileName)}`;
                 } else if (!isPublicHttps && fs.existsSync(localFilePath) && fs.statSync(localFilePath).size <= 150 * 1024) {
-                    const cidName = `prod_thumb_${idx}_${Date.now()}@hcap.vn`;
+                    const cidName = `prod_thumb_${idx}_${Date.now()}@chauanh.vn`;
                     emailAttachments.push({
                         filename: fileName,
                         path: localFilePath,
