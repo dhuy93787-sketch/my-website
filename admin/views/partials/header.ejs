@@ -225,6 +225,14 @@
                 </span>
             </a>
 
+            <!-- Đổi mật khẩu Admin -->
+            <a href="/admin/change-password" class="glass-nav-item <%= (typeof activeTab !== 'undefined' && activeTab === 'change-password') ? 'active' : '' %>">
+                <div class="nav-icon-wrap w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-white/90 shrink-0">
+                    <i class="fa-solid fa-key text-xs"></i>
+                </div>
+                <span>Đổi mật khẩu Admin</span>
+            </a>
+
         </nav>
 
         <!-- THÔNG TIN TÀI KHOẢN QUẢN TRỊ -->
@@ -243,6 +251,9 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
+                    <a href="/admin/change-password" title="Đổi mật khẩu Admin" class="p-2 text-white/70 hover:text-white hover:bg-white/10 rounded-xl transition">
+                        <i class="fa-solid fa-key text-xs"></i>
+                    </a>
                     <a href="/" target="_blank" title="Xem Cửa Hàng Châu Anh" class="p-2 text-white/70 hover:text-white hover:bg-white/10 rounded-xl transition">
                         <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
                     </a>
@@ -281,10 +292,10 @@
                     <span class="hidden sm:inline">Xem Cửa Hàng</span>
                 </a>
 
-                <div class="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#540C18] text-xs font-medium text-white">
-                    <i class="fa-solid fa-shield-halved text-[11px]"></i>
-                    <span><%= (typeof adminUser !== 'undefined' && adminUser) ? (adminUser.ho_ten || adminUser.email) : ((typeof user !== 'undefined' && user) ? (user.ho_ten || user.email) : 'Quản trị viên') %></span>
-                </div>
+                <a href="/admin/change-password" title="Đổi mật khẩu Admin" class="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#540C18] hover:bg-[#6E1423] text-xs font-medium text-white transition">
+                    <i class="fa-solid fa-key text-[11px]"></i>
+                    <span>Đổi mật khẩu</span>
+                </a>
             </div>
         </header>
 

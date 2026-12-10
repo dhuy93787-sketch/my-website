@@ -17,6 +17,8 @@ import Feedback from '../../models/gopY.js';
 import Comment from '../../models/binhLuan.js';
 import Order from '../../models/donHang.js';
 import Product from '../../models/sanPham.js';
+import User from '../../models/nguoiDung.js';
+import { authLimiter } from '../../middlewares/securityMiddleware.js';
 
 const router = express.Router();
 
@@ -76,6 +78,91 @@ router.use('/', nguoiDungRoutes);
 
 // 12. Phân hệ Quản lý Góp ý & Bình luận Khách hàng
 router.use('/', gopYRoutes);
+
+// 12.5. Đổi mật khẩu & Tên đăng nhập Quản trị viên (Admin)
+router.get('/change-password', async (req, res) => {
+    try {
+        const adminSession = req.session.adminUser;
+        const currentAdmin = await User.findById(adminSession._id || adminSession.id).lean() || adminSession;
+        const success = req.session.admin_pw_success || null;
+        const error = req.session.admin_pw_error || null;
+        delete req.session.admin_pw_success;
+        delete req.session.admin_pw_error;
+
+        res.render('doiMatKhauAdmin', {
+            title: 'Đổi mật khẩu Admin — Châu Anh',
+            activeTab: 'change-password',
+            currentAdmin,
+            success,
+            error
+        });
+    } catch (e) {
+        console.error('Lỗi tải trang đổi mật khẩu admin:', e);
+        res.redirect('/admin');
+    }
+});
+
+router.post('/change-password', authLimiter, async (req, res) => {
+    try {
+        const adminSession = req.session.adminUser;
+        const { current_password, new_email, new_password, confirm_password } = req.body || {};
+
+        if (typeof current_password !== 'string' || typeof new_password !== 'string' || typeof confirm_password !== 'string') {
+            req.session.admin_pw_error = 'Dữ liệu không hợp lệ. Vui lòng thử lại!';
+            return req.session.save(() => res.redirect('/admin/change-password'));
+        }
+
+        const adminDoc = await User.findById(adminSession._id || adminSession.id);
+        if (!adminDoc) {
+            req.session.admin_pw_error = 'Không tìm thấy tài khoản quản trị trong cơ sở dữ liệu!';
+            return req.session.save(() => res.redirect('/admin/change-password'));
+        }
+
+        if (!adminDoc.comparePassword(current_password)) {
+            req.session.admin_pw_error = 'Mật khẩu hiện tại không chính xác!';
+            return req.session.save(() => res.redirect('/admin/change-password'));
+        }
+
+        if (new_password.length < 8) {
+            req.session.admin_pw_error = 'Mật khẩu mới phải có ít nhất 8 ký tự!';
+            return req.session.save(() => res.redirect('/admin/change-password'));
+        }
+
+        const weakList = ['admin123', '12345678', 'password', '123456789', 'qwerty123'];
+        if (weakList.includes(new_password.toLowerCase())) {
+            req.session.admin_pw_error = 'Mật khẩu quá yếu và dễ đoán. Vui lòng chọn mật khẩu mạnh hơn!';
+            return req.session.save(() => res.redirect('/admin/change-password'));
+        }
+
+        if (new_password !== confirm_password) {
+            req.session.admin_pw_error = 'Xác nhận mật khẩu mới không khớp!';
+            return req.session.save(() => res.redirect('/admin/change-password'));
+        }
+
+        // Cập nhật tên đăng nhập / email nếu có thay đổi
+        const cleanedEmail = typeof new_email === 'string' ? new_email.trim().toLowerCase() : '';
+        if (cleanedEmail && cleanedEmail !== (adminDoc.email || '').toLowerCase()) {
+            const existed = await User.findOne({ email: cleanedEmail, _id: { $ne: adminDoc._id } }).lean();
+            if (existed) {
+                req.session.admin_pw_error = 'Tên đăng nhập / Email này đã được tài khoản khác sử dụng!';
+                return req.session.save(() => res.redirect('/admin/change-password'));
+            }
+            adminDoc.email = cleanedEmail;
+        }
+
+        adminDoc.password_hash = User.hashPassword(new_password);
+        await adminDoc.save();
+
+        // Đồng bộ lại session quản trị hiện tại
+        req.session.adminUser.email = adminDoc.email;
+        req.session.admin_pw_success = 'Đổi mật khẩu quản trị thành công! Từ giờ mật khẩu cũ sẽ không còn đăng nhập được trên bất kỳ thiết bị nào.';
+        return req.session.save(() => res.redirect('/admin/change-password'));
+    } catch (e) {
+        console.error('Lỗi đổi mật khẩu admin:', e);
+        req.session.admin_pw_error = 'Đã có lỗi xảy ra khi cập nhật mật khẩu. Vui lòng thử lại!';
+        return req.session.save(() => res.redirect('/admin/change-password'));
+    }
+});
 
 // 13. API Thực Thi Lệnh Quản Trị Trực Tiếp Từ Trợ Lý AI Admin (Chỉ Admin đã xác thực mới gọi được)
 router.post('/ai-execute', async (req, res) => {

@@ -1,0 +1,195 @@
+<%- include('./partials/header') %>
+
+<div class="max-w-2xl mx-auto">
+    <!-- Tiêu đề trang -->
+    <div class="mb-6">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FDF4F5] border border-[#6E1423]/15 text-[#6E1423] text-[11px] font-semibold uppercase tracking-widest mb-3">
+            <i class="fa-solid fa-shield-halved text-[10px]"></i>
+            <span>Bảo mật tài khoản quản trị</span>
+        </div>
+        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-neutral-900">Đổi mật khẩu Admin</h2>
+        <p class="text-sm text-neutral-500 mt-1">
+            Cập nhật mật khẩu mạnh cho tài khoản quản trị trước khi đưa website lên Hosting chính thức.
+        </p>
+    </div>
+
+    <!-- Thông báo thành công / lỗi -->
+    <% if (typeof success !== 'undefined' && success) { %>
+        <div class="mb-5 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium flex items-start gap-3">
+            <i class="fa-solid fa-circle-check text-emerald-600 mt-0.5"></i>
+            <div><%= success %></div>
+        </div>
+    <% } %>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+        <div class="mb-5 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm font-medium flex items-start gap-3">
+            <i class="fa-solid fa-circle-exclamation text-red-600 mt-0.5"></i>
+            <div><%= error %></div>
+        </div>
+    <% } %>
+
+    <!-- Form Đổi Mật Khẩu -->
+    <div class="bg-white rounded-2xl border border-neutral-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 bg-[#FDF4F5]/70 border-b border-neutral-200 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-[#540C18] text-white flex items-center justify-center shadow-sm">
+                    <i class="fa-solid fa-key text-sm"></i>
+                </div>
+                <div>
+                    <div class="text-sm font-bold text-neutral-900"><%= currentAdmin?.ho_ten || 'Administrator' %></div>
+                    <div class="text-xs text-neutral-500">Tên đăng nhập hiện tại: <strong class="text-[#6E1423]"><%= currentAdmin?.email || '' %></strong></div>
+                </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-white border border-[#6E1423]/20 text-[11px] font-semibold text-[#6E1423] uppercase">
+                <%= currentAdmin?.role || 'admin' %>
+            </span>
+        </div>
+
+        <form action="/admin/change-password" method="POST" class="p-6 space-y-5">
+            <!-- Tùy chọn đổi tên đăng nhập / email -->
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-2">
+                    Tên đăng nhập / Email quản trị <span class="text-neutral-400 font-normal normal-case">(có thể giữ nguyên hoặc đổi sang email riêng cho an toàn)</span>
+                </label>
+                <div class="relative">
+                    <i class="fa-regular fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 text-sm"></i>
+                    <input type="text" name="new_email" value="<%= currentAdmin?.email || '' %>" required
+                           class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-neutral-300 text-sm text-neutral-900 focus:outline-none focus:border-[#6E1423] focus:ring-2 focus:ring-[#6E1423]/15 transition"
+                           placeholder="Ví dụ: admin@chauanh.vn">
+                </div>
+            </div>
+
+            <!-- Mật khẩu hiện tại -->
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-2">
+                    Mật khẩu hiện tại <span class="text-red-500">*</span>
+                </label>
+                <div class="relative">
+                    <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 text-sm"></i>
+                    <input type="password" id="current_password" name="current_password" required autocomplete="current-password"
+                           class="w-full pl-10 pr-11 py-2.5 rounded-xl border border-neutral-300 text-sm text-neutral-900 focus:outline-none focus:border-[#6E1423] focus:ring-2 focus:ring-[#6E1423]/15 transition"
+                           placeholder="Nhập mật khẩu đang dùng">
+                    <button type="button" onclick="togglePw('current_password', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-[#6E1423] p-1">
+                        <i class="fa-regular fa-eye text-sm"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="h-px bg-neutral-100"></div>
+
+            <!-- Mật khẩu mới -->
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-2">
+                    Mật khẩu mới <span class="text-red-500">*</span>
+                </label>
+                <div class="relative">
+                    <i class="fa-solid fa-shield-keyhole fa-key absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 text-sm"></i>
+                    <input type="password" id="new_password" name="new_password" required minlength="8" autocomplete="new-password"
+                           oninput="checkPwStrength(this.value)"
+                           class="w-full pl-10 pr-11 py-2.5 rounded-xl border border-neutral-300 text-sm text-neutral-900 focus:outline-none focus:border-[#6E1423] focus:ring-2 focus:ring-[#6E1423]/15 transition"
+                           placeholder="Tối thiểu 8 ký tự (nên gồm chữ hoa, số và ký tự đặc biệt)">
+                    <button type="button" onclick="togglePw('new_password', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-[#6E1423] p-1">
+                        <i class="fa-regular fa-eye text-sm"></i>
+                    </button>
+                </div>
+                <!-- Thanh đo độ mạnh mật khẩu -->
+                <div class="mt-2 flex items-center gap-2">
+                    <div class="flex-1 h-1.5 rounded-full bg-neutral-100 overflow-hidden">
+                        <div id="pw-strength-bar" class="h-full w-0 transition-all duration-300 rounded-full"></div>
+                    </div>
+                    <span id="pw-strength-text" class="text-[11px] font-semibold text-neutral-400 min-w-[75px] text-right">Chưa nhập</span>
+                </div>
+            </div>
+
+            <!-- Nhập lại mật khẩu mới -->
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-2">
+                    Xác nhận mật khẩu mới <span class="text-red-500">*</span>
+                </label>
+                <div class="relative">
+                    <i class="fa-solid fa-check-double absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 text-sm"></i>
+                    <input type="password" id="confirm_password" name="confirm_password" required minlength="8" autocomplete="new-password"
+                           class="w-full pl-10 pr-11 py-2.5 rounded-xl border border-neutral-300 text-sm text-neutral-900 focus:outline-none focus:border-[#6E1423] focus:ring-2 focus:ring-[#6E1423]/15 transition"
+                           placeholder="Nhập lại đúng mật khẩu mới">
+                    <button type="button" onclick="togglePw('confirm_password', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-[#6E1423] p-1">
+                        <i class="fa-regular fa-eye text-sm"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Khuyến nghị bảo mật -->
+            <div class="p-3.5 rounded-xl bg-[#FDF4F5] border border-[#6E1423]/15 text-xs text-[#540C18] space-y-1">
+                <div class="font-bold flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-info"></i> Mẹo bảo mật chuẩn Hosting:
+                </div>
+                <ul class="list-disc pl-5 space-y-0.5 text-[#540C18]/80">
+                    <li>Không dùng mật khẩu dễ đoán như <code>admin123</code>, <code>12345678</code>.</li>
+                    <li>Nên đổi luôn tên đăng nhập từ <code>admin</code> sang địa chỉ email quản trị riêng.</li>
+                    <li>Sau khi đổi thành công, mật khẩu cũ sẽ lập tức mất hiệu lực trên mọi thiết bị.</li>
+                </ul>
+            </div>
+
+            <!-- Nút hành động -->
+            <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+                <a href="/admin" class="px-5 py-2.5 rounded-xl border border-neutral-300 text-neutral-700 text-sm font-semibold hover:bg-neutral-50 transition">
+                    Quay lại
+                </a>
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#6E1423] hover:bg-[#540C18] text-white text-sm font-semibold shadow-sm transition flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-shield-check fa-check"></i>
+                    <span>Lưu mật khẩu mới</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function togglePw(id, btn) {
+        const input = document.getElementById(id);
+        const icon = btn.querySelector('i');
+        if (!input) return;
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.classList.replace('fa-eye', 'fa-eye-slash');
+        } else {
+            input.type = 'password';
+            icon.classList.replace('fa-eye-slash', 'fa-eye');
+        }
+    }
+
+    function checkPwStrength(val) {
+        const bar = document.getElementById('pw-strength-bar');
+        const txt = document.getElementById('pw-strength-text');
+        if (!val) {
+            bar.style.width = '0%';
+            txt.textContent = 'Chưa nhập';
+            txt.className = 'text-[11px] font-semibold text-neutral-400 min-w-[75px] text-right';
+            return;
+        }
+        let score = 0;
+        if (val.length >= 8) score++;
+        if (val.length >= 12) score++;
+        if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
+        if (/[0-9]/.test(val)) score++;
+        if (/[^A-Za-z0-9]/.test(val)) score++;
+
+        if (score <= 2) {
+            bar.style.width = '35%';
+            bar.style.background = '#dc2626';
+            txt.textContent = 'Yếu';
+            txt.className = 'text-[11px] font-semibold text-red-600 min-w-[75px] text-right';
+        } else if (score <= 3) {
+            bar.style.width = '68%';
+            bar.style.background = '#d97706';
+            txt.textContent = 'Trung bình';
+            txt.className = 'text-[11px] font-semibold text-amber-600 min-w-[75px] text-right';
+        } else {
+            bar.style.width = '100%';
+            bar.style.background = '#15803d';
+            txt.textContent = 'Rất mạnh';
+            txt.className = 'text-[11px] font-semibold text-emerald-700 min-w-[75px] text-right';
+        }
+    }
+</script>
+
+<%- include('./partials/footer') %>
