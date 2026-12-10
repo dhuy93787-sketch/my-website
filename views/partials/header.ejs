@@ -348,6 +348,8 @@
             z-index: 999;
             background: #540C18;
             backdrop-filter: blur(20px);
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
         }
         #mobile-menu.open { display: flex; flex-direction: column; }
 
@@ -679,32 +681,42 @@
             </div>
         </div>
         <% } %>
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 flex items-center justify-between h-[66px] gap-4">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-10 flex items-center justify-between h-[62px] sm:h-[66px] gap-2 sm:gap-4">
 
-            <!-- LOGO THƯƠNG HIỆU CHÂU ANH (CHỮ A UỐN LƯỢN ĐỎ ĐÔ TRÊN NỀN TRẮNG) -->
-            <a href="/" class="flex items-center gap-2.5 flex-shrink-0 group" aria-label="Châu Anh Trang chủ">
-                <div class="relative w-10 h-10 rounded-xl bg-white border border-[#6E1423]/20 flex items-center justify-center group-hover:border-[#6E1423]/45 transition-all duration-300">
-                    <svg viewBox="0 0 64 60" class="w-8 h-8 overflow-visible" aria-hidden="true">
-                        <defs>
-                            <linearGradient id="chauAnhLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" stop-color="#9B2237"/>
-                                <stop offset="55%" stop-color="#6E1423"/>
-                                <stop offset="100%" stop-color="#450812"/>
-                            </linearGradient>
-                        </defs>
-                        <!-- Nét chữ A uốn lượn đỏ đô -->
-                        <path d="M 9 47 C 4.5 46, 5 39.5, 11.5 40 C 17.5 40.5, 23.5 29, 29 15.5 C 31.2 10, 33 7.5, 34.8 7.5 C 36.8 7.5, 38.8 14.5, 42 26.5 C 45 38, 47.8 46, 52.5 47.2 C 56.5 48, 58.5 44, 56.2 41"
-                              fill="none" stroke="url(#chauAnhLogoGrad)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-                        <path d="M 11 33.5 C 20 24.5, 35 37.5, 49.5 25.5 C 53.5 22.2, 57 22.8, 55.8 26.2"
-                              fill="none" stroke="#8C1F31" stroke-width="2.3" stroke-linecap="round"/>
-                    </svg>
-                </div>
-                <span class="font-serif font-bold text-xl sm:text-[22px] tracking-[0.14em] text-[#540C18] uppercase group-hover:text-[#6E1423] transition-colors">
-                    Châu Anh
-                </span>
-            </a>
+            <!-- NHÓM TRÁI: NÚT MENU DI ĐỘNG + LOGO THƯƠNG HIỆU CHÂU ANH -->
+            <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                <!-- Nút mở menu di động (luôn hiển thị rõ ràng trên điện thoại) -->
+                <button id="mobile-toggle" type="button"
+                        class="md:hidden w-9 h-9 rounded-xl bg-[#FDF4F5] border border-[#6E1423]/20 text-[#6E1423] hover:bg-[#6E1423] hover:text-white flex items-center justify-center shrink-0 transition cursor-pointer"
+                        aria-label="Mở menu điều hướng" aria-expanded="false" aria-controls="mobile-menu">
+                    <i class="fa-solid fa-bars text-base"></i>
+                </button>
 
-            <!-- CÁC LIÊN KẾT ĐIỀU HƯỚNG (Giao diện máy tính) -->
+                <!-- LOGO THƯƠNG HIỆU CHÂU ANH (CHỮ A UỐN LƯỢN ĐỎ ĐÔ TRÊN NỀN TRẮNG) -->
+                <a href="/" class="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0 group" aria-label="Châu Anh Trang chủ">
+                    <div class="relative w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-white border border-[#6E1423]/20 flex items-center justify-center group-hover:border-[#6E1423]/45 transition-all duration-300">
+                        <svg viewBox="0 0 64 60" class="w-6 h-6 sm:w-8 sm:h-8 overflow-visible" aria-hidden="true">
+                            <defs>
+                                <linearGradient id="chauAnhLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#9B2237"/>
+                                    <stop offset="55%" stop-color="#6E1423"/>
+                                    <stop offset="100%" stop-color="#450812"/>
+                                </linearGradient>
+                            </defs>
+                            <!-- Nét chữ A uốn lượn đỏ đô -->
+                            <path d="M 9 47 C 4.5 46, 5 39.5, 11.5 40 C 17.5 40.5, 23.5 29, 29 15.5 C 31.2 10, 33 7.5, 34.8 7.5 C 36.8 7.5, 38.8 14.5, 42 26.5 C 45 38, 47.8 46, 52.5 47.2 C 56.5 48, 58.5 44, 56.2 41"
+                                  fill="none" stroke="url(#chauAnhLogoGrad)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M 11 33.5 C 20 24.5, 35 37.5, 49.5 25.5 C 53.5 22.2, 57 22.8, 55.8 26.2"
+                                  fill="none" stroke="#8C1F31" stroke-width="2.3" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <span class="font-serif font-bold text-[15px] sm:text-[22px] tracking-[0.10em] sm:tracking-[0.14em] text-[#540C18] uppercase group-hover:text-[#6E1423] transition-colors whitespace-nowrap">
+                        Châu Anh
+                    </span>
+                </a>
+            </div>
+
+            <!-- CÁC LIÊN KẾT ĐIỀU HƯỚNG (Giao diện iPad & máy tính) -->
             <nav class="hidden md:flex items-center gap-1" aria-label="Navigation chính">
                 <a href="/"         class="nav-link <%= (typeof page !== 'undefined' && page === 'home')      ? 'active' : '' %>"><%= t.home %></a>
                 <a href="/sanpham"  class="nav-link <%= (typeof page !== 'undefined' && page === 'sanpham')   ? 'active' : '' %>"><%= t.products %></a>
@@ -714,7 +726,7 @@
             </nav>
 
             <!-- CÁC NÚT THAO TÁC -->
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
 
                 <!-- Thanh tìm kiếm Desktop kèm Gợi ý thông minh -->
                 <form action="/sanpham" method="GET" class="search-bar hidden lg:flex relative" role="search" id="desktop-search-form">
@@ -725,15 +737,15 @@
                     <div id="desktop-search-dropdown" class="search-dropdown-menu hidden" role="listbox"></div>
                 </form>
 
-                <!-- Chuyển đổi ngôn ngữ -->
-                <div class="flex items-center bg-[#F5F5F5] rounded-full p-0.5 gap-0.5 border border-[#E5E5E5]">
+                <!-- Chuyển đổi ngôn ngữ (Desktop/iPad; trên điện thoại nằm gọn trong Menu) -->
+                <div class="hidden sm:flex items-center bg-[#F5F5F5] rounded-full p-0.5 gap-0.5 border border-[#E5E5E5]">
                     <a href="?lang=vi" class="lang-btn <%= lang === 'vi' ? 'active' : '' %>">VI</a>
                     <a href="?lang=en" class="lang-btn <%= lang === 'en' ? 'active' : '' %>">EN</a>
                 </div>
 
                 <!-- Giỏ hàng -->
                 <a href="/giohang" class="cart-icon p-2 text-brand-900 hover:bg-brand-900/08 rounded-full transition" aria-label="Giỏ hàng">
-                    <i class="fa-solid fa-bag-shopping text-lg"></i>
+                    <i class="fa-solid fa-bag-shopping text-[17px] sm:text-lg"></i>
                     <% if (cartCount > 0) { %>
                         <span id="cart-counter" class="cart-badge"><%= cartCount %></span>
                     <% } %>
@@ -742,7 +754,7 @@
                 <!-- Tài khoản người dùng -->
                 <% if (user) { %>
                     <div class="user-wrap relative">
-                        <button class="flex items-center gap-1.5 text-xs font-semibold text-brand-900 bg-brand-50 hover:bg-brand-100/70 px-3 py-2 rounded-full border border-brand-200/50 transition" aria-haspopup="true">
+                        <button class="flex items-center gap-1 sm:gap-1.5 text-xs font-semibold text-brand-900 bg-brand-50 hover:bg-brand-100/70 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full border border-brand-200/50 transition" aria-haspopup="true">
                             <i class="fa-regular fa-circle-user text-base"></i>
                             <span class="hidden sm:inline max-w-[80px] truncate"><%= user.ho_ten || user.email.split('@')[0] %></span>
                             <i class="fa-solid fa-chevron-down text-[8px] text-brand-700 ml-0.5"></i>
@@ -764,16 +776,11 @@
                         </div>
                     </div>
                 <% } else { %>
-                    <a href="/login" id="nav-login-btn" class="flex items-center gap-1.5 text-xs font-bold text-white bg-brand-900 hover:bg-brand-800 px-4 py-2 rounded-full shadow-sm transition">
+                    <a href="/login" id="nav-login-btn" class="flex items-center gap-1.5 text-xs font-bold text-white bg-brand-900 hover:bg-brand-800 px-2.5 sm:px-4 py-2 rounded-full shadow-sm transition" aria-label="<%= t.login %>">
                         <i class="fa-regular fa-user text-xs"></i>
                         <span class="hidden sm:inline"><%= t.login %></span>
                     </a>
                 <% } %>
-
-                <!-- Nút mở menu di động -->
-                <button id="mobile-toggle" class="md:hidden p-2 text-brand-900 hover:bg-brand-900/08 rounded-full transition" aria-label="Menu">
-                    <i class="fa-solid fa-bars text-lg"></i>
-                </button>
 
             </div>
         </div>
@@ -781,7 +788,7 @@
 
     <!-- ===== MENU DI ĐỘNG ===== -->
     <div id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menu điều hướng">
-        <div class="flex items-center justify-between px-6 py-5 border-b border-white/15">
+        <div class="flex items-center justify-between px-5 py-4 border-b border-white/15">
             <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-xl bg-white flex items-center justify-center shadow">
                     <svg viewBox="0 0 64 60" class="w-7 h-7" aria-hidden="true">
@@ -793,43 +800,66 @@
                 </div>
                 <span class="font-serif font-bold text-lg tracking-[0.14em] text-white uppercase">Châu Anh</span>
             </div>
-            <button id="mobile-close" class="p-2 text-white/70 hover:text-white transition" aria-label="Đóng menu">
-                <i class="fa-solid fa-xmark text-xl"></i>
+            <button id="mobile-close" type="button" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer" aria-label="Đóng menu">
+                <i class="fa-solid fa-xmark text-lg"></i>
             </button>
         </div>
         
         <!-- Thanh tìm kiếm trong menu di động -->
-        <div class="px-4 pt-4 pb-2 border-b border-white/10">
+        <div class="px-4 pt-4 pb-3 border-b border-white/10">
             <form action="/sanpham" method="GET" class="search-bar flex relative w-full" role="search" id="mobile-search-form">
                 <i class="fa-solid fa-magnifying-glass !text-white/60"></i>
                 <input type="text" name="q" id="mobile-search-input" placeholder="<%= t.search_placeholder %>" autocomplete="off" class="!w-full !bg-white/10 !text-white !border-white/20 placeholder-white/50 focus:!bg-white focus:!text-slate-900 focus:!border-white transition-all" aria-label="Tìm kiếm sản phẩm">
                 <div id="mobile-search-dropdown" class="search-dropdown-menu hidden !left-0 !right-0 !w-full !max-w-none text-slate-800" role="listbox"></div>
             </form>
         </div>
+
+        <!-- Danh mục trang -->
         <nav class="flex flex-col gap-1 px-4 pt-4 flex-1" aria-label="Navigation mobile">
-            <a href="/"          class="text-white/90 hover:text-white font-semibold text-lg px-4 py-3 rounded-xl hover:bg-white/10 transition flex items-center gap-3">
-                <i class="fa-solid fa-house w-5 text-center text-green-400"></i> <%= t.home %>
+            <a href="/"          class="text-white/90 hover:text-white font-semibold text-base px-4 py-3 rounded-xl hover:bg-white/10 transition flex items-center gap-3 <%= (typeof page !== 'undefined' && page === 'home') ? 'bg-white/15 text-white' : '' %>">
+                <i class="fa-solid fa-house w-5 text-center text-[#F3D9A4]"></i> <%= t.home %>
             </a>
-            <a href="/sanpham"   class="text-white/90 hover:text-white font-semibold text-lg px-4 py-3 rounded-xl hover:bg-white/10 transition flex items-center gap-3">
-                <i class="fa-solid fa-store w-5 text-center text-green-400"></i> <%= t.products %>
+            <a href="/sanpham"   class="text-white/90 hover:text-white font-semibold text-base px-4 py-3 rounded-xl hover:bg-white/10 transition flex items-center gap-3 <%= (typeof page !== 'undefined' && page === 'sanpham') ? 'bg-white/15 text-white' : '' %>">
+                <i class="fa-solid fa-bag-shopping w-5 text-center text-[#F3D9A4]"></i> <%= t.products %>
             </a>
-            <a href="/gioithieu" class="text-white/90 hover:text-white font-semibold text-lg px-4 py-3 rounded-xl hover:bg-white/10 transition flex items-center gap-3">
-                <i class="fa-solid fa-circle-info w-5 text-center text-green-400"></i> <%= t.about %>
+            <a href="/gioithieu" class="text-white/90 hover:text-white font-semibold text-base px-4 py-3 rounded-xl hover:bg-white/10 transition flex items-center gap-3 <%= (typeof page !== 'undefined' && page === 'gioithieu') ? 'bg-white/15 text-white' : '' %>">
+                <i class="fa-solid fa-circle-info w-5 text-center text-[#F3D9A4]"></i> <%= t.about %>
             </a>
-            <a href="/feedback"  class="text-white/90 hover:text-white font-semibold text-lg px-4 py-3 rounded-xl hover:bg-white/10 transition flex items-center gap-3">
-                <i class="fa-regular fa-comment-dots w-5 text-center text-green-400"></i> <%= t.feedback %>
+            <a href="/feedback"  class="text-white/90 hover:text-white font-semibold text-base px-4 py-3 rounded-xl hover:bg-white/10 transition flex items-center gap-3 <%= (typeof page !== 'undefined' && page === 'feedback') ? 'bg-white/15 text-white' : '' %>">
+                <i class="fa-regular fa-comment-dots w-5 text-center text-[#F3D9A4]"></i> <%= t.feedback %>
             </a>
-            <a href="/policy"    class="text-white/90 hover:text-white font-semibold text-lg px-4 py-3 rounded-xl hover:bg-white/10 transition flex items-center gap-3">
-                <i class="fa-solid fa-shield-halved w-5 text-center text-green-400"></i> <%= t.policy %>
+            <a href="/policy"    class="text-white/90 hover:text-white font-semibold text-base px-4 py-3 rounded-xl hover:bg-white/10 transition flex items-center gap-3 <%= (typeof page !== 'undefined' && page === 'policy') ? 'bg-white/15 text-white' : '' %>">
+                <i class="fa-solid fa-shield-halved w-5 text-center text-[#F3D9A4]"></i> <%= t.policy %>
             </a>
-        </nav>
-        <div class="px-4 pb-8 pt-4 border-t border-white/10 mt-4">
+
             <% if (user) { %>
-                <a href="/logout" class="flex items-center gap-2 px-4 py-3 rounded-xl bg-red-500/20 text-red-200 font-semibold text-sm hover:bg-red-500/30 transition">
+                <div class="h-px bg-white/10 my-2"></div>
+                <a href="/my-orders" class="text-white/90 hover:text-white font-semibold text-base px-4 py-3 rounded-xl hover:bg-white/10 transition flex items-center gap-3">
+                    <i class="fa-solid fa-receipt w-5 text-center text-[#F3D9A4]"></i> <%= t.my_orders %>
+                </a>
+                <% if ((user.role === 'admin' || user.role === 'staff') || (typeof adminUser !== 'undefined' && adminUser)) { %>
+                    <a href="/admin" class="text-[#F3D9A4] hover:text-white font-bold text-base px-4 py-3 rounded-xl bg-white/10 hover:bg-white/15 transition flex items-center gap-3">
+                        <i class="fa-solid fa-gauge-high w-5 text-center"></i> Admin Portal
+                    </a>
+                <% } %>
+            <% } %>
+        </nav>
+
+        <!-- Ngôn ngữ & Tài khoản dưới cùng -->
+        <div class="px-4 pb-8 pt-4 border-t border-white/15 mt-4 space-y-3">
+            <div class="flex items-center justify-between px-4 py-2.5 rounded-xl bg-white/10">
+                <span class="text-xs font-semibold uppercase tracking-widest text-white/75"><%= lang === 'en' ? 'Language' : 'Ngôn ngữ' %></span>
+                <div class="flex items-center gap-1 bg-black/20 p-0.5 rounded-full">
+                    <a href="?lang=vi" class="px-3 py-1 rounded-full text-xs font-bold transition <%= lang === 'vi' ? 'bg-white text-[#540C18]' : 'text-white/75 hover:text-white' %>">VI</a>
+                    <a href="?lang=en" class="px-3 py-1 rounded-full text-xs font-bold transition <%= lang === 'en' ? 'bg-white text-[#540C18]' : 'text-white/75 hover:text-white' %>">EN</a>
+                </div>
+            </div>
+            <% if (user) { %>
+                <a href="/logout" class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-red-500/20 text-red-200 font-semibold text-sm hover:bg-red-500/30 transition">
                     <i class="fa-solid fa-arrow-right-from-bracket"></i> <%= t.logout %>
                 </a>
             <% } else { %>
-                <a href="/login" class="block w-full text-center py-3 rounded-xl bg-white text-brand-900 font-bold text-sm hover:bg-brand-50 transition shadow">
+                <a href="/login" class="block w-full text-center py-3 rounded-xl bg-white text-[#540C18] font-bold text-sm hover:bg-[#FDF4F5] transition shadow">
                     <%= t.login %>
                 </a>
             <% } %>
