@@ -147,7 +147,9 @@ export const postAdminLogin = async (req, res) => {
         };
         req.session.adminBootId = SERVER_BOOT_ID;
 
-        const redirectUrl = getSafeRedirectUrl(req.session.adminReturnTo, '/admin');
+        const rawAdminReturn = req.session.adminReturnTo || '';
+        const isBadReturn = rawAdminReturn.includes('/check-updates') || rawAdminReturn.includes('/products/search') || rawAdminReturn.includes('/ai-');
+        const redirectUrl = isBadReturn ? '/admin' : getSafeRedirectUrl(rawAdminReturn, '/admin');
         delete req.session.adminReturnTo;
         req.session.save(() => {
             res.redirect(redirectUrl);

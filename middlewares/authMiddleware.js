@@ -87,7 +87,14 @@ export const SERVER_BOOT_ID = 'hcap_stable_boot_2026';
  * Ngăn chặn người dùng thường hoặc khách vãng lai truy cập trái phép vào trang quản trị
  */
 export const requireAdmin = (req, res, next) => {
-    const isAjax = req.xhr || req.headers.accept?.includes('application/json') || req.headers['x-requested-with'] === 'XMLHttpRequest';
+    const urlPath = req.originalUrl || req.path || '';
+    const isPollingOrApi =
+        urlPath.includes('/check-updates') ||
+        urlPath.includes('/products/search') ||
+        urlPath.includes('/ai-execute') ||
+        urlPath.includes('/ai-chat') ||
+        urlPath.includes('/api/');
+    const isAjax = isPollingOrApi || req.xhr || req.headers.accept?.includes('application/json') || req.headers['x-requested-with'] === 'XMLHttpRequest';
     const admin = req.session.adminUser;
     const isCurrentSessionValid = admin && (admin.role === 'admin' || admin.role === 'staff');
 
@@ -97,7 +104,10 @@ export const requireAdmin = (req, res, next) => {
         if (isAjax) {
             return res.status(401).json({ success: false, message: 'Phiên đăng nhập quản trị đã hết hạn. Vui lòng đăng nhập lại!' });
         }
-        req.session.adminReturnTo = req.originalUrl;
+        // Chỉ lưu adminReturnTo cho các trang HTML thật sự (không lưu API/polling)
+        if (req.method === 'GET' && !isPollingOrApi) {
+            req.session.adminReturnTo = req.originalUrl;
+        }
         req.session.admin_auth_error = 'Vui lòng đăng nhập với tài khoản Quản trị viên!';
         return res.redirect('/admin/login');
     }
