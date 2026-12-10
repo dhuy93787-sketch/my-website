@@ -164,6 +164,40 @@ router.post('/change-password', authLimiter, async (req, res) => {
     }
 });
 
+// 12.6. Bật / Tắt Xác thực 2 lớp (2FA Email OTP) & Email nhận cảnh báo đăng nhập Admin
+router.post('/security-2fa', authLimiter, async (req, res) => {
+    try {
+        const adminSession = req.session.adminUser;
+        const { two_factor_email, two_factor_enabled } = req.body || {};
+        const adminDoc = await User.findById(adminSession._id || adminSession.id);
+        if (!adminDoc) {
+            req.session.admin_pw_error = 'Không tìm thấy tài khoản quản trị!';
+            return req.session.save(() => res.redirect('/admin/change-password'));
+        }
+
+        const cleanEmail = typeof two_factor_email === 'string' ? two_factor_email.trim().toLowerCase() : '';
+        const enable2FA = two_factor_enabled === 'on' || two_factor_enabled === 'true' || two_factor_enabled === '1';
+
+        if (enable2FA && (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail))) {
+            req.session.admin_pw_error = 'Vui lòng nhập một địa chỉ Gmail / Email hợp lệ để nhận mã OTP 2FA!';
+            return req.session.save(() => res.redirect('/admin/change-password'));
+        }
+
+        adminDoc.two_factor_email = cleanEmail;
+        adminDoc.two_factor_enabled = enable2FA;
+        await adminDoc.save();
+
+        req.session.admin_pw_success = enable2FA
+            ? `Đã BẬT bảo mật 2 lớp (2FA OTP qua Email ${cleanEmail}) & cảnh báo đăng nhập thành công!`
+            : `Đã cập nhật cấu hình bảo mật (Email cảnh báo: ${cleanEmail || 'Mặc định hệ thống'}).`;
+        return req.session.save(() => res.redirect('/admin/change-password'));
+    } catch (e) {
+        console.error('Lỗi cập nhật 2FA Admin:', e);
+        req.session.admin_pw_error = 'Không thể cập nhật cấu hình 2FA. Vui lòng thử lại!';
+        return req.session.save(() => res.redirect('/admin/change-password'));
+    }
+});
+
 // 13. API Thực Thi Lệnh Quản Trị Trực Tiếp Từ Trợ Lý AI Admin (Chỉ Admin đã xác thực mới gọi được)
 router.post('/ai-execute', async (req, res) => {
     try {

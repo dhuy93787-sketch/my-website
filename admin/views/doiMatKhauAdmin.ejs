@@ -141,6 +141,54 @@
             </div>
         </form>
     </div>
+
+    <!-- Thẻ Bảo Mật 2 Lớp (2FA Email OTP & Cảnh Báo Đăng Nhập) -->
+    <div class="mt-6 bg-white rounded-2xl border border-neutral-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 bg-[#FDF4F5]/70 border-b border-neutral-200 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-[#6E1423] text-white flex items-center justify-center shadow-sm">
+                    <i class="fa-solid fa-shield-halved text-sm"></i>
+                </div>
+                <div>
+                    <div class="text-sm font-bold text-neutral-900">Bảo mật 2 lớp (2FA Email OTP) & Cảnh báo đăng nhập</div>
+                    <div class="text-xs text-neutral-500">Gửi mã OTP 6 số mỗi khi đăng nhập Admin và gửi email cảnh báo kèm IP thiết bị</div>
+                </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase shrink-0 <%= currentAdmin?.two_factor_enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-neutral-100 text-neutral-500' %>">
+                <%= currentAdmin?.two_factor_enabled ? 'Đang BẬT' : 'Đang TẮT' %>
+            </span>
+        </div>
+
+        <form action="/admin/security-2fa" method="POST" class="p-6 space-y-4">
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-2">
+                    Email nhận mã OTP 2FA & Cảnh báo đăng nhập
+                </label>
+                <div class="relative">
+                    <i class="fa-regular fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 text-sm"></i>
+                    <input type="email" name="two_factor_email" value="<%= currentAdmin?.two_factor_email || (currentAdmin?.email && currentAdmin.email.includes('@') ? currentAdmin.email : '') %>"
+                           placeholder="Ví dụ: dhuy93788@gmail.com"
+                           class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-neutral-300 text-sm text-neutral-900 focus:outline-none focus:border-[#6E1423] focus:ring-2 focus:ring-[#6E1423]/15 transition">
+                </div>
+            </div>
+
+            <label class="flex items-start gap-3 p-3.5 rounded-xl bg-neutral-50 border border-neutral-200 cursor-pointer hover:border-[#6E1423]/30 transition">
+                <input type="checkbox" name="two_factor_enabled" value="1" <%= currentAdmin?.two_factor_enabled ? 'checked' : '' %>
+                       class="mt-0.5 w-4 h-4 accent-[#6E1423] rounded cursor-pointer">
+                <div class="text-xs text-neutral-700 leading-relaxed">
+                    <strong class="text-neutral-900 block">Bắt buộc nhập mã OTP 6 số gửi qua Email mỗi khi đăng nhập Admin</strong>
+                    Kể cả khi lộ mật khẩu, hacker vẫn không thể vào được trang quản trị nếu không có quyền truy cập hộp thư Email của bạn.
+                </div>
+            </label>
+
+            <div class="flex justify-end">
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#540C18] hover:bg-[#6E1423] text-white text-sm font-semibold shadow-sm transition cursor-pointer flex items-center gap-2">
+                    <i class="fa-solid fa-floppy-disk text-xs"></i>
+                    <span>Lưu cấu hình 2FA</span>
+                </button>
+            </div>
+        </form>
+    </div>
 </div>
 
 <script>

@@ -1350,6 +1350,110 @@ export const sendSystemTestEmail = async (targetEmail) => {
     }
 };
 
+/**
+ * 11. Gửi mã OTP Xác Thực 2 Lớp (2FA) khi đăng nhập Cổng Quản Trị Admin
+ */
+export const sendAdmin2FAOtpEmail = async ({ to, adminEmail, otp, ip = 'Không rõ' }) => {
+    try {
+        if (!to || !otp) return { success: false, message: 'Thiếu email hoặc mã OTP.' };
+        const baseUrl = getPublicBaseUrl();
+        const senderUser = process.env.MAIL_FROM_EMAIL || process.env.SMTP_USER || process.env.MAIL_USER || 'security@chauanh.vn';
+        const nowStr = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+
+        const contentHtml = `
+            <p style="font-size: 14px; color: #334155; line-height: 1.7; margin: 0 0 18px;">
+                Hệ thống vừa ghi nhận yêu cầu đăng nhập vào <strong>Cổng Quản Trị Châu Anh</strong> cho tài khoản
+                <strong style="color: #6E1423;">${adminEmail}</strong>.
+            </p>
+            <div style="text-align: center; padding: 24px 16px; background: #FDF4F5; border: 1px dashed #6E1423; border-radius: 14px; margin: 20px 0;">
+                <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: #6E1423; font-weight: 700; margin-bottom: 8px;">MÃ XÁC THỰC 2 LỚP (2FA)</div>
+                <div style="font-size: 34px; font-weight: 800; letter-spacing: 10px; color: #540C18; font-family: monospace;">${otp}</div>
+                <div style="font-size: 12px; color: #64748b; margin-top: 10px;">Mã có hiệu lực trong <strong>5 phút</strong>. Tuyệt đối không chia sẻ cho bất kỳ ai.</div>
+            </div>
+            <table cellpadding="0" cellspacing="0" border="0" width="100%" style="background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; padding: 14px 16px; font-size: 12px; color: #475569; line-height: 1.8;">
+                <tr><td style="width: 120px; color: #64748b;">Thời gian:</td><td style="font-weight: 600;">${nowStr}</td></tr>
+                <tr><td style="color: #64748b;">Địa chỉ IP:</td><td style="font-family: monospace; font-weight: 600;">${ip}</td></tr>
+            </table>
+            <p style="font-size: 12px; color: #dc2626; margin-top: 16px; line-height: 1.6;">
+                Nếu KHÔNG phải bạn đang đăng nhập, ai đó đã biết mật khẩu Admin của bạn — hãy đổi mật khẩu ngay lập tức!
+            </p>
+        `;
+
+        const htmlContent = renderEmailShell({
+            title: `Mã xác thực 2FA Admin — Châu Anh`,
+            preheader: `Mã OTP đăng nhập Admin Châu Anh: ${otp} (hiệu lực 5 phút)`,
+            bannerTitle: 'XÁC THỰC 2 LỚP ADMIN',
+            bannerSub: 'Châu Anh Security Shield',
+            contentHtml,
+            baseUrl
+        });
+
+        return await sendMailWithQueue({
+            mailOptions: {
+                from: `"Châu Anh Security" <${senderUser}>`,
+                to,
+                subject: `🔐 [Châu Anh] Mã OTP 2FA đăng nhập Admin: ${otp}`,
+                html: htmlContent
+            },
+            taskName: 'Admin 2FA OTP',
+            priority: 'high'
+        });
+    } catch (error) {
+        console.error('[Mailer] Lỗi gửi OTP 2FA Admin:', error.message);
+        return { success: false, error: error.message };
+    }
+};
+
+/**
+ * 12. Gửi Email Cảnh Báo Đăng Nhập Thành Công vào Cổng Quản Trị Admin
+ */
+export const sendAdminLoginAlertEmail = async ({ to, adminEmail, ip = 'Không rõ', userAgent = 'Không rõ' }) => {
+    try {
+        if (!to) return { success: false, message: 'Chưa có email nhận cảnh báo.' };
+        const baseUrl = getPublicBaseUrl();
+        const senderUser = process.env.MAIL_FROM_EMAIL || process.env.SMTP_USER || process.env.MAIL_USER || 'security@chauanh.vn';
+        const nowStr = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+
+        const contentHtml = `
+            <p style="font-size: 14px; color: #334155; line-height: 1.7; margin: 0 0 18px;">
+                Tài khoản quản trị <strong style="color: #6E1423;">${adminEmail}</strong> vừa đăng nhập thành công vào <strong>Châu Anh Admin Portal</strong>.
+            </p>
+            <table cellpadding="0" cellspacing="0" border="0" width="100%" style="background: #FDF4F5; border-radius: 12px; border: 1px solid #f0ccd2; padding: 16px 18px; font-size: 13px; color: #334155; line-height: 1.8;">
+                <tr><td style="width: 130px; color: #6E1423; font-weight: 600;">Thời gian:</td><td>${nowStr}</td></tr>
+                <tr><td style="color: #6E1423; font-weight: 600;">Địa chỉ IP:</td><td style="font-family: monospace;">${ip}</td></tr>
+                <tr><td style="color: #6E1423; font-weight: 600;">Thiết bị:</td><td style="font-size: 12px; word-break: break-word;">${String(userAgent).slice(0, 180)}</td></tr>
+            </table>
+            <p style="font-size: 12px; color: #64748b; margin-top: 18px; line-height: 1.6;">
+                Nếu đây là bạn, bạn có thể bỏ qua email này. Nếu phát hiện truy cập lạ, hãy vào ngay
+                <a href="${baseUrl}/admin/change-password" style="color: #6E1423; font-weight: 700;">Đổi mật khẩu Admin</a> để khóa ngay lập tức.
+            </p>
+        `;
+
+        const htmlContent = renderEmailShell({
+            title: `Cảnh báo đăng nhập Admin — Châu Anh`,
+            preheader: `Tài khoản ${adminEmail} vừa đăng nhập Admin từ IP ${ip}`,
+            bannerTitle: 'CẢNH BÁO BẢO MẬT ADMIN',
+            bannerSub: 'Thông báo đăng nhập hệ thống tự động',
+            contentHtml,
+            baseUrl
+        });
+
+        return await sendMailWithQueue({
+            mailOptions: {
+                from: `"Châu Anh Security" <${senderUser}>`,
+                to,
+                subject: `🛡️ [Châu Anh] Cảnh báo đăng nhập Admin (${nowStr})`,
+                html: htmlContent
+            },
+            taskName: 'Cảnh Báo Đăng Nhập Admin',
+            priority: 'normal'
+        });
+    } catch (error) {
+        console.error('[Mailer] Lỗi gửi cảnh báo đăng nhập Admin:', error.message);
+        return { success: false, error: error.message };
+    }
+};
+
 export default {
     createTransporter,
     getActiveMailProvider,
@@ -1365,5 +1469,7 @@ export default {
     sendOrderCancelledEmail,
     sendFeedbackThankYouEmail,
     sendFeedbackReplyEmail,
-    sendSystemTestEmail
+    sendSystemTestEmail,
+    sendAdmin2FAOtpEmail,
+    sendAdminLoginAlertEmail
 };

@@ -32,6 +32,10 @@ const userSchema = new mongoose.Schema({
     reset_token: { type: String, default: null },                                         // Token đặt lại mật khẩu
     reset_token_expires: { type: Date, default: null },                                   // Hạn dùng của token đặt lại mật khẩu
     verify_token: { type: String, default: null },                                        // Token kích hoạt tài khoản
+    two_factor_enabled: { type: Boolean, default: false },                                // Bật xác thực 2 lớp (2FA OTP qua Email) cho Admin
+    two_factor_email: { type: String, default: '' },                                      // Email nhận mã 2FA OTP & cảnh báo đăng nhập Admin
+    failed_login_attempts: { type: Number, default: 0 },                                  // Số lần nhập sai mật khẩu liên tiếp
+    lock_until: { type: Date, default: null },                                            // Thời điểm mở khóa nếu bị khóa tạm do nhập sai nhiều lần
     created_at: { type: Date, default: Date.now }                                         // Thời điểm tạo tài khoản
 }, {
     collection: 'users',

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xác Thực 2 Lớp Admin — Châu Anh</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-[#FDF4F5] flex items-center justify-center p-4 font-['Inter']">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-xl border border-[#6E1423]/15 overflow-hidden">
+        <div class="bg-[#540C18] px-6 py-7 text-center text-white">
+            <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 mx-auto flex items-center justify-center mb-3">
+                <i class="fa-solid fa-shield-halved text-xl text-[#F3D9A4]"></i>
+            </div>
+            <h1 class="font-['Playfair_Display'] text-2xl font-bold tracking-wide">Xác Thực 2 Lớp (2FA)</h1>
+            <p class="text-xs text-white/75 mt-1">Châu Anh Admin Security Shield</p>
+        </div>
+
+        <div class="p-6 sm:p-8">
+            <p class="text-sm text-neutral-600 text-center leading-relaxed mb-5">
+                Mã OTP 6 chữ số đã được gửi tới email bảo mật:<br>
+                <strong class="text-[#6E1423]"><%= maskedEmail || 'Email quản trị' %></strong>
+            </p>
+
+            <% if (typeof error !== 'undefined' && error) { %>
+                <div class="mb-4 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center gap-2">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    <span><%= error %></span>
+                </div>
+            <% } %>
+
+            <form action="/admin/verify-2fa" method="POST" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-2 text-center">
+                        Nhập mã OTP 6 chữ số
+                    </label>
+                    <input type="text" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autofocus
+                           placeholder="000000"
+                           class="w-full text-center text-2xl font-bold tracking-[0.5em] py-3.5 rounded-xl border border-neutral-300 focus:outline-none focus:border-[#6E1423] focus:ring-2 focus:ring-[#6E1423]/20 text-[#540C18]">
+                </div>
+
+                <button type="submit"
+                        class="w-full py-3 rounded-xl bg-[#6E1423] hover:bg-[#540C18] text-white font-bold text-sm shadow-md transition cursor-pointer">
+                    Xác nhận & Vào trang Quản trị
+                </button>
+            </form>
+
+            <div class="mt-5 text-center">
+                <a href="/admin/login" class="text-xs font-semibold text-neutral-500 hover:text-[#6E1423] transition">
+                    ← Quay lại đăng nhập
+                </a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

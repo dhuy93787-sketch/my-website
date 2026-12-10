@@ -27,6 +27,8 @@ router.get('/login', (req, res) => {
 });
 
 router.post('/login', authLimiter, authController.postAdminLogin);
+router.get('/verify-2fa', authController.getAdminVerify2FA);
+router.post('/verify-2fa', authLimiter, authController.postAdminVerify2FA);
 router.get('/logout', authController.adminLogout);
 
 export default router;

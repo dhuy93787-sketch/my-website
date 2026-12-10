@@ -1,9 +1,66 @@
 import User from '../models/nguoiDung.js';
 import crypto from 'crypto';
-import { isMailerConfigured, sendPasswordResetEmail, sendRegisterOtpEmail, sendWelcomeEmail, sendPasswordChangedSuccessEmail } from '../utils/sendEmail.js';
+import { isMailerConfigured, sendPasswordResetEmail, sendRegisterOtpEmail, sendWelcomeEmail, sendPasswordChangedSuccessEmail, sendAdmin2FAOtpEmail, sendAdminLoginAlertEmail } from '../utils/sendEmail.js';
 import { SERVER_BOOT_ID } from '../middlewares/authMiddleware.js';
 import { getSafeRedirectUrl } from '../middlewares/securityMiddleware.js';
 import { restoreAndMergeCart, syncCartToDb } from './gioHangController.js';
+
+const getClientIp = (req) => {
+    const fwd = req.headers['x-forwarded-for'];
+    if (typeof fwd === 'string' && fwd.length > 0) return fwd.split(',')[0].trim();
+    return req.ip || req.socket?.remoteAddress || 'Không rõ';
+};
+
+const maskEmailAddr = (email) => {
+    if (!email || !email.includes('@')) return '***';
+    const [local, domain] = email.split('@');
+    const visible = local.slice(0, Math.min(2, local.length));
+    return `${visible}***@${domain}`;
+};
+
+const completeAdminSessionLogin = (req, res, user, rawReturnTo = '') => {
+    const isBadReturn = rawReturnTo.includes('/check-updates') || rawReturnTo.includes('/products/search') || rawReturnTo.includes('/ai-');
+    const redirectUrl = isBadReturn ? '/admin' : getSafeRedirectUrl(rawReturnTo, '/admin');
+
+    // Giữ lại dữ liệu phiên khách hàng nếu đang mở cùng trình duyệt, sau đó cấp mới Session ID chống Session Fixation
+    const preservedUser = req.session.user;
+    const preservedCart = req.session.cart;
+    const preservedLang = req.session.lang;
+    const adminPayload = {
+        _id: user._id,
+        id: user._id,
+        email: user.email,
+        ho_ten: user.ho_ten || user.email,
+        dien_thoai: user.dien_thoai || '',
+        role: user.role
+    };
+
+    const alertEmail = (user.two_factor_email || '').trim() ||
+        (user.email && user.email.includes('@') ? user.email.trim() : '') ||
+        (process.env.ADMIN_ALERT_EMAIL || process.env.MAIL_USER || process.env.SMTP_USER || '').trim();
+
+    if (alertEmail && isMailerConfigured()) {
+        sendAdminLoginAlertEmail({
+            to: alertEmail,
+            adminEmail: user.email,
+            ip: getClientIp(req),
+            userAgent: req.headers['user-agent'] || 'Không rõ'
+        }).catch(() => {});
+    }
+
+    req.session.regenerate((regenErr) => {
+        if (!regenErr) {
+            if (preservedUser) req.session.user = preservedUser;
+            if (preservedCart) req.session.cart = preservedCart;
+            if (preservedLang) req.session.lang = preservedLang;
+        }
+        req.session.adminUser = adminPayload;
+        req.session.adminBootId = SERVER_BOOT_ID;
+        req.session.save(() => {
+            res.redirect(redirectUrl);
+        });
+    });
+};
 
 /**
  * Hiển thị trang đăng nhập tài khoản người dùng
@@ -122,7 +179,23 @@ export const postAdminLogin = async (req, res) => {
             ]
         });
 
+        // Kiểm tra khóa tạm thời do nhập sai mật khẩu quá 5 lần liên tiếp
+        if (user && user.lock_until && new Date(user.lock_until) > new Date()) {
+            const minsLeft = Math.max(1, Math.ceil((new Date(user.lock_until).getTime() - Date.now()) / 60000));
+            req.session.admin_auth_error = `Tài khoản quản trị tạm khóa do nhập sai mật khẩu nhiều lần. Vui lòng thử lại sau ${minsLeft} phút!`;
+            return res.redirect('/admin/login');
+        }
+
         if (!user || !user.comparePassword(password)) {
+            if (user && (user.role === 'admin' || user.role === 'staff')) {
+                const fails = (user.failed_login_attempts || 0) + 1;
+                user.failed_login_attempts = fails;
+                if (fails >= 5) {
+                    user.lock_until = new Date(Date.now() + 15 * 60 * 1000);
+                    user.failed_login_attempts = 0;
+                }
+                await user.save().catch(() => {});
+            }
             req.session.admin_auth_error = 'Tài khoản quản trị hoặc mật khẩu không chính xác!';
             return res.redirect('/admin/login');
         }
@@ -137,27 +210,99 @@ export const postAdminLogin = async (req, res) => {
             return res.redirect('/admin/login');
         }
 
-        req.session.adminUser = {
-            _id: user._id,
-            id: user._id,
-            email: user.email,
-            ho_ten: user.ho_ten || user.email,
-            dien_thoai: user.dien_thoai || '',
-            role: user.role
-        };
-        req.session.adminBootId = SERVER_BOOT_ID;
+        // Đăng nhập đúng mật khẩu -> reset bộ đếm sai
+        if (user.failed_login_attempts > 0 || user.lock_until) {
+            user.failed_login_attempts = 0;
+            user.lock_until = null;
+            await user.save().catch(() => {});
+        }
 
         const rawAdminReturn = req.session.adminReturnTo || '';
-        const isBadReturn = rawAdminReturn.includes('/check-updates') || rawAdminReturn.includes('/products/search') || rawAdminReturn.includes('/ai-');
-        const redirectUrl = isBadReturn ? '/admin' : getSafeRedirectUrl(rawAdminReturn, '/admin');
         delete req.session.adminReturnTo;
-        req.session.save(() => {
-            res.redirect(redirectUrl);
-        });
+
+        // Nếu tài khoản Admin đã bật Xác thực 2 lớp (2FA Email OTP)
+        const target2FAEmail = (user.two_factor_email || '').trim() || (user.email && user.email.includes('@') ? user.email.trim() : '');
+        if (user.two_factor_enabled && target2FAEmail && isMailerConfigured()) {
+            const otp = crypto.randomInt(100000, 999999).toString();
+            req.session.pendingAdmin2FA = {
+                userId: user._id,
+                otp,
+                email: target2FAEmail,
+                expiresAt: Date.now() + 5 * 60 * 1000,
+                attempts: 0,
+                returnTo: rawAdminReturn
+            };
+            await sendAdmin2FAOtpEmail({
+                to: target2FAEmail,
+                adminEmail: user.email,
+                otp,
+                ip: getClientIp(req)
+            });
+            return req.session.save(() => res.redirect('/admin/verify-2fa'));
+        }
+
+        return completeAdminSessionLogin(req, res, user, rawAdminReturn);
     } catch (error) {
         console.error('Lỗi khi đăng nhập admin:', error);
         req.session.admin_auth_error = 'Đã có lỗi xảy ra. Vui lòng thử lại!';
         res.redirect('/admin/login');
+    }
+};
+
+/**
+ * Hiển thị & Xác thực mã OTP 2FA khi đăng nhập Admin
+ */
+export const getAdminVerify2FA = (req, res) => {
+    const pending = req.session.pendingAdmin2FA;
+    if (!pending || Date.now() > pending.expiresAt) {
+        delete req.session.pendingAdmin2FA;
+        req.session.admin_auth_error = 'Phiên xác thực 2FA đã hết hạn. Vui lòng đăng nhập lại!';
+        return res.redirect('/admin/login');
+    }
+    const error = req.session.admin_2fa_error || null;
+    delete req.session.admin_2fa_error;
+    res.render('xacThuc2FAAdmin', {
+        title: 'Xác Thực 2 Lớp Admin — Châu Anh',
+        maskedEmail: maskEmailAddr(pending.email),
+        error
+    });
+};
+
+export const postAdminVerify2FA = async (req, res) => {
+    try {
+        const pending = req.session.pendingAdmin2FA;
+        if (!pending || Date.now() > pending.expiresAt) {
+            delete req.session.pendingAdmin2FA;
+            req.session.admin_auth_error = 'Mã OTP 2FA đã hết hạn. Vui lòng đăng nhập lại!';
+            return res.redirect('/admin/login');
+        }
+
+        const inputOtp = typeof req.body?.otp === 'string' ? req.body.otp.trim() : '';
+        if (!inputOtp || inputOtp !== pending.otp) {
+            pending.attempts = (pending.attempts || 0) + 1;
+            if (pending.attempts >= 5) {
+                delete req.session.pendingAdmin2FA;
+                req.session.admin_auth_error = 'Bạn đã nhập sai mã 2FA quá 5 lần. Vui lòng đăng nhập lại!';
+                return res.redirect('/admin/login');
+            }
+            req.session.admin_2fa_error = `Mã OTP không chính xác! Còn ${5 - pending.attempts} lần thử.`;
+            return req.session.save(() => res.redirect('/admin/verify-2fa'));
+        }
+
+        const user = await User.findById(pending.userId);
+        const returnTo = pending.returnTo || '/admin';
+        delete req.session.pendingAdmin2FA;
+
+        if (!user || user.trang_thai === 0) {
+            req.session.admin_auth_error = 'Tài khoản quản trị không hợp lệ hoặc đã bị khóa!';
+            return res.redirect('/admin/login');
+        }
+
+        return completeAdminSessionLogin(req, res, user, returnTo);
+    } catch (e) {
+        console.error('Lỗi xác thực 2FA Admin:', e);
+        req.session.admin_auth_error = 'Đã có lỗi xảy ra khi xác thực 2FA.';
+        return res.redirect('/admin/login');
     }
 };
 
