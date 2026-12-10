@@ -12,6 +12,7 @@ router.post('/products/add', uploadProductMedia, sanPhamController.postAddProduc
 router.get('/products/edit/:id', sanPhamController.getEditProduct);
 router.post('/products/edit/:id', uploadProductMedia, sanPhamController.postEditProduct);
 router.get('/products/delete-image', sanPhamController.deleteProductGalleryImage);
+router.post('/products/toggle-status/:id', sanPhamController.toggleProductStatus);
 router.get('/products/delete/:id', sanPhamController.deleteProduct);
 
 export default router;

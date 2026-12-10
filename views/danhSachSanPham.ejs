@@ -232,6 +232,7 @@
                     const numGia = typeof product.gia === 'number' ? product.gia : parseFloat(product.gia || 0);
                     const numGiaCu = product.gia_cu ? (typeof product.gia_cu === 'number' ? product.gia_cu : parseFloat(product.gia_cu)) : null;
                     const discountPercent = (numGiaCu && numGiaCu > numGia) ? Math.round(((numGiaCu - numGia) / numGiaCu) * 100) : null;
+                    const exactStock = Math.max(0, Number(product.so_luong_tong ?? 0));
                     const productName = (lang === 'en' && product.ten_sanpham_en) ? product.ten_sanpham_en : product.ten_sanpham;
                     const materialName = _tMat(product.chat_lieu || 'Châu Anh');
                     const mainImg = product.hinh_anh || 'chauanh_p1_1.jpg';
@@ -275,6 +276,7 @@
                         <% } %>
 
                         <!-- Nút thêm nhanh vào giỏ (hiện mượt khi hover trên desktop) -->
+                        <% if (exactStock > 0) { %>
                         <div class="absolute inset-x-3 bottom-3 opacity-100 sm:opacity-0 sm:translate-y-2 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 transition-all duration-300">
                             <button type="button" onclick="addToCartCatalog('<%= product._id %>')"
                                     class="w-full py-2.5 px-4 rounded-full bg-white/95 hover:bg-[#6E1423] text-neutral-900 hover:text-white border border-neutral-200/80 hover:border-[#6E1423] backdrop-blur-sm text-[11px] font-semibold uppercase tracking-[0.12em] shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
@@ -283,6 +285,13 @@
                                 <span><%= lang === 'en' ? 'Add to Bag' : 'Thêm vào giỏ' %></span>
                             </button>
                         </div>
+                        <% } else { %>
+                        <div class="absolute inset-x-3 bottom-3">
+                            <span class="w-full py-2 px-4 rounded-full bg-neutral-900/75 text-white text-[10px] font-semibold uppercase tracking-[0.12em] flex items-center justify-center">
+                                <%= lang === 'en' ? 'Out of Stock' : 'Hết hàng' %>
+                            </span>
+                        </div>
+                        <% } %>
                     </div>
 
                     <!-- Thông tin sản phẩm tối giản -->
@@ -298,6 +307,13 @@
                                 <span class="text-xs text-neutral-400 line-through">
                                     <%= numGiaCu.toLocaleString('vi-VN') %>₫
                                 </span>
+                            <% } %>
+                        </div>
+                        <div class="text-[11px] font-medium <%= exactStock > 0 ? 'text-neutral-500' : 'text-rose-600' %>">
+                            <% if (exactStock > 0) { %>
+                                <i class="fa-solid fa-box-open text-[10px] text-[#6E1423]/70 mr-1"></i><%= lang === 'en' ? ('In stock: ' + exactStock) : ('Còn ' + exactStock + ' sản phẩm') %>
+                            <% } else { %>
+                                <i class="fa-solid fa-circle-xmark text-[10px] mr-1"></i><%= lang === 'en' ? 'Out of stock' : 'Hết hàng' %>
                             <% } %>
                         </div>
                     </div>

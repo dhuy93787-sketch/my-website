@@ -194,15 +194,12 @@ export const getProductDetail = async (req, res) => {
             }).lean();
         }
 
-        if (!product) {
-            return res.status(404).render('home', {
-                title: 'Không tìm thấy sản phẩm',
-                featuredProducts: [],
-                newProducts: [],
-                categories: [],
-                feedbacks: [],
-                page: 'home',
-                error: 'Sản phẩm không tồn tại hoặc đã ngừng kinh doanh.'
+        const isAdminPreview = Boolean(req.session && req.session.adminUser);
+        if (!product || (product.trang_thai !== 1 && !isAdminPreview)) {
+            return res.status(404).render('404', {
+                title: 'Sản phẩm tạm ngừng bán — Châu Anh',
+                page: '404',
+                error: 'Sản phẩm này không tồn tại hoặc hiện đã tạm ngừng bán.'
             });
         }
 

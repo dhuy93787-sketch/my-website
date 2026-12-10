@@ -44,6 +44,37 @@ function createVietnameseRegex(keyword, exactWordBoundary = false) {
 }
 
 /**
+ * API bật / tắt trạng thái bán sản phẩm nhanh 1-click trong Admin
+ */
+export const toggleProductStatus = async (req, res) => {
+    try {
+        const rawId = req.params.id;
+        const idQuery = isNaN(rawId) ? rawId : Number(rawId);
+        const product = await Product.findOne({ $or: [{ _id: idQuery }, { _id: rawId }] });
+        if (!product) {
+            return res.status(404).json({ success: false, message: 'Không tìm thấy sản phẩm.' });
+        }
+
+        const nextStatus = product.trang_thai === 1 ? 0 : 1;
+        product.trang_thai = nextStatus;
+        await product.save();
+
+        const activeCount = await Product.countDocuments({ trang_thai: 1 });
+        return res.json({
+            success: true,
+            trang_thai: nextStatus,
+            activeCount,
+            message: nextStatus === 1
+                ? `Đã bật bán "${product.ten_sanpham}" trên cửa hàng.`
+                : `Đã tắt bán (ẩn) "${product.ten_sanpham}" khỏi cửa hàng.`
+        });
+    } catch (error) {
+        console.error('Lỗi bật/tắt trạng thái sản phẩm:', error);
+        return res.status(500).json({ success: false, message: 'Không thể cập nhật trạng thái sản phẩm.' });
+    }
+};
+
+/**
  * API gợi ý tìm kiếm sản phẩm trực tiếp (Autocomplete dropdown) trong trang Admin
  */
 export const searchProductsJson = async (req, res) => {

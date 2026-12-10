@@ -121,6 +121,7 @@
                     </div>
 
                     <!-- Tên & Giá tối giản chuẩn font Inter -->
+                    <% const cardStock = Math.max(0, Number(product.so_luong_tong ?? 0)); %>
                     <div class="pt-3.5 text-center space-y-1">
                         <h3 class="text-[13px] font-medium uppercase tracking-[0.04em] text-neutral-900 line-clamp-1 group-hover:text-[#6E1423] transition-colors">
                             <a href="/sanphamchitiet/<%= product._id %>"><%= (lang === 'en' && product.ten_sanpham_en) ? product.ten_sanpham_en : product.ten_sanpham %></a>
@@ -130,6 +131,9 @@
                             <% if (product.gia_cu && product.gia_cu > product.gia) { %>
                                 <span class="text-[11px] text-neutral-400 line-through"><%= formatMoney(product.gia_cu) %></span>
                             <% } %>
+                        </div>
+                        <div class="text-[11px] font-medium <%= cardStock > 0 ? 'text-neutral-500' : 'text-rose-600' %>">
+                            <%= cardStock > 0 ? (lang === 'en' ? ('In stock: ' + cardStock) : ('Còn ' + cardStock + ' sản phẩm')) : (lang === 'en' ? 'Out of stock' : 'Hết hàng') %>
                         </div>
                     </div>
                 </div>
@@ -180,6 +184,7 @@
                         </button>
                     </div>
 
+                    <% const cardStock = Math.max(0, Number(product.so_luong_tong ?? 0)); %>
                     <div class="pt-3.5 text-center space-y-1">
                         <h3 class="text-[13px] font-medium uppercase tracking-[0.04em] text-neutral-900 line-clamp-1 group-hover:text-[#6E1423] transition-colors">
                             <a href="/sanphamchitiet/<%= product._id %>"><%= (lang === 'en' && product.ten_sanpham_en) ? product.ten_sanpham_en : product.ten_sanpham %></a>
@@ -189,6 +194,9 @@
                             <% if (product.gia_cu && product.gia_cu > product.gia) { %>
                                 <span class="text-[11px] text-neutral-400 line-through"><%= formatMoney(product.gia_cu) %></span>
                             <% } %>
+                        </div>
+                        <div class="text-[11px] font-medium <%= cardStock > 0 ? 'text-neutral-500' : 'text-rose-600' %>">
+                            <%= cardStock > 0 ? (lang === 'en' ? ('In stock: ' + cardStock) : ('Còn ' + cardStock + ' sản phẩm')) : (lang === 'en' ? 'Out of stock' : 'Hết hàng') %>
                         </div>
                     </div>
                 </div>

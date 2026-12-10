@@ -153,9 +153,18 @@
                 <span class="badge badge-brand">
                     <i class="fa-solid fa-tag text-[9px]"></i> <%= _tMat(product.chat_lieu || 'Vải') %>
                 </span>
-                <span class="badge badge-green">
-                    <i class="fa-solid fa-circle-check text-[9px]"></i> <%= t.in_stock_label %>: <%= product.so_luong_tong || 50 %>
-                </span>
+                <% const exactStock = Math.max(0, Number(product.so_luong_tong ?? 0)); %>
+                <% if (exactStock > 0) { %>
+                    <span class="badge badge-green">
+                        <i class="fa-solid fa-circle-check text-[9px]"></i>
+                        <%= lang === 'en' ? ('In stock: ' + exactStock + ' items') : ('Còn ' + exactStock + ' sản phẩm') %>
+                    </span>
+                <% } else { %>
+                    <span class="badge bg-rose-100 text-rose-700 border border-rose-200">
+                        <i class="fa-solid fa-circle-xmark text-[9px]"></i>
+                        <%= lang === 'en' ? 'Out of stock' : 'Hết hàng' %>
+                    </span>
+                <% } %>
                 <span class="text-[10px] text-slate-400 font-mono ml-auto"><%= t.sku_label %>: SP-<%= String(product._id).slice(-6).toUpperCase() %></span>
             </div>
 

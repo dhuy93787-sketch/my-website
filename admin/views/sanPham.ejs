@@ -34,7 +34,7 @@
         </div>
         <div class="p-4 rounded-2xl bg-white/80 border border-slate-200 shadow-sm">
             <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Đang Mở Bán Online</span>
-            <div class="text-2xl font-black text-emerald-600 mt-1"><%= totalActive %> <span class="text-xs font-bold text-slate-400">mẫu</span></div>
+            <div class="text-2xl font-black text-emerald-600 mt-1"><span id="active-sku-counter"><%= totalActive %></span> <span class="text-xs font-bold text-slate-400">mẫu</span></div>
         </div>
         <div class="p-4 rounded-2xl bg-white/80 border border-slate-200 shadow-sm">
             <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Sắp Hết Kho (<= 10)</span>
@@ -183,18 +183,21 @@
                                     </span>
                                 </td>
 
-                                <!-- Huy Hiệu Trạng Thái -->
+                                <!-- Công Tắc Bật / Tắt Bán Sản Phẩm -->
                                 <td class="py-4 px-4 text-center">
-                                    <div class="space-y-1">
-                                        <% if (p.trang_thai === 1) { %>
-                                            <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                ● Đang bán
+                                    <div class="flex flex-col items-center gap-1.5">
+                                        <button type="button"
+                                                onclick="toggleProductSelling('<%= p._id %>', this)"
+                                                data-active="<%= p.trang_thai === 1 ? '1' : '0' %>"
+                                                title="<%= p.trang_thai === 1 ? 'Bấm để tạm ngưng bán (ẩn khỏi trang khách)' : 'Bấm để mở bán lại trên trang khách' %>"
+                                                class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full border transition cursor-pointer <%= p.trang_thai === 1 ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-slate-100 border-slate-200 text-slate-500' %>">
+                                            <span class="toggle-track relative inline-flex h-4 w-7 items-center rounded-full transition-colors <%= p.trang_thai === 1 ? 'bg-[#6E1423]' : 'bg-slate-300' %>">
+                                                <span class="toggle-thumb inline-block h-3 w-3 transform rounded-full bg-white shadow transition-transform <%= p.trang_thai === 1 ? 'translate-x-3.5' : 'translate-x-0.5' %>"></span>
                                             </span>
-                                        <% } else { %>
-                                            <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-black bg-slate-100 text-slate-500">
-                                                Ẩn
+                                            <span class="toggle-label text-[10px] font-black whitespace-nowrap">
+                                                <%= p.trang_thai === 1 ? 'Đang bán' : 'Đã tắt' %>
                                             </span>
-                                        <% } %>
+                                        </button>
 
                                         <% if (p.is_featured === 1) { %>
                                             <div>
@@ -238,6 +241,44 @@
 </div>
 
 <script>
+async function toggleProductSelling(productId, btn) {
+    if (!btn || btn.disabled) return;
+    btn.disabled = true;
+    btn.style.opacity = '0.6';
+    try {
+        const res = await fetch('/admin/products/toggle-status/' + encodeURIComponent(productId), {
+            method: 'POST',
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        const data = await res.json();
+        if (!data.success) {
+            alert(data.message || 'Không thể cập nhật trạng thái sản phẩm.');
+            return;
+        }
+        const isOn = data.trang_thai === 1;
+        btn.setAttribute('data-active', isOn ? '1' : '0');
+        btn.title = isOn ? 'Bấm để tạm ngưng bán (ẩn khỏi trang khách)' : 'Bấm để mở bán lại trên trang khách';
+        btn.className = 'inline-flex items-center gap-2 px-2.5 py-1 rounded-full border transition cursor-pointer ' +
+            (isOn ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-slate-100 border-slate-200 text-slate-500');
+        const track = btn.querySelector('.toggle-track');
+        const thumb = btn.querySelector('.toggle-thumb');
+        const label = btn.querySelector('.toggle-label');
+        if (track) track.className = 'toggle-track relative inline-flex h-4 w-7 items-center rounded-full transition-colors ' + (isOn ? 'bg-[#6E1423]' : 'bg-slate-300');
+        if (thumb) thumb.className = 'toggle-thumb inline-block h-3 w-3 transform rounded-full bg-white shadow transition-transform ' + (isOn ? 'translate-x-3.5' : 'translate-x-0.5');
+        if (label) label.textContent = isOn ? 'Đang bán' : 'Đã tắt';
+
+        const counter = document.getElementById('active-sku-counter');
+        if (counter && typeof data.activeCount === 'number') {
+            counter.textContent = data.activeCount;
+        }
+    } catch (err) {
+        alert('Lỗi kết nối khi cập nhật trạng thái sản phẩm.');
+    } finally {
+        btn.disabled = false;
+        btn.style.opacity = '1';
+    }
+}
+
 (function initAdminProductAutocomplete() {
     const input = document.getElementById('admin-product-search-input');
     const dropdown = document.getElementById('admin-product-search-dropdown');
