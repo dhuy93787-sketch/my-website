@@ -6,6 +6,7 @@ const router = express.Router();
 
 // Quản lý sản phẩm & Studio ảnh
 router.get('/products', sanPhamController.getProducts);
+router.get('/products/search', sanPhamController.searchProductsJson);
 router.get('/products/add', sanPhamController.getAddProduct);
 router.post('/products/add', uploadProductMedia, sanPhamController.postAddProduct);
 router.get('/products/edit/:id', sanPhamController.getEditProduct);

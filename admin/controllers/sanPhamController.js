@@ -44,6 +44,84 @@ function createVietnameseRegex(keyword, exactWordBoundary = false) {
 }
 
 /**
+ * API gợi ý tìm kiếm sản phẩm trực tiếp (Autocomplete dropdown) trong trang Admin
+ */
+export const searchProductsJson = async (req, res) => {
+    try {
+        const q = (req.query.q || '').trim();
+        if (!q) {
+            return res.json({ success: true, products: [] });
+        }
+
+        const categories = await Category.find({}).lean();
+        const catMap = {};
+        categories.forEach(c => { catMap[String(c._id)] = c.ten_danhmuc; });
+
+        const words = q.split(/\s+/).filter(Boolean);
+        const searchRegex = createVietnameseRegex(q, false);
+
+        const matchedCatIds = categories
+            .filter(c => searchRegex && searchRegex.test(c.ten_danhmuc || ''))
+            .map(c => c._id);
+
+        const orConditions = [
+            { ten_sanpham: searchRegex },
+            { chat_lieu: searchRegex },
+            { mau_sac: searchRegex },
+            { slug: searchRegex }
+        ];
+        if (matchedCatIds.length > 0) {
+            orConditions.push({ id_danhmuc: { $in: matchedCatIds } });
+        }
+        if (/^\d+$/.test(q)) {
+            orConditions.push({ _id: Number(q) });
+        }
+
+        const query = words.length > 1
+            ? {
+                $or: [
+                    ...orConditions,
+                    {
+                        $and: words.map(w => {
+                            const wRx = createVietnameseRegex(w, false);
+                            return {
+                                $or: [
+                                    { ten_sanpham: wRx },
+                                    { chat_lieu: wRx },
+                                    { mau_sac: wRx }
+                                ]
+                            };
+                        })
+                    }
+                ]
+            }
+            : { $or: orConditions };
+
+        const items = await Product.find(query)
+            .select('_id ten_sanpham hinh_anh gia so_luong_tong trang_thai id_danhmuc chat_lieu mau_sac')
+            .sort({ created_at: -1 })
+            .limit(8)
+            .lean();
+
+        const formatted = items.map(p => ({
+            _id: p._id,
+            ten_sanpham: p.ten_sanpham,
+            hinh_anh: p.hinh_anh,
+            gia: Number(p.gia) || 0,
+            so_luong_tong: Number(p.so_luong_tong) || 0,
+            trang_thai: p.trang_thai,
+            ten_danhmuc: catMap[String(p.id_danhmuc)] || 'Thiết kế',
+            chat_lieu: p.chat_lieu || ''
+        }));
+
+        return res.json({ success: true, products: formatted });
+    } catch (error) {
+        console.error('Lỗi tìm kiếm nhanh sản phẩm Admin:', error);
+        return res.status(500).json({ success: false, products: [] });
+    }
+};
+
+/**
  * Hiển thị danh sách sản phẩm, hỗ trợ tìm kiếm tối ưu theo từ khóa liên quan,
  * đa trường (tên, chất liệu, màu sắc, danh mục, mô tả, slug, mã ID)
  */

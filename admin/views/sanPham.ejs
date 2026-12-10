@@ -49,20 +49,25 @@
     </div>
 
     <!-- THANH TÌM KIẾM & BỘ LỌC DANH MỤC -->
-    <div class="glass-panel p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="glass-panel p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-20 !overflow-visible">
         
-        <!-- Ô Nhập Tìm Kiếm -->
-        <form method="GET" action="/admin/products" class="flex items-center gap-2 flex-1 max-w-md">
+        <!-- Ô Nhập Tìm Kiếm Kèm Khung Gợi Ý Xổ Xuống -->
+        <form method="GET" action="/admin/products" id="admin-product-search-form" class="flex items-center gap-2 flex-1 max-w-md relative">
             <div class="relative w-full">
-                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                <input type="text" name="search" value="<%= searchQuery || '' %>" placeholder="Tìm theo tên sản phẩm, chất liệu, mã..." 
-                    class="w-full pl-9 pr-4 py-2 bg-white text-xs font-bold text-slate-800 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+                <input type="text" name="search" id="admin-product-search-input" value="<%= searchQuery || '' %>" autocomplete="off"
+                    placeholder="Tìm theo tên sản phẩm, chất liệu, mã..." 
+                    class="w-full pl-9 pr-4 py-2 bg-white text-xs font-bold text-slate-800 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#6E1423]/25 focus:border-[#6E1423]">
+                <!-- Khung sản phẩm sổ xuống theo từ khóa -->
+                <div id="admin-product-search-dropdown"
+                     class="hidden absolute left-0 right-0 top-[calc(100%+8px)] bg-white border border-[#6E1423]/15 rounded-2xl shadow-2xl z-50 overflow-hidden max-h-[380px] overflow-y-auto custom-scrollbar">
+                </div>
             </div>
-            <button type="submit" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold rounded-xl transition">
+            <button type="submit" class="px-4 py-2 bg-[#540C18] hover:bg-[#6E1423] text-white text-xs font-extrabold rounded-xl transition shrink-0 cursor-pointer">
                 Tìm kiếm
             </button>
             <% if (searchQuery) { %>
-                <a href="/admin/products" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs" title="Xóa tìm kiếm">
+                <a href="/admin/products" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs shrink-0" title="Xóa tìm kiếm">
                     <i class="fa-solid fa-xmark"></i>
                 </a>
             <% } %>
@@ -231,5 +236,163 @@
     </div>
 
 </div>
+
+<script>
+(function initAdminProductAutocomplete() {
+    const input = document.getElementById('admin-product-search-input');
+    const dropdown = document.getElementById('admin-product-search-dropdown');
+    const form = document.getElementById('admin-product-search-form');
+    if (!input || !dropdown) return;
+
+    let timer = null;
+    let activeIdx = -1;
+    const cache = {};
+
+    function escHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, s => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s]));
+    }
+
+    function highlight(text, kw) {
+        const safe = escHtml(text);
+        if (!kw) return safe;
+        const parts = kw.trim().split(/\s+/).filter(Boolean).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+        if (!parts.length) return safe;
+        return safe.replace(new RegExp(`(${parts.join('|')})`, 'gi'), '<span class="bg-[#FDF4F5] text-[#6E1423] font-black px-0.5 rounded">$1</span>');
+    }
+
+    function hide() {
+        dropdown.classList.add('hidden');
+        activeIdx = -1;
+    }
+
+    function formatPrice(v) {
+        return new Intl.NumberFormat('vi-VN').format(Number(v) || 0) + '₫';
+    }
+
+    function render(items, kw) {
+        activeIdx = -1;
+        if (!items || items.length === 0) {
+            dropdown.innerHTML = `
+                <div class="p-5 text-center text-slate-400 text-xs">
+                    <i class="fa-solid fa-magnifying-glass text-lg text-slate-300 mb-1.5 block"></i>
+                    Không tìm thấy sản phẩm khớp với "<strong class="text-slate-600">${escHtml(kw)}</strong>"
+                </div>`;
+            dropdown.classList.remove('hidden');
+            return;
+        }
+
+        const rows = items.map(p => {
+            const stockBadge = p.so_luong_tong <= 0
+                ? '<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-rose-50 text-rose-600">Hết hàng</span>'
+                : (p.so_luong_tong <= 10
+                    ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-50 text-amber-700">Kho: ${p.so_luong_tong}</span>`
+                    : `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-50 text-emerald-700">Kho: ${p.so_luong_tong}</span>`);
+            const statusDot = p.trang_thai === 1
+                ? '<span class="text-[9px] font-bold text-emerald-600">● Đang bán</span>'
+                : '<span class="text-[9px] font-bold text-slate-400">● Đang ẩn</span>';
+
+            return `
+                <a href="/admin/products/edit/${encodeURIComponent(p._id)}"
+                   class="admin-search-item flex items-center gap-3 px-3.5 py-2.5 hover:bg-[#FDF4F5] transition border-b border-slate-100 last:border-b-0">
+                    <img src="/content/${escHtml(p.hinh_anh)}" alt="${escHtml(p.ten_sanpham)}"
+                         class="w-11 h-11 rounded-xl object-cover border border-slate-200 bg-slate-50 shrink-0">
+                    <div class="min-w-0 flex-1">
+                        <div class="text-xs font-bold text-slate-900 truncate">${highlight(p.ten_sanpham, kw)}</div>
+                        <div class="flex items-center flex-wrap gap-1.5 mt-1">
+                            <span class="text-[11px] font-extrabold text-[#6E1423]">${formatPrice(p.gia)}</span>
+                            <span class="text-[10px] text-slate-400">• ${escHtml(p.ten_danhmuc)}</span>
+                            ${stockBadge}
+                            ${statusDot}
+                        </div>
+                    </div>
+                    <span class="text-[10px] font-bold text-[#6E1423] bg-[#FDF4F5] px-2 py-1 rounded-lg shrink-0">
+                        Sửa <i class="fa-solid fa-pen text-[9px] ml-0.5"></i>
+                    </span>
+                </a>`;
+        }).join('');
+
+        dropdown.innerHTML = `
+            <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <span>Gợi ý sản phẩm (${items.length})</span>
+                <span>Nhấn để chỉnh sửa</span>
+            </div>
+            <div>${rows}</div>
+            <button type="button" id="admin-search-view-all"
+                    class="w-full py-2.5 text-center text-[11px] font-bold text-[#6E1423] bg-[#FDF4F5]/70 hover:bg-[#FDF4F5] border-t border-slate-100 transition cursor-pointer">
+                <i class="fa-solid fa-filter mr-1"></i> Lọc toàn bộ bảng theo "${escHtml(kw)}"
+            </button>`;
+        dropdown.classList.remove('hidden');
+
+        const viewAllBtn = document.getElementById('admin-search-view-all');
+        if (viewAllBtn && form) {
+            viewAllBtn.addEventListener('click', () => form.submit());
+        }
+    }
+
+    async function fetchSuggestions(kw) {
+        if (!kw) { hide(); return; }
+        if (cache[kw]) { render(cache[kw], kw); return; }
+
+        dropdown.innerHTML = `
+            <div class="p-4 text-center text-slate-400 text-xs flex items-center justify-center gap-2">
+                <i class="fa-solid fa-circle-notch fa-spin text-[#6E1423]"></i>
+                <span>Đang tìm sản phẩm...</span>
+            </div>`;
+        dropdown.classList.remove('hidden');
+
+        try {
+            const res = await fetch('/admin/products/search?q=' + encodeURIComponent(kw), {
+                headers: { 'Accept': 'application/json' }
+            });
+            const data = await res.json();
+            if (input.value.trim() !== kw) return;
+            const list = data.products || [];
+            cache[kw] = list;
+            render(list, kw);
+        } catch (err) {
+            hide();
+        }
+    }
+
+    input.addEventListener('input', () => {
+        const kw = input.value.trim();
+        clearTimeout(timer);
+        if (!kw) { hide(); return; }
+        timer = setTimeout(() => fetchSuggestions(kw), 180);
+    });
+
+    input.addEventListener('focus', () => {
+        const kw = input.value.trim();
+        if (kw) fetchSuggestions(kw);
+    });
+
+    input.addEventListener('keydown', (e) => {
+        if (dropdown.classList.contains('hidden')) return;
+        const items = dropdown.querySelectorAll('.admin-search-item');
+        if (!items.length) return;
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            activeIdx = (activeIdx + 1) % items.length;
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            activeIdx = (activeIdx - 1 + items.length) % items.length;
+        } else if (e.key === 'Enter' && activeIdx >= 0) {
+            e.preventDefault();
+            items[activeIdx].click();
+            return;
+        } else if (e.key === 'Escape') {
+            hide();
+            return;
+        } else {
+            return;
+        }
+        items.forEach((el, i) => el.classList.toggle('bg-[#FDF4F5]', i === activeIdx));
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!form.contains(e.target)) hide();
+    });
+})();
+</script>
 
 <%- include('partials/footer') %>
