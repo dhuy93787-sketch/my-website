@@ -42,13 +42,14 @@ const storage = multer.diskStorage({
  * Bộ lọc định dạng file: Chỉ cho phép các định dạng hình ảnh phổ biến
  */
 const fileFilter = (req, file, cb) => {
-    const allowedTypes = /jpeg|jpg|png|webp|gif/;
-    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-    const mimetype = allowedTypes.test(file.mimetype);
-    if (extname && mimetype) {
+    const allowedExt = /^\.(jpe?g|png|webp|gif)$/i;
+    const allowedMime = /^image\/(jpeg|png|webp|gif)$/i;
+    const extOk = allowedExt.test(path.extname(file.originalname).toLowerCase());
+    const mimeOk = allowedMime.test(file.mimetype);
+    if (extOk && mimeOk) {
         return cb(null, true);
     }
-    cb(new Error('Chỉ chấp nhận file hình ảnh (jpg, jpeg, png, webp, gif)!'));
+    cb(new Error('Chỉ chấp nhận file hình ảnh hợp lệ (jpg, jpeg, png, webp, gif)!'));
 };
 
 /**

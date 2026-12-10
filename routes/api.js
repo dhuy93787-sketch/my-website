@@ -2,17 +2,18 @@ import express from 'express';
 import * as productController from '../controllers/sanPhamController.js';
 import * as cartController from '../controllers/gioHangController.js';
 import Coupon from '../models/khuyenMai.js';
-import { sendRegisterOtpEmail } from '../utils/sendEmail.js';
+import { aiLimiter, apiLimiter } from '../middlewares/securityMiddleware.js';
 
 const router = express.Router();
+router.use(apiLimiter);
 
 /**
  * 1. Trợ lý AI Chat tư vấn size số, cân nặng & sản phẩm trực tiếp theo kho Châu Anh
  */
-router.post('/ai-chat', productController.aiChatAssistant);
-router.get('/ai-chat', productController.aiChatAssistant);
-router.get('/ai-stylist', productController.aiStylist);
-router.post('/ai-stylist', productController.aiStylist);
+router.post('/ai-chat', aiLimiter, productController.aiChatAssistant);
+router.get('/ai-chat', aiLimiter, productController.aiChatAssistant);
+router.get('/ai-stylist', aiLimiter, productController.aiStylist);
+router.post('/ai-stylist', aiLimiter, productController.aiStylist);
 
 /**
  * 2. Tìm kiếm nhanh Autocomplete (Gợi ý tức thì khi gõ từ khóa)
@@ -128,71 +129,6 @@ router.all('/translate', async (req, res) => {
     }
 });
 
-/**
- * 5. API Gửi Mã Xác Thực OTP tới bất kỳ email nào nhập trên web
- */
-router.all('/send-otp', async (req, res) => {
-    try {
-        const email = (req.body?.email || req.query?.email || '').trim().toLowerCase();
-        if (!email || !email.includes('@')) {
-            return res.status(400).json({ success: false, message: 'Vui lòng cung cấp địa chỉ email hợp lệ' });
-        }
-
-        const otp = Math.floor(100000 + Math.random() * 900000).toString();
-        const ho_ten = req.body?.ho_ten || req.query?.ho_ten || 'Quý khách';
-
-        const result = await sendRegisterOtpEmail({ email, ho_ten, otp });
-
-        if (result.success) {
-            return res.json({
-                success: true,
-                message: `Đã gửi mã xác thực tới ${email}`,
-                recipient: email,
-                otp: otp
-            });
-        } else {
-            return res.status(500).json({
-                success: false,
-                message: result.message || result.error || 'Không thể gửi email'
-            });
-        }
-    } catch (error) {
-        console.error('Lỗi API gửi OTP:', error);
-        return res.status(500).json({ success: false, message: error.message });
-    }
-});
-
-/**
- * 6. API Tự động lưu & áp dụng Voucher trúng thưởng từ Vòng Quay May Mắn vào phiên thanh toán
- */
-router.post('/spin-claim', async (req, res) => {
-    try {
-        if (!req.session || !req.session.user) {
-            return res.status(401).json({ success: false, message: 'Vui lòng đăng nhập để nhận thưởng' });
-        }
-
-        const validAmounts = [10000, 20000, 50000, 100000, 200000];
-        const amount = Number(req.body?.amount);
-        if (!validAmounts.includes(amount)) {
-            return res.status(400).json({ success: false, message: 'Mức thưởng không hợp lệ' });
-        }
-
-        const code = `VONGQUAY_${amount / 1000}K`;
-        req.session.coupon = {
-            ma_giam_gia: code,
-            loai: 'so_tien',
-            muc_giam: amount,
-            gia_tri_toi_thieu: 0,
-            is_spin_reward: true
-        };
-        req.session.discount = amount;
-        req.session.save(() => {
-            res.json({ success: true, code, discount: amount });
-        });
-    } catch (error) {
-        console.error('Lỗi lưu phần thưởng vòng quay:', error);
-        res.status(500).json({ success: false, message: error.message });
-    }
-});
+// Đã gỡ bỏ /api/send-otp (lỗ hổng spam mail & lộ mã OTP) và /api/spin-claim (chức năng cũ đã bỏ) để bảo mật Production.
 
 export default router;

@@ -2,15 +2,16 @@ import User from '../models/nguoiDung.js';
 import crypto from 'crypto';
 import { isMailerConfigured, sendPasswordResetEmail, sendRegisterOtpEmail, sendWelcomeEmail, sendPasswordChangedSuccessEmail } from '../utils/sendEmail.js';
 import { SERVER_BOOT_ID } from '../middlewares/authMiddleware.js';
+import { getSafeRedirectUrl } from '../middlewares/securityMiddleware.js';
 import { restoreAndMergeCart, syncCartToDb } from './gioHangController.js';
 
 /**
  * Hiển thị trang đăng nhập tài khoản người dùng
  */
 export const getLogin = (req, res) => {
-    // Lưu returnTo vào session nếu được truyền qua query (?returnTo=...)
+    // Lưu returnTo vào session nếu là đường dẫn nội bộ hợp lệ (chống Open Redirect)
     if (req.query.returnTo) {
-        req.session.returnTo = req.query.returnTo;
+        req.session.returnTo = getSafeRedirectUrl(req.query.returnTo, '/');
     }
 
     const error = req.session.login_error || req.session.auth_error || null;
@@ -39,7 +40,7 @@ export const postLogin = async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        if (!email || !password) {
+        if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
             req.session.login_error = 'Vui lòng nhập đầy đủ Email/Tên đăng nhập và Mật khẩu!';
             return req.session.save(() => res.redirect('/login'));
         }
@@ -47,50 +48,7 @@ export const postLogin = async (req, res) => {
         const trimmedInput = email.trim();
         const lowerInput = trimmedInput.toLowerCase();
 
-        // 1. Đặc quyền Admin mặc định: Tên đăng nhập "admin" / Mật khẩu "admin123"
-        if ((lowerInput === 'admin' || lowerInput === 'admin@hcap.vn') && password === 'admin123') {
-            let adminUser = await User.findOne({
-                $or: [{ email: 'admin' }, { email: 'admin@hcap.vn' }, { role: 'admin' }]
-            });
-
-            if (!adminUser) {
-                adminUser = await User.create({
-                    _id: 1,
-                    email: 'admin',
-                    ho_ten: 'Administrator',
-                    password_hash: User.hashPassword('admin123'),
-                    role: 'admin',
-                    trang_thai: 1,
-                    created_at: new Date()
-                });
-            } else {
-                if (adminUser.role !== 'admin' || !adminUser.comparePassword('admin123')) {
-                    adminUser.role = 'admin';
-                    adminUser.password_hash = User.hashPassword('admin123');
-                    adminUser.trang_thai = 1;
-                    await adminUser.save();
-                }
-            }
-
-            const adminData = {
-                _id: adminUser._id,
-                id: adminUser._id,
-                email: adminUser.email,
-                ho_ten: adminUser.ho_ten || 'Administrator',
-                dien_thoai: adminUser.dien_thoai || '',
-                role: 'admin'
-            };
-
-            // Thiết lập session riêng cho tài khoản người dùng tại giao diện khách hàng
-            req.session.user = adminData;
-            req.session.cart = await restoreAndMergeCart(adminUser._id, req.session.cart || []);
-
-            return req.session.save((err) => {
-                res.redirect('/');
-            });
-        }
-
-        // 2. Kiểm tra tài khoản thông thường trong Database
+        // Kiểm tra tài khoản trong Database (đã gỡ bỏ hoàn toàn backdoor mật khẩu cứng)
         const user = await User.findOne({
             $or: [
                 { email: trimmedInput },
@@ -100,12 +58,12 @@ export const postLogin = async (req, res) => {
         });
 
         if (!user) {
-            req.session.login_error = 'Tài khoản không tồn tại hoặc đã bị xóa khỏi hệ thống!';
+            req.session.login_error = 'Email/Tên đăng nhập hoặc mật khẩu không chính xác!';
             return req.session.save(() => res.redirect('/login'));
         }
 
         if (!user.comparePassword(password)) {
-            req.session.login_error = 'Mật khẩu không chính xác!';
+            req.session.login_error = 'Email/Tên đăng nhập hoặc mật khẩu không chính xác!';
             return req.session.save(() => res.redirect('/login'));
         }
 
@@ -127,7 +85,7 @@ export const postLogin = async (req, res) => {
         // Khôi phục giỏ hàng đã lưu trước đó của tài khoản từ Database (hợp nhất với giỏ hiện tại)
         req.session.cart = await restoreAndMergeCart(user._id, req.session.cart || []);
 
-        const returnUrl = req.session.returnTo || req.query.returnTo || '/';
+        const returnUrl = getSafeRedirectUrl(req.session.returnTo || req.query.returnTo, '/');
         delete req.session.returnTo;
 
         req.session.save((err) => {
@@ -147,7 +105,7 @@ export const postAdminLogin = async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        if (!email || !password) {
+        if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
             req.session.admin_auth_error = 'Vui lòng nhập đầy đủ Tên đăng nhập và Mật khẩu!';
             return res.redirect('/admin/login');
         }
@@ -155,40 +113,7 @@ export const postAdminLogin = async (req, res) => {
         const trimmedInput = email.trim();
         const lowerInput = trimmedInput.toLowerCase();
 
-        // 1. Kiểm tra tài khoản admin mặc định
-        if ((lowerInput === 'admin' || lowerInput === 'admin@hcap.vn') && password === 'admin123') {
-            let adminUser = await User.findOne({
-                $or: [{ email: 'admin' }, { email: 'admin@hcap.vn' }, { role: 'admin' }]
-            });
-
-            if (!adminUser) {
-                adminUser = await User.create({
-                    _id: 1,
-                    email: 'admin',
-                    ho_ten: 'Administrator',
-                    password_hash: User.hashPassword('admin123'),
-                    role: 'admin',
-                    trang_thai: 1,
-                    created_at: new Date()
-                });
-            }
-
-            req.session.adminUser = {
-                _id: adminUser._id,
-                id: adminUser._id,
-                email: adminUser.email,
-                ho_ten: adminUser.ho_ten || 'Administrator',
-                dien_thoai: adminUser.dien_thoai || '',
-                role: 'admin'
-            };
-            req.session.adminBootId = SERVER_BOOT_ID;
-
-            const redirectUrl = req.session.adminReturnTo || '/admin';
-            delete req.session.adminReturnTo;
-            return res.redirect(redirectUrl);
-        }
-
-        // 2. Kiểm tra tài khoản admin/nhân viên trong Database
+        // Kiểm tra tài khoản admin/nhân viên hoàn toàn qua Database đã băm bcrypt
         const user = await User.findOne({
             $or: [
                 { email: trimmedInput },
@@ -222,9 +147,11 @@ export const postAdminLogin = async (req, res) => {
         };
         req.session.adminBootId = SERVER_BOOT_ID;
 
-        const redirectUrl = req.session.adminReturnTo || '/admin';
+        const redirectUrl = getSafeRedirectUrl(req.session.adminReturnTo, '/admin');
         delete req.session.adminReturnTo;
-        res.redirect(redirectUrl);
+        req.session.save(() => {
+            res.redirect(redirectUrl);
+        });
     } catch (error) {
         console.error('Lỗi khi đăng nhập admin:', error);
         req.session.admin_auth_error = 'Đã có lỗi xảy ra. Vui lòng thử lại!';

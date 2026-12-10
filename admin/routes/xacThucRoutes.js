@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import * as authController from '../../controllers/xacThucController.js';
 import { SERVER_BOOT_ID } from '../../middlewares/authMiddleware.js';
+import { authLimiter } from '../../middlewares/securityMiddleware.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -16,7 +17,7 @@ router.get('/login', (req, res) => {
         return res.redirect('/admin');
     }
     res.render(adminView('dangNhapAdmin'), {
-        title: 'H.CAP Admin Portal — Đăng Nhập Quản Trị Hệ Thống',
+        title: 'Châu Anh Admin Portal — Đăng Nhập Quản Trị Hệ Thống',
         error: req.session.admin_auth_error || null,
         success: req.session.admin_auth_success || null,
         page: 'admin-login'
@@ -25,7 +26,7 @@ router.get('/login', (req, res) => {
     delete req.session.admin_auth_success;
 });
 
-router.post('/login', authController.postAdminLogin);
+router.post('/login', authLimiter, authController.postAdminLogin);
 router.get('/logout', authController.adminLogout);
 
 export default router;

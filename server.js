@@ -15,10 +15,12 @@ import session from 'express-session';
 import MongoStore from 'connect-mongo';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
+import helmet from 'helmet';
 
 import connectDB from './config/db.js';
 import i18nMiddleware from './middlewares/i18n.js';
 import { validateUserSession } from './middlewares/authMiddleware.js';
+import { sanitizeNoSQL, globalLimiter, maskMongoUri } from './middlewares/securityMiddleware.js';
 import webRoutes from './routes/web.js';
 import adminRoutes from './admin/routes/adminRoutes.js';
 import apiRoutes from './routes/api.js';
@@ -35,25 +37,67 @@ const mongoUri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/chauanh';
 connectDB();
 
 const app = express();
-app.set('trust proxy', 1); // Hỗ trợ nhận diện chuẩn HTTPS & Host khi chạy sau Reverse Proxy (Render)
+const isProduction = process.env.NODE_ENV === 'production' || Boolean(process.env.RENDER);
+app.disable('x-powered-by'); // Ẩn thông tin framework Express khỏi HTTP header
+app.set('trust proxy', 1);   // Nhận diện chuẩn HTTPS & IP thật khi chạy sau Reverse Proxy (Render / Nginx / Cloudflare)
 const PORT = process.env.PORT || 3000;
 
-// Cấu hình Body Parser và CORS
-app.use(cors());
+// 1. Bảo mật HTTP Security Headers (Chống Clickjacking, MIME sniffing, HSTS HTTPS...)
+app.use(helmet({
+    contentSecurityPolicy: false,        // Giữ tương thích Tailwind CDN, Google Fonts, FontAwesome, PayOS & Google Maps
+    crossOriginEmbedderPolicy: false,
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+    frameguard: { action: 'sameorigin' },
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+    hsts: isProduction ? { maxAge: 31536000, includeSubDomains: true } : false
+}));
+
+// 2. Cấu hình CORS chặt chẽ theo danh sách tên miền được phép
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map(o => o.trim())
+    .filter(Boolean);
+if (process.env.SITE_URL) allowedOrigins.push(process.env.SITE_URL.trim());
+
+app.use(cors({
+    origin: (origin, callback) => {
+        // Cho phép same-origin / server-to-server / webhook PayOS (không có header Origin)
+        if (!origin) return callback(null, true);
+        if (
+            allowedOrigins.includes(origin) ||
+            origin.endsWith('.onrender.com') ||
+            origin.startsWith('http://localhost:') ||
+            origin.startsWith('http://127.0.0.1:')
+        ) {
+            return callback(null, true);
+        }
+        return callback(new Error('Nguồn truy cập (CORS) không được phép.'));
+    },
+    credentials: true
+}));
+
+// 3. Body Parser, Cookie Parser, Giới hạn tần suất & Chống NoSQL Injection
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(cookieParser());
+app.use(globalLimiter);
+app.use(sanitizeNoSQL);
 
-// Cấu hình các thư mục file tĩnh (ảnh, css, js client)
-app.use('/content', express.static(path.join(__dirname, 'content')));
-app.use('/public', express.static(path.join(__dirname, 'public')));
-app.use('/node_modules', express.static(path.join(__dirname, 'node_modules')));
+// 4. Cấu hình các thư mục file tĩnh (KHÔNG public /node_modules để tránh lộ phiên bản thư viện)
+app.use('/content', express.static(path.join(__dirname, 'content'), { dotfiles: 'deny' }));
+app.use('/public', express.static(path.join(__dirname, 'public'), { dotfiles: 'deny' }));
 
-// Cấu hình Quản lý Phiên (Session) lưu trữ trực tiếp vào MongoDB
+// 5. Cấu hình Quản lý Phiên (Session) lưu trữ trực tiếp vào MongoDB (Cookie bảo mật chuẩn Hosting HTTPS)
+const sessionSecret = process.env.SESSION_SECRET || 'chauanh_luxury_secret_session_2026_change_me';
+if (isProduction && !process.env.SESSION_SECRET) {
+    console.warn('⚠️ [Security] Chưa thiết lập SESSION_SECRET trong biến môi trường! Hãy đặt chuỗi ngẫu nhiên mạnh trên Hosting.');
+}
 app.use(session({
-    secret: process.env.SESSION_SECRET || 'hcap_luxury_secret_session_2026',
+    name: 'chauanh.sid',
+    secret: sessionSecret,
     resave: false,
     saveUninitialized: false,
+    proxy: true,
     store: MongoStore.create({
         mongoUrl: mongoUri,
         collectionName: 'sessions',
@@ -61,7 +105,9 @@ app.use(session({
     }),
     cookie: {
         maxAge: 14 * 24 * 60 * 60 * 1000,
-        httpOnly: true
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: isProduction
     }
 }));
 
@@ -145,7 +191,7 @@ app.use((req, res) => {
     }
     try {
         res.status(404).render('404', {
-            title: '404 - Không Tìm Thấy Trang — H-CAP',
+            title: '404 - Không Tìm Thấy Trang — Châu Anh',
             page: '404',
             error: 'Trang bạn đang tìm kiếm không tồn tại, phiên đăng nhập đã hết hạn hoặc đã được di chuyển.'
         });
@@ -154,24 +200,33 @@ app.use((req, res) => {
     }
 });
 
-// Xử lý lỗi ngoại lệ toàn cục 500 (Global Error Handler)
+// Xử lý lỗi ngoại lệ toàn cục 500 (Global Error Handler — không lộ chi tiết kỹ thuật khi chạy Production)
 app.use((err, req, res, next) => {
     console.error('Lỗi hệ thống chưa được bắt:', err);
+    if (req.path.startsWith('/api/')) {
+        return res.status(500).json({
+            success: false,
+            message: isProduction ? 'Đã có lỗi máy chủ xảy ra. Vui lòng thử lại sau.' : (err.message || 'Internal Server Error')
+        });
+    }
+    const safeMsg = isProduction
+        ? 'Đã có lỗi xảy ra trong quá trình xử lý. Vui lòng thử lại sau.'
+        : (err.message || 'Đã có lỗi xảy ra trong quá trình xử lý.');
     res.status(500).send(`
-        <div style="font-family: sans-serif; text-align: center; padding: 50px;">
-            <h1 style="color: #0D3B2C;">500 — Lỗi Máy Chủ</h1>
-            <p style="color: #64748b;">${err.message || 'Đã có lỗi xảy ra trong quá trình xử lý.'}</p>
-            <a href="/" style="color: #10b981; font-weight: bold; text-decoration: none;">← Về Trang Chủ H-CAP</a>
+        <div style="font-family: Inter, sans-serif; text-align: center; padding: 60px 20px;">
+            <h1 style="color: #6E1423; font-family: Georgia, serif;">500 — Lỗi Máy Chủ</h1>
+            <p style="color: #64748b; max-width: 480px; margin: 12px auto 24px;">${safeMsg}</p>
+            <a href="/" style="display:inline-block; background:#6E1423; color:#fff; padding:10px 24px; border-radius:9999px; font-weight:600; text-decoration:none;">← Về Trang Chủ Châu Anh</a>
         </div>
     `);
 });
 
 // Khởi chạy máy chủ Express
 app.listen(PORT, () => {
-    console.log(`🚀 [H-CAP] Node.js Server đang chạy tại: http://localhost:${PORT}`);
+    console.log(`🚀 [Châu Anh] Node.js Server đang chạy tại: http://localhost:${PORT} (${isProduction ? 'PRODUCTION' : 'DEV'})`);
     console.log(`🛍️ Giao diện mua hàng: http://localhost:${PORT}`);
     console.log(`🔐 Quản trị viên (Admin): http://localhost:${PORT}/admin`);
-    console.log(`🍃 Đã kết nối cơ sở dữ liệu MongoDB: ${mongoUri}`);
+    console.log(`🍃 Đã kết nối cơ sở dữ liệu MongoDB: ${maskMongoUri(mongoUri)}`);
 
     // Kiểm tra kênh gửi email đang hoạt động (ưu tiên HTTPS API trên Render, SMTP khi chạy local)
     const mailProvider = getActiveMailProvider();

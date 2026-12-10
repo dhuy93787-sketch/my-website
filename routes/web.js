@@ -6,6 +6,7 @@ import * as orderController from '../controllers/donHangController.js';
 import * as authController from '../controllers/xacThucController.js';
 import * as feedbackController from '../controllers/phanHoiController.js';
 import { requireAuth, requireGuest } from '../middlewares/authMiddleware.js';
+import { authLimiter, otpLimiter } from '../middlewares/securityMiddleware.js';
 import { upload } from '../middlewares/upload.js';
 
 const router = express.Router();
@@ -63,20 +64,20 @@ router.get('/feedback', feedbackController.getFeedback);
 router.post('/feedback', upload.single('feedback_image'), feedbackController.postFeedback);
 
 // ==========================================
-// 7. XÁC THỰC TÀI KHOẢN (ĐĂNG NHẬP, ĐĂNG KÝ, QUÊN MẬT KHẨU)
+// 7. XÁC THỰC TÀI KHOẢN (ĐĂNG NHẬP, ĐĂNG KÝ, QUÊN MẬT KHẨU — CÓ CHỐNG BRUTE-FORCE & SPAM)
 // ==========================================
 router.get('/login', requireGuest, authController.getLogin);
-router.post('/login', requireGuest, authController.postLogin);
+router.post('/login', requireGuest, authLimiter, authController.postLogin);
 router.get('/registration', requireGuest, authController.getRegister);
-router.post('/registration', requireGuest, authController.postRegister);
+router.post('/registration', requireGuest, authLimiter, authController.postRegister);
 router.get('/verify-otp', requireGuest, authController.getVerifyOtp);
-router.post('/verify-otp', requireGuest, authController.postVerifyOtp);
-router.post('/resend-otp', requireGuest, authController.resendOtp);
-router.get('/resend-otp', requireGuest, authController.resendOtp);
+router.post('/verify-otp', requireGuest, authLimiter, authController.postVerifyOtp);
+router.post('/resend-otp', requireGuest, otpLimiter, authController.resendOtp);
+router.get('/resend-otp', requireGuest, otpLimiter, authController.resendOtp);
 router.get('/logout', authController.logout);
 router.get('/forgetpassword', authController.getForgotPassword);
-router.post('/forgetpassword', authController.postForgotPassword);
+router.post('/forgetpassword', otpLimiter, authController.postForgotPassword);
 router.get('/resetpassword', authController.getResetPassword);
-router.post('/resetpassword', authController.postResetPassword);
+router.post('/resetpassword', authLimiter, authController.postResetPassword);
 
 export default router;
