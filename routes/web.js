@@ -56,6 +56,7 @@ router.get('/payos/success', orderController.getPayOSSuccess);
 router.get('/payos/cancel', orderController.getPayOSCancel);
 router.get('/payos/pay/:orderId', orderController.continuePayOSPayment);
 router.post('/payos/webhook', orderController.handlePayOSWebhook);
+router.post('/ghn/webhook', orderController.handleGHNWebhook);
 
 // ==========================================
 // 6. GÓP Ý & ĐÁNH GIÁ TRẢI NGHIỆM

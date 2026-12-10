@@ -3,9 +3,10 @@ import Product from '../models/sanPham.js';
 import Cart from '../models/gioHang.js';
 import StockHistory from '../models/khoHang.js';
 import Coupon from '../models/khuyenMai.js';
-import { sendOrderConfirmationEmail, sendOrderCancelledEmail } from '../utils/sendEmail.js';
+import { sendOrderConfirmationEmail, sendOrderCancelledEmail, sendOrderStatusUpdateEmail } from '../utils/sendEmail.js';
 import { syncCartToDb } from './gioHangController.js';
 import { getPayOS, createPayOSLink, verifyPayOSWebhook, syncOrderWithPayOS, getPayOSPaymentInfo, autoRefundPayOS, cleanAccountName } from '../config/payos.js';
+import { mapGHNStatus } from '../config/ghn.js';
 
 /**
  * Xác định URL gốc công khai chuẩn xác của website cho ReturnURL / CancelURL của PayOS
@@ -838,6 +839,68 @@ export const handlePayOSWebhook = async (req, res) => {
     } catch (error) {
         console.error('[PayOS Webhook] Lỗi xử lý webhook:', error.message);
         return res.status(400).json({ code: '01', message: 'Webhook verification failed' });
+    }
+};
+
+/**
+ * Webhook nhận cập nhật trạng thái vận đơn tự động thời gian thực từ Giao Hàng Nhanh (GHN)
+ */
+export const handleGHNWebhook = async (req, res) => {
+    try {
+        const body = req.body || {};
+        const orderCode = String(body.OrderCode || body.order_code || '').trim();
+        const clientOrderCode = String(body.ClientOrderCode || body.client_order_code || '').trim();
+        const ghnStatus = String(body.Status || body.status || '').trim();
+
+        if (!orderCode && !clientOrderCode) {
+            return res.status(200).json({ code: 200, message: 'OK (ping)' });
+        }
+
+        const orConds = [];
+        if (orderCode) orConds.push({ ma_van_don: orderCode });
+        if (clientOrderCode) orConds.push({ ma_donhang: clientOrderCode });
+
+        const order = await Order.findOne({ $or: orConds });
+        if (!order) {
+            return res.status(200).json({ code: 200, message: 'Order not found' });
+        }
+
+        const mapped = mapGHNStatus(ghnStatus);
+        if (mapped) {
+            const prevVc = order.trang_thai_van_chuyen;
+            const prevDh = order.trang_thai_donhang;
+            order.trang_thai_van_chuyen = mapped.vc;
+            order.trang_thai_donhang = mapped.dh;
+            if (orderCode && !order.ma_van_don) order.ma_van_don = orderCode;
+            if (mapped.vc === 'da_giao') {
+                order.trang_thai_tt = 'da_thanh_toan';
+            }
+
+            if (prevVc !== mapped.vc || body.Description) {
+                order.shipping_logs = order.shipping_logs || [];
+                order.shipping_logs.push({
+                    trang_thai_vc: mapped.vc,
+                    mo_ta: body.Description ? `[GHN] ${mapped.label} (${body.Description})` : `[GHN] ${mapped.label}`,
+                    dia_diem: body.Warehouse || 'Hệ thống Giao Hàng Nhanh (GHN)',
+                    nguoi_cap_nhat: 'GHN Webhook',
+                    ma_van_don: order.ma_van_don || orderCode,
+                    created_at: new Date()
+                });
+            }
+
+            order.updated_at = new Date();
+            await order.save();
+
+            if (prevDh !== mapped.dh && order.email && ['dang_giao', 'hoan_thanh', 'da_huy'].includes(mapped.dh)) {
+                sendOrderStatusUpdateEmail(order, mapped.dh).catch(() => {});
+            }
+            console.log(`[GHN Webhook] ✅ Đơn #${order.ma_donhang} (${orderCode}) -> ${ghnStatus} (${mapped.vc})`);
+        }
+
+        return res.status(200).json({ code: 200, message: 'Success' });
+    } catch (error) {
+        console.error('[GHN Webhook] Lỗi xử lý:', error.message);
+        return res.status(200).json({ code: 200, message: 'Handled' });
     }
 };
 

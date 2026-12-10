@@ -1,4 +1,6 @@
 import Order from '../../models/donHang.js';
+import { isGHNConfigured, getGHNCredentials, createGHNOrder, getGHNOrderDetail, getGHNPrintUrl, mapGHNStatus } from '../../config/ghn.js';
+import { sendOrderStatusUpdateEmail } from '../../utils/sendEmail.js';
 
 /**
  * Cấu hình danh sách các trạng thái vận chuyển và badge màu sắc tương ứng
@@ -67,7 +69,9 @@ export const getShipping = async (req, res) => {
             currentPage: page,
             filters: { trang_thai_vc, trang_thai_dh, search, date_from, date_to },
             shippingConfig,
-            countsByStatus
+            countsByStatus,
+            ghnConfigured: isGHNConfigured(),
+            ghnShopId: getGHNCredentials().shopId
         });
     } catch (error) {
         console.error('Error loading shipping hub:', error);
@@ -168,5 +172,139 @@ export const getShippingLogsAjax = async (req, res) => {
         });
     } catch (error) {
         res.json({ status: 'error', message: error.message, logs: [] });
+    }
+};
+
+/**
+ * Đẩy đơn hàng trực tiếp sang Giao Hàng Nhanh (GHN Express) 1-click từ Admin
+ */
+export const postCreateGHNOrder = async (req, res) => {
+    try {
+        const id = req.params.id;
+        const order = await Order.findOne({
+            $or: [{ _id: isNaN(id) ? id : Number(id) }, { ma_donhang: id }]
+        });
+        if (!order) {
+            return res.status(404).json({ success: false, message: 'Không tìm thấy đơn hàng.' });
+        }
+        if (order.trang_thai_donhang === 'da_huy') {
+            return res.status(400).json({ success: false, message: 'Không thể đẩy đơn hàng đã bị hủy sang GHN.' });
+        }
+        if (order.ma_van_don) {
+            return res.status(400).json({ success: false, message: `Đơn hàng đã có mã vận đơn GHN: ${order.ma_van_don}` });
+        }
+
+        const ghnRes = await createGHNOrder(order);
+        const updater = req.session.adminUser?.ho_ten || req.session.adminUser?.email || 'Admin Châu Anh';
+        const etaStr = ghnRes.expected_delivery_time
+            ? new Date(ghnRes.expected_delivery_time).toLocaleDateString('vi-VN')
+            : '';
+
+        order.ma_van_don = ghnRes.order_code;
+        order.don_vi_vc = 'Giao Hàng Nhanh (GHN)';
+        order.trang_thai_van_chuyen = 'cho_lay_hang';
+        if (order.trang_thai_donhang === 'cho_xu_ly') {
+            order.trang_thai_donhang = 'da_xac_nhan';
+        }
+        order.shipping_logs = order.shipping_logs || [];
+        order.shipping_logs.push({
+            trang_thai_vc: 'cho_lay_hang',
+            mo_ta: `Đã tạo vận đơn GHN thành công (${ghnRes.order_code}). ${etaStr ? 'Dự kiến giao: ' + etaStr + '. ' : ''}Chờ shipper GHN qua lấy hàng.`,
+            dia_diem: 'Kho Châu Anh — Tân Bình, TP.HCM',
+            nguoi_cap_nhat: updater,
+            ma_van_don: ghnRes.order_code,
+            created_at: new Date()
+        });
+        order.updated_at = new Date();
+        await order.save();
+
+        // Gửi email thông báo mã vận đơn GHN cho khách hàng (không chặn phản hồi)
+        if (order.email) {
+            sendOrderStatusUpdateEmail(order, 'da_xac_nhan').catch(() => {});
+        }
+
+        return res.json({
+            success: true,
+            order_code: ghnRes.order_code,
+            total_fee: ghnRes.total_fee,
+            expected_delivery_time: ghnRes.expected_delivery_time,
+            message: `Đã đẩy đơn #${order.ma_donhang} sang GHN thành công! Mã vận đơn: ${ghnRes.order_code}`
+        });
+    } catch (error) {
+        console.error('[GHN Create Error]:', error.message);
+        return res.status(400).json({ success: false, message: error.message });
+    }
+};
+
+/**
+ * Đồng bộ trạng thái vận đơn trực tiếp từ hệ thống GHN
+ */
+export const postSyncGHNOrder = async (req, res) => {
+    try {
+        const id = req.params.id;
+        const order = await Order.findOne({
+            $or: [{ _id: isNaN(id) ? id : Number(id) }, { ma_donhang: id }]
+        });
+        if (!order || !order.ma_van_don) {
+            return res.status(404).json({ success: false, message: 'Đơn hàng chưa có mã vận đơn GHN.' });
+        }
+
+        const detail = await getGHNOrderDetail(order.ma_van_don);
+        if (!detail || !detail.status) {
+            return res.status(400).json({ success: false, message: 'Không lấy được trạng thái từ GHN.' });
+        }
+
+        const mapped = mapGHNStatus(detail.status);
+        if (mapped) {
+            const changed = order.trang_thai_van_chuyen !== mapped.vc;
+            order.trang_thai_van_chuyen = mapped.vc;
+            order.trang_thai_donhang = mapped.dh;
+            if (mapped.vc === 'da_giao') {
+                order.trang_thai_tt = 'da_thanh_toan';
+            }
+            if (changed) {
+                order.shipping_logs = order.shipping_logs || [];
+                order.shipping_logs.push({
+                    trang_thai_vc: mapped.vc,
+                    mo_ta: `[GHN Sync] ${mapped.label}`,
+                    dia_diem: detail.log?.[detail.log.length - 1]?.warehouse || 'Hệ thống GHN Express',
+                    nguoi_cap_nhat: 'GHN API Sync',
+                    ma_van_don: order.ma_van_don,
+                    created_at: new Date()
+                });
+            }
+            order.updated_at = new Date();
+            await order.save();
+        }
+
+        return res.json({
+            success: true,
+            ghn_status: detail.status,
+            mapped_label: mapped ? mapped.label : detail.status,
+            message: `Trạng thái GHN hiện tại: ${mapped ? mapped.label : detail.status}`
+        });
+    } catch (error) {
+        console.error('[GHN Sync Error]:', error.message);
+        return res.status(400).json({ success: false, message: error.message });
+    }
+};
+
+/**
+ * Mở link in phiếu giao hàng A5 chính thức của GHN
+ */
+export const getPrintGHNLabel = async (req, res) => {
+    try {
+        const id = req.params.id;
+        const order = await Order.findOne({
+            $or: [{ _id: isNaN(id) ? id : Number(id) }, { ma_donhang: id }]
+        }).lean();
+        if (!order || !order.ma_van_don) {
+            return res.status(404).send('Đơn hàng chưa có mã vận đơn GHN để in phiếu.');
+        }
+        const printUrl = await getGHNPrintUrl(order.ma_van_don);
+        return res.redirect(printUrl);
+    } catch (error) {
+        console.error('[GHN Print Error]:', error.message);
+        return res.status(400).send('Không tạo được phiếu in GHN: ' + error.message);
     }
 };

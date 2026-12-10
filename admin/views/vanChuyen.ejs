@@ -12,7 +12,18 @@
             <h2 class="text-2xl font-black text-slate-900 tracking-tight mt-1">Quản Lý Vận Chuyển & Giao Hàng</h2>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            <% if (typeof ghnConfigured !== 'undefined' && ghnConfigured) { %>
+                <span class="px-3.5 py-2 rounded-2xl bg-[#FDF4F5] border border-[#6E1423]/20 text-[#6E1423] text-xs font-extrabold shadow-sm flex items-center gap-2">
+                    <i class="fa-solid fa-truck-fast text-[#6E1423]"></i>
+                    <span>GHN Đã Kết Nối (Shop #<%= ghnShopId %>)</span>
+                </span>
+            <% } else { %>
+                <span class="px-3.5 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 text-xs font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span>Chưa cấu hình GHN_TOKEN</span>
+                </span>
+            <% } %>
             <span class="px-3.5 py-2 rounded-2xl bg-white border border-slate-200 text-slate-700 text-xs font-black shadow-sm flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
                 <span>Tổng đơn vận chuyển: <%= totalOrders %></span>
@@ -126,10 +137,33 @@
                                     <%= (ord.tong_thanh_toan || 0).toLocaleString('vi-VN') %> ₫
                                 </td>
                                 <td class="py-4 px-4 text-center">
-                                    <div class="flex items-center justify-center gap-1.5">
+                                    <div class="flex items-center justify-center flex-wrap gap-1.5">
+                                        <% if (typeof ghnConfigured !== 'undefined' && ghnConfigured && !ord.ma_van_don) { %>
+                                            <!-- Nút đẩy đơn trực tiếp sang GHN -->
+                                            <button type="button"
+                                                onclick="pushOrderToGHN('<%= ord._id %>', '<%= ord.ma_donhang %>', this)"
+                                                class="px-2.5 py-1.5 bg-[#6E1423] hover:bg-[#540C18] text-white rounded-xl font-bold transition flex items-center gap-1 cursor-pointer shadow-sm"
+                                                title="Tạo vận đơn Giao Hàng Nhanh (GHN) tự động">
+                                                <i class="fa-solid fa-paper-plane text-[10px]"></i> Đẩy GHN
+                                            </button>
+                                        <% } else if (typeof ghnConfigured !== 'undefined' && ghnConfigured && ord.ma_van_don) { %>
+                                            <!-- Nút đồng bộ trạng thái & in phiếu GHN -->
+                                            <button type="button"
+                                                onclick="syncOrderWithGHN('<%= ord._id %>', this)"
+                                                class="p-1.5 bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 rounded-xl font-bold transition cursor-pointer"
+                                                title="Đồng bộ trạng thái mới nhất từ GHN">
+                                                <i class="fa-solid fa-rotate text-xs"></i>
+                                            </button>
+                                            <a href="/admin/shipping/ghn/print/<%= ord._id %>" target="_blank"
+                                               class="p-1.5 bg-amber-50 hover:bg-amber-600 hover:text-white text-amber-700 rounded-xl font-bold transition"
+                                               title="In phiếu giao hàng A5 của GHN">
+                                                <i class="fa-solid fa-print text-xs"></i>
+                                            </a>
+                                        <% } %>
+
                                         <!-- Nút cập nhật mốc vận chuyển -->
                                         <button type="button"
-                                            class="btn-open-update px-2.5 py-1.5 bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-700 rounded-xl font-bold transition flex items-center gap-1"
+                                            class="btn-open-update px-2.5 py-1.5 bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-700 rounded-xl font-bold transition flex items-center gap-1 cursor-pointer"
                                             data-id="<%= ord._id %>"
                                             data-code="<%= ord.ma_donhang %>"
                                             data-tracking="<%= ord.ma_van_don || '' %>"
@@ -138,7 +172,7 @@
                                         </button>
                                         <!-- Nút xem lịch sử vận trình đơn hàng -->
                                         <button type="button"
-                                            class="btn-view-timeline p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition"
+                                            class="btn-view-timeline p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition cursor-pointer"
                                             data-id="<%= ord._id %>"
                                             data-code="<%= ord.ma_donhang %>"
                                             title="Xem lịch sử vận trình">
@@ -318,6 +352,56 @@
 
     function closeTimelineModal() {
         document.getElementById('timelineModal').classList.add('hidden');
+    }
+
+    async function pushOrderToGHN(orderId, orderCode, btn) {
+        if (!confirm('Xác nhận đẩy đơn #' + orderCode + ' sang Giao Hàng Nhanh (GHN) để shipper qua lấy hàng?')) return;
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-[10px]"></i> Đang đẩy...';
+        try {
+            const res = await fetch('/admin/shipping/ghn/create/' + encodeURIComponent(orderId), {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            const data = await res.json();
+            if (data.success) {
+                alert('✅ ' + data.message);
+                window.location.reload();
+            } else {
+                alert('❌ ' + (data.message || 'Không thể đẩy đơn sang GHN.'));
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
+        } catch (err) {
+            alert('❌ Lỗi kết nối khi gọi API GHN.');
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+        }
+    }
+
+    async function syncOrderWithGHN(orderId, btn) {
+        const icon = btn.querySelector('i');
+        btn.disabled = true;
+        if (icon) icon.classList.add('fa-spin');
+        try {
+            const res = await fetch('/admin/shipping/ghn/sync/' + encodeURIComponent(orderId), {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            const data = await res.json();
+            if (data.success) {
+                alert('✅ ' + data.message);
+                window.location.reload();
+            } else {
+                alert('❌ ' + (data.message || 'Không đồng bộ được với GHN.'));
+            }
+        } catch (err) {
+            alert('❌ Lỗi kết nối khi đồng bộ GHN.');
+        } finally {
+            btn.disabled = false;
+            if (icon) icon.classList.remove('fa-spin');
+        }
     }
 </script>
 
