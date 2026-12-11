@@ -799,9 +799,11 @@ export const aiChatAssistant = async (req, res) => {
         }
 
         // Lấy danh sách sản phẩm gọn nhẹ (projection) để chạy mượt kể cả khi kho có 1.000 - 10.000+ sản phẩm
+        // LƯU Ý: Trong chế độ Admin phải lấy CẢ sản phẩm đang ẩn (trang_thai: 0) để AI có thể xem và mở bán lại!
+        const isAuthenticatedAdmin = mode === 'admin' && Boolean(req.session && req.session.adminUser);
         const [allProducts, allCategories] = await Promise.all([
-            Product.find({ trang_thai: 1 })
-                .select('_id ten_sanpham ten_sanpham_en gia gia_cu chat_lieu mau_sac kich_thuoc mo_ta mo_ta_en danhmuc_id hinh_anh so_luong_tong is_featured created_at')
+            Product.find(isAuthenticatedAdmin ? {} : { trang_thai: 1 })
+                .select('_id ten_sanpham ten_sanpham_en gia gia_cu chat_lieu mau_sac kich_thuoc mo_ta mo_ta_en danhmuc_id hinh_anh so_luong_tong is_featured trang_thai created_at')
                 .sort({ is_featured: -1, created_at: -1 })
                 .lean(),
             Category.find({}).select('_id ten_danhmuc').lean()
@@ -824,6 +826,45 @@ export const aiChatAssistant = async (req, res) => {
         const sizeRec = calculateRecommendedSize(metrics);
         const lowerMsg = message.toLowerCase();
         const lowerNoAccent = stripVnTones(lowerMsg);
+
+        // Xử lý trực tiếp siêu nhanh lệnh Admin bật/tắt TOÀN BỘ sản phẩm (chính xác 100% kể cả khi có hàng nghìn mẫu)
+        if (isAuthenticatedAdmin && !hasImage) {
+            const isAllTarget = /toan bo|tat ca|het|toàn bộ|tất cả|hết|all/.test(lowerNoAccent) && /san pham|mau|sp|hang|product/.test(lowerNoAccent);
+            const isTurnOffAll = isAllTarget && /(?:^|\s)(tat|an|ngung|dung|khoa|hide|off)(?:\s|$)/.test(lowerNoAccent) && !/(mo|bat|hien|show|on)\s+lai/.test(lowerNoAccent);
+            const isTurnOnAll = isAllTarget && /(?:^|\s)(mo|bat|hien|khoi phuc|show|on)(?:\s|$)/.test(lowerNoAccent);
+
+            if (isTurnOffAll) {
+                const upd = await Product.updateMany({}, { $set: { trang_thai: 0 } });
+                return res.json({
+                    success: true,
+                    aiPowered: true,
+                    reply: `✅ Đã **tắt (ẩn) toàn bộ ${upd.matchedCount} sản phẩm** khỏi trang khách hàng theo lệnh của bạn.\n\nKhi nào cần mở bán lại, bạn chỉ cần nhắn **"Mở lại toàn bộ sản phẩm"** nhé!`,
+                    recommendedSize: null,
+                    detectedColors: [],
+                    detectedStyle: '',
+                    pendingAction: null,
+                    executedActionResult: `Đã tắt toàn bộ ${upd.matchedCount} sản phẩm.`,
+                    products: [],
+                    quickReplies: ['Mở lại toàn bộ sản phẩm', 'Báo cáo doanh thu tháng này']
+                });
+            }
+
+            if (isTurnOnAll) {
+                const upd = await Product.updateMany({}, { $set: { trang_thai: 1 } });
+                return res.json({
+                    success: true,
+                    aiPowered: true,
+                    reply: `✅ Đã **mở bán lại toàn bộ ${upd.matchedCount} sản phẩm** trên cửa hàng Châu Anh theo lệnh của bạn!`,
+                    recommendedSize: null,
+                    detectedColors: [],
+                    detectedStyle: '',
+                    pendingAction: null,
+                    executedActionResult: `Đã mở bán lại toàn bộ ${upd.matchedCount} sản phẩm.`,
+                    products: [],
+                    quickReplies: ['Tắt toàn bộ sản phẩm', 'Báo cáo doanh thu tháng này']
+                });
+            }
+        }
 
         // Phân tích ngân sách
         let maxPrice = null;
