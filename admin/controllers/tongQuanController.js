@@ -24,13 +24,15 @@ export const getDashboard = async (req, res) => {
             totalUsers,
             categories,
             allProducts,
-            monthOrders,
+            monthOrdersAll,
             recentOrders,
+            returnOrdersList,
             recentInventoryHistory,
             newOrdersCount,
             unreadFeedbackCount,
             unreadCommentCount,
-            activeShippingCount
+            activeShippingCount,
+            totalReturnOrdersCount
         ] = await Promise.all([
             Product.countDocuments({}),
             Order.countDocuments({}),
@@ -38,21 +40,46 @@ export const getDashboard = async (req, res) => {
             Category.find({}).lean(),
             Product.find({}).lean(),
             Order.find({
-                created_at: { $gte: startOfMonth, $lt: nextMonthDate },
-                trang_thai_donhang: { $ne: 'da_huy' }
+                created_at: { $gte: startOfMonth, $lt: nextMonthDate }
             }).lean(),
             Order.find({}).sort({ created_at: -1 }).limit(5).lean(),
+            Order.find({
+                $or: [
+                    { trang_thai_donhang: 'doi_tra' },
+                    { trang_thai_van_chuyen: 'hoan_hang' }
+                ]
+            }).sort({ updated_at: -1, created_at: -1 }).limit(6).lean(),
             StockHistory.find({}).sort({ created_at: -1 }).limit(5).lean(),
             Order.countDocuments({ $or: [{ is_admin_seen: false }, { trang_thai_donhang: 'cho_xu_ly' }] }),
             Feedback.countDocuments({ is_read: { $ne: true } }),
             Comment.countDocuments({ is_read: { $ne: true } }),
             Order.countDocuments({
                 trang_thai_van_chuyen: { $in: ['cho_lay_hang', 'da_lay_hang', 'dang_van_chuyen', 'dang_phan_cong', 'dang_giao'] },
-                trang_thai_donhang: { $ne: 'da_huy' }
+                trang_thai_donhang: { $nin: ['da_huy', 'doi_tra'] }
+            }),
+            Order.countDocuments({
+                $or: [
+                    { trang_thai_donhang: 'doi_tra' },
+                    { trang_thai_van_chuyen: 'hoan_hang' }
+                ]
             })
         ]);
 
-        // Tính doanh thu & lợi nhuận ước tính trong tháng
+        // CHỈ tính doanh thu & lợi nhuận thực nhận khi GHN đã giao thành công (da_giao)
+        // HOẶC đã xác nhận thanh toán chuyển khoản / PayOS (da_thanh_toan), và KHÔNG bị hủy / đổi trả / hoàn tiền
+        const isRealizedRevenueOrder = (ord) => {
+            if (!ord) return false;
+            if (ord.trang_thai_donhang === 'da_huy' || ord.trang_thai_donhang === 'doi_tra') return false;
+            if (ord.trang_thai_van_chuyen === 'hoan_hang') return false;
+            if (ord.trang_thai_tt === 'da_hoan_tien' || ord.trang_thai_tt === 'cho_hoan_tien') return false;
+            return ord.trang_thai_van_chuyen === 'da_giao' || ord.trang_thai_tt === 'da_thanh_toan';
+        };
+
+        const monthOrders = monthOrdersAll.filter(o => o.trang_thai_donhang !== 'da_huy');
+        const realizedOrders = monthOrdersAll.filter(isRealizedRevenueOrder);
+        const monthReturnOrdersCount = monthOrdersAll.filter(o => o.trang_thai_donhang === 'doi_tra' || o.trang_thai_van_chuyen === 'hoan_hang').length;
+        const pendingRevenueOrdersCount = monthOrders.filter(o => !isRealizedRevenueOrder(o) && o.trang_thai_donhang !== 'doi_tra' && o.trang_thai_van_chuyen !== 'hoan_hang').length;
+
         let monthRevenue = 0;
         let monthProfit = 0;
         const prodCostMap = {};
@@ -60,7 +87,7 @@ export const getDashboard = async (req, res) => {
             prodCostMap[p._id.toString()] = Number(p.gia_nhap) || 0;
         });
 
-        monthOrders.forEach(ord => {
+        realizedOrders.forEach(ord => {
             monthRevenue += Number(ord.tong_thanh_toan) || 0;
             if (Array.isArray(ord.san_pham)) {
                 ord.san_pham.forEach(item => {
@@ -99,6 +126,10 @@ export const getDashboard = async (req, res) => {
                 totalOrders,
                 totalUsers,
                 monthOrdersCount: monthOrders.length,
+                realizedOrdersCount: realizedOrders.length,
+                pendingRevenueOrdersCount,
+                monthReturnOrdersCount,
+                totalReturnOrdersCount,
                 monthRevenue,
                 monthProfit,
                 totalInventoryValue,
@@ -107,6 +138,7 @@ export const getDashboard = async (req, res) => {
                 pendingPayosCount
             },
             recentOrders,
+            returnOrdersList,
             recentInventoryHistory,
             newOrdersCount,
             unreadFeedbackCount: unreadFeedbackCount + unreadCommentCount,

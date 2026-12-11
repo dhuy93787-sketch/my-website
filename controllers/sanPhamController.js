@@ -1013,8 +1013,19 @@ export const aiChatAssistant = async (req, res) => {
                 created_at: { $gte: startDate, $lt: endDate }
             }).lean();
 
-            const validOrders = monthOrdersAll.filter(o => o.trang_thai_donhang !== 'da_huy');
-            const cancelledOrdersCount = monthOrdersAll.length - validOrders.length;
+            // CHỈ cộng doanh thu thực nhận khi GHN đã giao thành công (da_giao) hoặc đã xác nhận chuyển khoản/PayOS (da_thanh_toan)
+            const isRealizedRev = (o) =>
+                o &&
+                o.trang_thai_donhang !== 'da_huy' &&
+                o.trang_thai_donhang !== 'doi_tra' &&
+                o.trang_thai_van_chuyen !== 'hoan_hang' &&
+                o.trang_thai_tt !== 'da_hoan_tien' &&
+                o.trang_thai_tt !== 'cho_hoan_tien' &&
+                (o.trang_thai_van_chuyen === 'da_giao' || o.trang_thai_tt === 'da_thanh_toan');
+
+            const validOrders = monthOrdersAll.filter(isRealizedRev);
+            const returnOrdersCount = monthOrdersAll.filter(o => o.trang_thai_donhang === 'doi_tra' || o.trang_thai_van_chuyen === 'hoan_hang').length;
+            const cancelledOrdersCount = monthOrdersAll.filter(o => o.trang_thai_donhang === 'da_huy').length;
 
             const costMap = new Map(allProducts.map(p => [String(p._id), Number(p.gia_nhap?.toString() || 0)]));
             let monthRevenue = 0;

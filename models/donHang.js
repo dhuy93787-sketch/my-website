@@ -61,7 +61,7 @@ const orderSchema = new mongoose.Schema({
     // Trạng thái đơn hàng tổng thể
     trang_thai_donhang: { 
         type: String, 
-        enum: ['cho_xu_ly', 'da_xac_nhan', 'dang_giao', 'hoan_thanh', 'da_huy'],
+        enum: ['cho_xu_ly', 'da_xac_nhan', 'dang_giao', 'hoan_thanh', 'doi_tra', 'da_huy'],
         default: 'cho_xu_ly' 
     },
     

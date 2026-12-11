@@ -24,81 +24,102 @@
         </form>
     </div>
 
-    <!-- 4 MAIN METRIC CARDS (GLASSMORPHIC) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+    <!-- 5 MAIN METRIC CARDS (DOANH THU THỰC NHẬN + ĐƠN ĐỔI TRẢ) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
         
-        <!-- Doanh thu tháng -->
-        <div class="glass-panel p-6 relative overflow-hidden group hover:shadow-xl transition-all duration-300">
+        <!-- Doanh thu thực nhận -->
+        <div class="glass-panel p-5 relative overflow-hidden group hover:shadow-xl transition-all duration-300">
             <div class="absolute -right-6 -bottom-6 w-24 h-24 bg-emerald-500/10 rounded-full blur-xl group-hover:scale-150 transition-transform"></div>
             <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Doanh Thu Tháng</span>
-                <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center font-bold text-sm shadow-inner">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Doanh Thu Thực Nhận</span>
+                <div class="w-9 h-9 rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center font-bold text-sm shadow-inner">
                     <i class="fa-solid fa-coins"></i>
                 </div>
             </div>
-            <div class="mt-4">
-                <div class="text-2xl font-black text-slate-900 tracking-tight">
+            <div class="mt-3.5">
+                <div class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
                     <%= (stats.monthRevenue || 0).toLocaleString('vi-VN') %> <span class="text-sm font-bold text-emerald-600">₫</span>
                 </div>
-                <div class="flex items-center gap-1.5 mt-2 text-xs font-semibold text-emerald-600">
-                    <i class="fa-solid fa-chart-line"></i>
-                    <span>Kỳ <%= monthFilter %></span>
+                <div class="mt-1.5 text-[11px] font-semibold text-emerald-700 leading-snug">
+                    <i class="fa-solid fa-circle-check text-[10px]"></i> <%= stats.realizedOrdersCount || 0 %> đơn GHN đã giao / đã CK
                 </div>
+                <% if (stats.pendingRevenueOrdersCount > 0) { %>
+                    <div class="mt-0.5 text-[10px] text-slate-400">Chưa cộng: <%= stats.pendingRevenueOrdersCount %> đơn chờ giao/TT</div>
+                <% } %>
             </div>
         </div>
 
-        <!-- Lợi nhuận ước tính -->
-        <div class="glass-panel p-6 relative overflow-hidden group hover:shadow-xl transition-all duration-300">
+        <!-- Lợi nhuận thực nhận -->
+        <div class="glass-panel p-5 relative overflow-hidden group hover:shadow-xl transition-all duration-300">
             <div class="absolute -right-6 -bottom-6 w-24 h-24 bg-teal-500/10 rounded-full blur-xl group-hover:scale-150 transition-transform"></div>
             <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Lợi Nhuận Gộp</span>
-                <div class="w-10 h-10 rounded-2xl bg-teal-500/10 text-teal-600 flex items-center justify-center font-bold text-sm shadow-inner">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Lợi Nhuận Gộp</span>
+                <div class="w-9 h-9 rounded-2xl bg-teal-500/10 text-teal-600 flex items-center justify-center font-bold text-sm shadow-inner">
                     <i class="fa-solid fa-sack-dollar"></i>
                 </div>
             </div>
-            <div class="mt-4">
-                <div class="text-2xl font-black text-emerald-700 tracking-tight">
+            <div class="mt-3.5">
+                <div class="text-xl sm:text-2xl font-black text-emerald-700 tracking-tight">
                     <%= (stats.monthProfit || 0).toLocaleString('vi-VN') %> <span class="text-sm font-bold text-teal-600">₫</span>
                 </div>
-                <div class="flex items-center gap-1.5 mt-2 text-xs font-semibold text-slate-500">
-                    <span>(Doanh thu - Giá vốn)</span>
+                <div class="flex items-center gap-1.5 mt-1.5 text-[11px] font-semibold text-slate-500">
+                    <span>Tính trên doanh thu thực nhận</span>
                 </div>
             </div>
         </div>
 
+        <!-- Đơn đổi trả / hoàn hàng -->
+        <a href="/admin/orders?status=doi_tra" class="glass-panel p-5 relative overflow-hidden group hover:shadow-xl transition-all duration-300 block">
+            <div class="absolute -right-6 -bottom-6 w-24 h-24 bg-purple-500/10 rounded-full blur-xl group-hover:scale-150 transition-transform"></div>
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Đơn Đổi Trả / Hoàn</span>
+                <div class="w-9 h-9 rounded-2xl bg-purple-500/10 text-purple-600 flex items-center justify-center font-bold text-sm shadow-inner">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </div>
+            </div>
+            <div class="mt-3.5">
+                <div class="text-xl sm:text-2xl font-black <%= (stats.totalReturnOrdersCount || 0) > 0 ? 'text-purple-700' : 'text-slate-900' %> tracking-tight">
+                    <%= stats.totalReturnOrdersCount || 0 %> <span class="text-sm font-bold text-slate-500">đơn</span>
+                </div>
+                <div class="mt-1.5 text-[11px] font-semibold text-purple-600 flex items-center gap-1">
+                    <span>Tháng này: <%= stats.monthReturnOrdersCount || 0 %> đơn • Xem chi tiết →</span>
+                </div>
+            </div>
+        </a>
+
         <!-- Giá trị tồn kho -->
-        <div class="glass-panel p-6 relative overflow-hidden group hover:shadow-xl transition-all duration-300">
+        <div class="glass-panel p-5 relative overflow-hidden group hover:shadow-xl transition-all duration-300">
             <div class="absolute -right-6 -bottom-6 w-24 h-24 bg-indigo-500/10 rounded-full blur-xl group-hover:scale-150 transition-transform"></div>
             <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Giá Trị Tồn Kho (Vốn)</span>
-                <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center font-bold text-sm shadow-inner">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Giá Trị Tồn Kho</span>
+                <div class="w-9 h-9 rounded-2xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center font-bold text-sm shadow-inner">
                     <i class="fa-solid fa-boxes-stacked"></i>
                 </div>
             </div>
-            <div class="mt-4">
-                <div class="text-2xl font-black text-slate-900 tracking-tight">
+            <div class="mt-3.5">
+                <div class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
                     <%= (stats.totalInventoryValue || 0).toLocaleString('vi-VN') %> <span class="text-sm font-bold text-indigo-600">₫</span>
                 </div>
-                <div class="flex items-center gap-1.5 mt-2 text-xs font-semibold text-indigo-600">
+                <div class="flex items-center gap-1.5 mt-1.5 text-[11px] font-semibold text-indigo-600">
                     <span>Bán lẻ: <%= (stats.totalInventoryRetail || 0).toLocaleString('vi-VN') %> ₫</span>
                 </div>
             </div>
         </div>
 
         <!-- Đơn hàng & Cảnh báo -->
-        <div class="glass-panel p-6 relative overflow-hidden group hover:shadow-xl transition-all duration-300">
+        <div class="glass-panel p-5 relative overflow-hidden group hover:shadow-xl transition-all duration-300">
             <div class="absolute -right-6 -bottom-6 w-24 h-24 bg-amber-500/10 rounded-full blur-xl group-hover:scale-150 transition-transform"></div>
             <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Đơn Hàng Trong Tháng</span>
-                <div class="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center font-bold text-sm shadow-inner">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Đơn Hàng Tháng</span>
+                <div class="w-9 h-9 rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center font-bold text-sm shadow-inner">
                     <i class="fa-solid fa-cart-flatbed"></i>
                 </div>
             </div>
-            <div class="mt-4">
-                <div class="text-2xl font-black text-slate-900 tracking-tight">
+            <div class="mt-3.5">
+                <div class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
                     <%= stats.monthOrdersCount || 0 %> <span class="text-sm font-bold text-slate-500">đơn</span>
                 </div>
-                <div class="flex items-center gap-2 mt-2 text-xs font-bold">
+                <div class="flex items-center gap-2 mt-1.5 text-[11px] font-bold">
                     <% if (stats.lowStockCount > 0) { %>
                         <span class="text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-300/40">
                             ⚠️ <%= stats.lowStockCount %> mẫu sắp hết kho
@@ -111,6 +132,32 @@
         </div>
 
     </div>
+
+    <!-- DANH SÁCH ĐƠN ĐỔI TRẢ / HOÀN HÀNG GẦN ĐÂY (HIỂN THỊ KHI CÓ ĐƠN) -->
+    <% if (typeof returnOrdersList !== 'undefined' && returnOrdersList && returnOrdersList.length > 0) { %>
+    <div class="glass-panel p-5 space-y-3 border-l-4 border-l-purple-600">
+        <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-rotate-left text-purple-600"></i>
+                <span>Đơn Đổi Trả / Hoàn Hàng Cần Xử Lý (<%= stats.totalReturnOrdersCount || returnOrdersList.length %>)</span>
+            </h3>
+            <a href="/admin/orders?status=doi_tra" class="text-xs font-bold text-purple-700 hover:underline">Xem tất cả →</a>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <% returnOrdersList.forEach(ro => { %>
+                <a href="/admin/orders/<%= ro._id || ro.ma_donhang %>" class="p-3 rounded-xl bg-purple-50/50 hover:bg-purple-50 border border-purple-200/70 transition flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="text-xs font-black text-slate-900 truncate">#<%= ro.ma_donhang %> — <%= ro.nguoi_nhan %></div>
+                        <div class="text-[11px] text-slate-500 mt-0.5"><%= ro.dien_thoai %> • <%= (ro.tong_thanh_toan || 0).toLocaleString('vi-VN') %>₫</div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 text-[10px] font-bold shrink-0">
+                        <%= ro.trang_thai_donhang === 'doi_tra' ? 'Đổi trả' : 'Hoàn hàng' %>
+                    </span>
+                </a>
+            <% }) %>
+        </div>
+    </div>
+    <% } %>
 
     <!-- CÁC NÚT THAO TÁC NHANH HỆ THỐNG -->
     <div class="flex flex-wrap items-center gap-3">

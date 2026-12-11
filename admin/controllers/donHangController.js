@@ -40,13 +40,19 @@ export const getOrders = async (req, res) => {
                 { dien_thoai: { $regex: search, $options: 'i' } }
             ];
         }
-        if (statusFilter) {
+        if (statusFilter === 'doi_tra') {
+            query.$and = [
+                ...(query.$and || []),
+                { $or: [{ trang_thai_donhang: 'doi_tra' }, { trang_thai_van_chuyen: 'hoan_hang' }] }
+            ];
+        } else if (statusFilter) {
             query.trang_thai_donhang = statusFilter;
         }
 
-        const [totalOrders, orders] = await Promise.all([
+        const [totalOrders, orders, returnOrdersCount] = await Promise.all([
             Order.countDocuments(query),
-            Order.find(query).sort({ created_at: -1 }).skip(skip).limit(limit).lean()
+            Order.find(query).sort({ created_at: -1 }).skip(skip).limit(limit).lean(),
+            Order.countDocuments({ $or: [{ trang_thai_donhang: 'doi_tra' }, { trang_thai_van_chuyen: 'hoan_hang' }] })
         ]);
 
         const totalPages = Math.ceil(totalOrders / limit);
@@ -55,6 +61,7 @@ export const getOrders = async (req, res) => {
             title: 'Châu Anh Admin — Quản Lý Đơn Hàng',
             orders,
             totalOrders,
+            returnOrdersCount,
             totalPages,
             currentPage: page,
             activeTab: 'orders',
