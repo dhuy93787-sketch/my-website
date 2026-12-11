@@ -27,6 +27,7 @@ const productSchema = new mongoose.Schema({
     chat_lieu: { type: String, default: 'Vải' },                        // Chất liệu sản phẩm (Cotton, Kaki, Vải dù,...)
     hinh_anh: { type: String, default: '' },                            // Ảnh đại diện chính
     hinh_anh_phu: { type: [String], default: [] },                      // Bộ sưu tập hình ảnh chi tiết phụ (Gallery)
+    video_sanpham: { type: String, default: '' },                       // Video giới thiệu sản phẩm (MP4/WebM/MOV)
     mo_ta: { type: String, default: '' },                               // Mô tả chi tiết tiếng Việt
     mo_ta_en: { type: String, default: '' },                            // Mô tả chi tiết tiếng Anh
     danhmuc_id: { type: mongoose.Schema.Types.Mixed, default: 1 },      // Khóa ngoại liên kết danh mục

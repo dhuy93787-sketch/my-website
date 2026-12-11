@@ -315,25 +315,60 @@
         ` : '';
 
         const actionCardId = pendingAction ? ('ai-act-' + Date.now() + '-' + Math.floor(Math.random() * 1000)) : '';
-        const actionHtml = pendingAction ? `
-            <div id="${actionCardId}" class="mt-2.5 p-3 rounded-xl bg-[#FDF4F5] border border-[#6E1423]/30 space-y-2">
-                <div class="flex items-center gap-1.5 text-[11px] font-semibold text-[#540C18]">
-                    <i class="fa-solid fa-triangle-exclamation text-[#6E1423]"></i>
-                    <span>${escAdminHtml(pendingAction.label || 'Xác nhận lệnh quản trị')}</span>
+        let actionHtml = '';
+        if (pendingAction && pendingAction.type === 'create_product' && pendingAction.productData) {
+            const pd = pendingAction.productData;
+            const draftImg = pd.hinh_anh && String(pd.hinh_anh).startsWith('/') ? pd.hinh_anh : ('/content/' + (pd.hinh_anh || 'chauanh_p1_1.jpg'));
+            actionHtml = `
+                <div id="${actionCardId}" class="mt-2.5 p-3 rounded-xl bg-[#FDF4F5] border border-[#6E1423]/30 space-y-2">
+                    <div class="flex items-center gap-1.5 text-[11px] font-bold text-[#540C18]">
+                        <i class="fa-solid fa-sparkles text-[#6E1423]"></i>
+                        <span>Bản nháp sản phẩm AI vừa soạn</span>
+                    </div>
+                    <div class="flex items-start gap-2.5 bg-white p-2 rounded-lg border border-[#6E1423]/15">
+                        <img src="${draftImg}" onerror="this.onerror=null;this.src='/content/chauanh_p1_1.jpg';"
+                             class="w-12 h-16 rounded-lg object-cover bg-neutral-100 shrink-0">
+                        <div class="min-w-0 flex-1 space-y-0.5 text-[11px]">
+                            <div class="font-bold text-neutral-900 line-clamp-1">${escAdminHtml(pd.ten_sanpham)}</div>
+                            <div class="font-bold text-[#6E1423]">${Number(pd.gia || 0).toLocaleString('vi-VN')}₫ • <span class="text-neutral-500 font-medium">Kho: ${pd.so_luong_tong ?? 20}</span></div>
+                            <div class="text-[10px] text-neutral-600">Màu: <b>${escAdminHtml(pd.mau_sac || '')}</b> • Size: <b>${escAdminHtml(pd.kich_thuoc || 'S, M, L')}</b></div>
+                            <div class="text-[10px] text-neutral-500">Chất liệu: ${escAdminHtml(pd.chat_lieu || '')}</div>
+                        </div>
+                    </div>
+                    ${pd.mo_ta ? `<div class="text-[10.5px] text-neutral-600 bg-white/80 p-2 rounded-lg border border-neutral-200/70 italic leading-relaxed">"${escAdminHtml(pd.mo_ta)}"</div>` : ''}
+                    <div class="flex items-center gap-2 pt-1">
+                        <button type="button" onclick='executeAdminAiPendingAction(${JSON.stringify(pendingAction).replace(/'/g, "&#39;")}, "${actionCardId}")'
+                                class="flex-1 py-1.5 px-3 rounded-lg bg-[#6E1423] hover:bg-[#540C18] text-white text-[11px] font-semibold transition cursor-pointer">
+                            <i class="fa-solid fa-cloud-arrow-up mr-1"></i>Xác nhận đăng sản phẩm
+                        </button>
+                        <button type="button" onclick="document.getElementById('${actionCardId}')?.remove()"
+                                class="px-3 py-1.5 rounded-lg bg-white border border-neutral-200 hover:bg-neutral-100 text-neutral-600 text-[11px] font-semibold transition cursor-pointer">
+                            Hủy
+                        </button>
+                    </div>
                 </div>
-                ${Array.isArray(pendingAction.targetNames) && pendingAction.targetNames.length ? `<p class="text-[11px] text-neutral-600 leading-snug">Đối tượng: <b>${escAdminHtml(pendingAction.targetNames.join(', '))}</b></p>` : ''}
-                <div class="flex items-center gap-2 pt-1">
-                    <button type="button" onclick='executeAdminAiPendingAction(${JSON.stringify(pendingAction).replace(/'/g, "&#39;")}, "${actionCardId}")'
-                            class="flex-1 py-1.5 px-3 rounded-lg bg-[#6E1423] hover:bg-[#540C18] text-white text-[11px] font-semibold transition cursor-pointer">
-                        <i class="fa-solid fa-check mr-1"></i>Xác nhận thực hiện
-                    </button>
-                    <button type="button" onclick="document.getElementById('${actionCardId}')?.remove()"
-                            class="px-3 py-1.5 rounded-lg bg-white border border-neutral-200 hover:bg-neutral-100 text-neutral-600 text-[11px] font-semibold transition cursor-pointer">
-                        Hủy
-                    </button>
+            `;
+        } else if (pendingAction) {
+            actionHtml = `
+                <div id="${actionCardId}" class="mt-2.5 p-3 rounded-xl bg-[#FDF4F5] border border-[#6E1423]/30 space-y-2">
+                    <div class="flex items-center gap-1.5 text-[11px] font-semibold text-[#540C18]">
+                        <i class="fa-solid fa-triangle-exclamation text-[#6E1423]"></i>
+                        <span>${escAdminHtml(pendingAction.label || 'Xác nhận lệnh quản trị')}</span>
+                    </div>
+                    ${Array.isArray(pendingAction.targetNames) && pendingAction.targetNames.length ? `<p class="text-[11px] text-neutral-600 leading-snug">Đối tượng: <b>${escAdminHtml(pendingAction.targetNames.join(', '))}</b></p>` : ''}
+                    <div class="flex items-center gap-2 pt-1">
+                        <button type="button" onclick='executeAdminAiPendingAction(${JSON.stringify(pendingAction).replace(/'/g, "&#39;")}, "${actionCardId}")'
+                                class="flex-1 py-1.5 px-3 rounded-lg bg-[#6E1423] hover:bg-[#540C18] text-white text-[11px] font-semibold transition cursor-pointer">
+                            <i class="fa-solid fa-check mr-1"></i>Xác nhận thực hiện
+                        </button>
+                        <button type="button" onclick="document.getElementById('${actionCardId}')?.remove()"
+                                class="px-3 py-1.5 rounded-lg bg-white border border-neutral-200 hover:bg-neutral-100 text-neutral-600 text-[11px] font-semibold transition cursor-pointer">
+                            Hủy
+                        </button>
+                    </div>
                 </div>
-            </div>
-        ` : '';
+            `;
+        }
 
         const prodHtml = (products && products.length) ? `
             <div class="mt-2.5 space-y-2">
@@ -395,8 +430,9 @@
             const data = await res.json();
             if (card) card.remove();
             const msg = data.success ? ('✅ ' + data.message) : ('❌ ' + (data.message || 'Không thể thực thi lệnh.'));
-            appendAdminAiMsg(msg, [], [], '', null);
-            adminAiHistory.push({ role: 'assistant', text: msg, products: [], detectedColors: [], detectedStyle: '' });
+            const createdList = data.createdProduct ? [data.createdProduct] : [];
+            appendAdminAiMsg(msg, createdList, [], '', null);
+            adminAiHistory.push({ role: 'assistant', text: msg, products: createdList, detectedColors: [], detectedStyle: '' });
             saveAdminAiHistory();
         } catch (err) {
             if (card) card.innerHTML = '<div class="text-[11px] text-rose-600 font-semibold">Lỗi kết nối khi thực thi lệnh.</div>';

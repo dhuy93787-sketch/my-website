@@ -282,6 +282,32 @@
                     </div>
                 </div>
 
+                <!-- Thẻ Video Sản Phẩm (MP4 / WebM / MOV) -->
+                <div class="glass-panel p-6 space-y-4">
+                    <h3 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-clapperboard text-[#6E1423]"></i>
+                        <span>Video Sản Phẩm</span>
+                    </h3>
+                    <% if (product.video_sanpham) { %>
+                        <div class="space-y-2">
+                            <video src="/content/<%= product.video_sanpham %>" controls playsinline class="w-full max-h-56 rounded-xl bg-black border border-slate-200"></video>
+                            <label class="inline-flex items-center gap-2 text-xs font-semibold text-rose-600 cursor-pointer">
+                                <input type="checkbox" name="remove_video" value="1" class="rounded accent-rose-600">
+                                <span>Xóa video hiện tại</span>
+                            </label>
+                        </div>
+                    <% } else { %>
+                        <div class="text-xs text-slate-400 italic">Chưa có video cho sản phẩm này.</div>
+                    <% } %>
+                    <div class="pt-2 border-t border-slate-100">
+                        <label class="block text-[11px] text-slate-500 font-bold mb-1">Tải lên hoặc thay đổi video (MP4 / WebM / MOV, tối đa 50MB):</label>
+                        <input type="file" name="video_sanpham" accept="video/mp4,video/webm,video/quicktime"
+                            onchange="const v=document.getElementById('editVideoPreview'); if(this.files&&this.files[0]){v.src=URL.createObjectURL(this.files[0]);v.classList.remove('hidden');}"
+                            class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-[#FDF4F5] file:text-[#6E1423] hover:file:bg-[#f9e6e9] cursor-pointer">
+                        <video id="editVideoPreview" controls playsinline class="hidden mt-2 w-full max-h-56 rounded-xl bg-black border border-slate-200"></video>
+                    </div>
+                </div>
+
                 <!-- Thẻ Tùy Chọn Trạng Thái & Nổi Bật -->
                 <div class="glass-panel p-6 space-y-4">
                     <h3 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-3">Tùy Chọn Hiển Thị</h3>

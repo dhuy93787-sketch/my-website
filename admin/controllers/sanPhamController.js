@@ -321,6 +321,7 @@ export const postAddProduct = async (req, res) => {
 
         let mainImage = 'chauanh_p1_1.jpg';
         const galleryImages = [];
+        let productVideo = '';
 
         if (req.files) {
             if (req.files.hinh_anh && req.files.hinh_anh.length > 0) {
@@ -328,6 +329,9 @@ export const postAddProduct = async (req, res) => {
             }
             if (req.files.hinh_anh_phu && req.files.hinh_anh_phu.length > 0) {
                 req.files.hinh_anh_phu.forEach(f => galleryImages.push(f.filename));
+            }
+            if (req.files.video_sanpham && req.files.video_sanpham.length > 0) {
+                productVideo = 'videos/' + req.files.video_sanpham[0].filename;
             }
         } else if (req.file) {
             mainImage = req.file.filename;
@@ -378,6 +382,7 @@ export const postAddProduct = async (req, res) => {
             mo_ta_en: finalMoTaEn,
             hinh_anh: mainImage,
             hinh_anh_phu: galleryImages,
+            video_sanpham: productVideo,
             is_featured: is_featured ? 1 : 0,
             trang_thai: 1,
             created_at: new Date()
@@ -497,12 +502,19 @@ export const postEditProduct = async (req, res) => {
 
         const pushData = {};
 
+        if (req.body.remove_video === '1') {
+            updateData.video_sanpham = '';
+        }
+
         if (req.files) {
             if (req.files.hinh_anh && req.files.hinh_anh.length > 0) {
                 updateData.hinh_anh = req.files.hinh_anh[0].filename;
             }
             if (req.files.hinh_anh_phu && req.files.hinh_anh_phu.length > 0) {
                 pushData.hinh_anh_phu = { $each: req.files.hinh_anh_phu.map(f => f.filename) };
+            }
+            if (req.files.video_sanpham && req.files.video_sanpham.length > 0) {
+                updateData.video_sanpham = 'videos/' + req.files.video_sanpham[0].filename;
             }
         } else if (req.file) {
             updateData.hinh_anh = req.file.filename;

@@ -17,8 +17,10 @@ import Feedback from '../../models/gopY.js';
 import Comment from '../../models/binhLuan.js';
 import Order from '../../models/donHang.js';
 import Product from '../../models/sanPham.js';
+import StockHistory from '../../models/khoHang.js';
 import User from '../../models/nguoiDung.js';
 import { authLimiter } from '../../middlewares/securityMiddleware.js';
+import { translateTextToEn } from '../../utils/translateToEn.js';
 
 const router = express.Router();
 
@@ -201,7 +203,80 @@ router.post('/security-2fa', authLimiter, async (req, res) => {
 // 13. API Thực Thi Lệnh Quản Trị Trực Tiếp Từ Trợ Lý AI Admin (Chỉ Admin đã xác thực mới gọi được)
 router.post('/ai-execute', async (req, res) => {
     try {
-        const { type, productIds = [], value = null } = req.body || {};
+        const { type, productIds = [], value = null, productData = null } = req.body || {};
+
+        // Hỗ trợ đăng sản phẩm mới trực tiếp từ Trợ lý AI Admin (tự soạn ghi chú & màu sắc)
+        if (type === 'create_product' && productData && productData.ten_sanpham) {
+            const newId = Date.now();
+            const tenVi = String(productData.ten_sanpham).trim();
+            const slugBase = tenVi.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+            const rawColors = Array.isArray(productData.danh_sach_mau) && productData.danh_sach_mau.length
+                ? productData.danh_sach_mau.map(c => String(c).trim()).filter(Boolean)
+                : String(productData.mau_sac || 'Đỏ Đô, Đen').split(/[,;\/]+/).map(c => c.trim()).filter(Boolean);
+            const finalColors = rawColors.length ? rawColors : ['Đỏ Đô'];
+            const gia = Math.max(1000, Number(productData.gia) || 890000);
+            const giaNhap = Math.max(0, Number(productData.gia_nhap) || Math.round(gia * 0.55));
+            const qty = Math.max(0, parseInt(productData.so_luong_tong, 10) || 20);
+            const moTaVi = String(productData.mo_ta || '').trim();
+            const tenEn = String(productData.ten_sanpham_en || '').trim() || await translateTextToEn(tenVi);
+            const moTaEn = String(productData.mo_ta_en || '').trim() || (moTaVi ? await translateTextToEn(moTaVi) : '');
+            const mainImg = String(productData.hinh_anh || 'chauanh_p1_1.jpg').trim();
+
+            const created = await Product.create({
+                _id: newId,
+                ten_sanpham: tenVi,
+                ten_sanpham_en: tenEn,
+                slug: `${slugBase}-${newId.toString().slice(-4)}`,
+                gia,
+                gia_nhap: giaNhap,
+                danhmuc_id: isNaN(productData.danhmuc_id) ? (productData.danhmuc_id || 1) : Number(productData.danhmuc_id),
+                chat_lieu: String(productData.chat_lieu || 'Thiết kế Châu Anh').trim(),
+                thuong_hieu: 'Châu Anh',
+                mau_sac: finalColors.join(', '),
+                danh_sach_mau: finalColors,
+                kich_thuoc: String(productData.kich_thuoc || 'S, M, L').trim(),
+                so_luong_tong: qty,
+                mo_ta: moTaVi,
+                mo_ta_en: moTaEn,
+                hinh_anh: mainImg,
+                hinh_anh_phu: [],
+                video_sanpham: '',
+                is_featured: productData.is_featured === 0 ? 0 : 1,
+                trang_thai: 1,
+                created_at: new Date()
+            });
+
+            if (qty > 0) {
+                await StockHistory.create({
+                    sanpham_id: newId,
+                    ten_sanpham: tenVi,
+                    hinh_anh: mainImg,
+                    so_luong_nhap: qty,
+                    loai: 'nhap',
+                    gia_nhap: giaNhap,
+                    nha_cung_cap: 'Trợ lý AI Admin',
+                    ghi_chu: 'Đăng sản phẩm mới qua AI Admin',
+                    nguoi_nhap: req.session.adminUser?.ho_ten || 'Admin Châu Anh'
+                }).catch(() => {});
+            }
+
+            return res.json({
+                success: true,
+                message: `Đã đăng thành công sản phẩm mới **${created.ten_sanpham}** (${gia.toLocaleString('vi-VN')}₫ • Màu: ${finalColors.join(', ')} • Kho: ${qty}). Bạn có thể bấm nút bên dưới để bổ sung thêm ảnh phụ hoặc video!`,
+                createdProduct: {
+                    _id: created._id,
+                    ten_sanpham: created.ten_sanpham,
+                    gia,
+                    mau_sac: finalColors.join(', '),
+                    kich_thuoc: created.kich_thuoc,
+                    so_luong: qty,
+                    hinh_anh: mainImg,
+                    adminUrl: `/admin/products/edit/${created._id}`,
+                    storeUrl: `/sanphamchitiet/${created._id}`
+                }
+            });
+        }
+
         const cleanIds = (Array.isArray(productIds) ? productIds : [])
             .map(id => (isNaN(id) ? id : Number(id)))
             .filter(Boolean);

@@ -87,13 +87,20 @@
 
         <!-- CỘT TRÁI: HÌNH ẢNH SẢN PHẨM -->
         <div class="space-y-4 animate-fade-in-up lg:sticky lg:top-24">
-            <!-- Ảnh đại diện chính -->
-            <div class="glass-card rounded-[2rem] overflow-hidden aspect-square flex items-center justify-center p-6 bg-white shadow-xl border border-white">
+            <!-- Ảnh đại diện chính & Video sản phẩm -->
+            <div class="glass-card rounded-[2rem] overflow-hidden aspect-square flex items-center justify-center p-6 bg-white shadow-xl border border-white relative">
                 <img id="main-product-img"
                      src="/content/<%= product.hinh_anh || 'chauanh_p1_1.jpg' %>"
                      onerror="this.onerror=null; this.src='/content/chauanh_p1_1.jpg';"
                      alt="<%= product.ten_sanpham %>"
                      class="max-h-[460px] w-auto object-contain rounded-2xl transition-all duration-500 hover:scale-105">
+                <% if (product.video_sanpham) { %>
+                <video id="main-product-video"
+                       src="/content/<%= product.video_sanpham %>"
+                       controls playsinline loop
+                       class="hidden max-h-[460px] w-full h-full object-contain rounded-2xl bg-black">
+                </video>
+                <% } %>
             </div>
 
             <!-- Danh sách ảnh thu nhỏ / Bộ sưu tập ảnh phụ -->
@@ -118,6 +125,17 @@
                                  class="w-full h-full object-cover rounded-xl" loading="lazy" alt="Ảnh phụ <%= idx + 1 %>">
                         </button>
                     <% }) %>
+                <% } %>
+
+                <!-- Nút xem Video sản phẩm (nếu có) -->
+                <% if (product.video_sanpham) { %>
+                    <button type="button" onclick="switchProductVideo(this.dataset.video, this)"
+                            data-video="/content/<%= product.video_sanpham %>"
+                            class="gallery-thumb-btn relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 border-slate-200 hover:border-[#6E1423] bg-[#540C18] p-1 shadow-xs hover:shadow-md transition-all duration-200 shrink-0 opacity-90 hover:opacity-100 flex flex-col items-center justify-center text-white cursor-pointer"
+                            title="<%= lang === 'en' ? 'Watch product video' : 'Xem video sản phẩm' %>">
+                        <i class="fa-solid fa-play text-lg mb-0.5"></i>
+                        <span class="text-[9px] font-bold uppercase tracking-wider">Video</span>
+                    </button>
                 <% } %>
             </div>
 
@@ -478,7 +496,13 @@
 <script>
 function switchProductImage(src, btn) {
     const mainImg = document.getElementById('main-product-img');
+    const mainVid = document.getElementById('main-product-video');
+    if (mainVid) {
+        mainVid.pause();
+        mainVid.classList.add('hidden');
+    }
     if (mainImg) {
+        mainImg.classList.remove('hidden');
         mainImg.style.opacity = '0.3';
         setTimeout(() => {
             mainImg.src = src;
@@ -486,6 +510,25 @@ function switchProductImage(src, btn) {
         }, 150);
     }
     // Cập nhật viền nổi bật cho ảnh thu nhỏ (thumbnail)
+    document.querySelectorAll('.gallery-thumb-btn').forEach(b => {
+        b.classList.remove('border-brand-900', 'ring-2', 'ring-brand-900/30', 'opacity-100');
+        b.classList.add('border-slate-200', 'opacity-75');
+    });
+    if (btn) {
+        btn.classList.remove('border-slate-200', 'opacity-75');
+        btn.classList.add('border-brand-900', 'ring-2', 'ring-brand-900/30', 'opacity-100');
+    }
+}
+
+function switchProductVideo(src, btn) {
+    const mainImg = document.getElementById('main-product-img');
+    const mainVid = document.getElementById('main-product-video');
+    if (!mainVid) return;
+    if (mainImg) mainImg.classList.add('hidden');
+    if (mainVid.getAttribute('src') !== src) mainVid.src = src;
+    mainVid.classList.remove('hidden');
+    mainVid.play().catch(() => {});
+
     document.querySelectorAll('.gallery-thumb-btn').forEach(b => {
         b.classList.remove('border-brand-900', 'ring-2', 'ring-brand-900/30', 'opacity-100');
         b.classList.add('border-slate-200', 'opacity-75');

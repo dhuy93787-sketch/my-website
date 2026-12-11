@@ -273,6 +273,32 @@
                     </div>
                 </div>
 
+                <!-- Thẻ Video Sản Phẩm (MP4 / WebM / MOV) -->
+                <div class="glass-panel p-6 space-y-4">
+                    <h3 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-clapperboard text-[#6E1423]"></i>
+                        <span>Video Sản Phẩm (MP4 / WebM / MOV)</span>
+                    </h3>
+                    <p class="text-xs text-slate-500">Tải video quay cận chất liệu hoặc người mẫu mặc thử (tối đa 50MB):</p>
+                    <input type="file" name="video_sanpham" id="productVideoInput" accept="video/mp4,video/webm,video/quicktime"
+                        onchange="previewProductVideo(this)"
+                        class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-[#FDF4F5] file:text-[#6E1423] hover:file:bg-[#f9e6e9] cursor-pointer">
+                    <video id="productVideoPreview" controls playsinline class="hidden w-full max-h-56 rounded-xl bg-black border border-slate-200"></video>
+                    <script>
+                        function previewProductVideo(input) {
+                            const vid = document.getElementById('productVideoPreview');
+                            if (!vid) return;
+                            if (input.files && input.files[0]) {
+                                vid.src = URL.createObjectURL(input.files[0]);
+                                vid.classList.remove('hidden');
+                            } else {
+                                vid.src = '';
+                                vid.classList.add('hidden');
+                            }
+                        }
+                    </script>
+                </div>
+
                 <!-- Thẻ Tùy Chọn Hiển Thị & Phát Hành -->
                 <div class="glass-panel p-6 space-y-4">
                     <h3 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-3">Tùy Chọn Hiển Thị</h3>

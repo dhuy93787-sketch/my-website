@@ -1,8 +1,31 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import Product from '../models/sanPham.js';
 import Category from '../models/danhMuc.js';
 import Comment from '../models/binhLuan.js';
 import Order from '../models/donHang.js';
-import { ensureProductsTranslatedEn } from '../utils/translateToEn.js';
+import StockHistory from '../models/khoHang.js';
+import { ensureProductsTranslatedEn, translateTextToEn } from '../utils/translateToEn.js';
+
+const __spFilename = fileURLToPath(import.meta.url);
+const __spDirname = path.dirname(__spFilename);
+
+function saveAiBase64Image(base64Data, mimeType = 'image/jpeg') {
+    try {
+        if (!base64Data) return '';
+        const extMap = { 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif', 'image/jpeg': '.jpg', 'image/jpg': '.jpg' };
+        const ext = extMap[String(mimeType).toLowerCase()] || '.jpg';
+        const filename = `ai_prod_${Date.now()}_${Math.floor(Math.random() * 10000)}${ext}`;
+        const contentDir = path.join(__spDirname, '..', 'content');
+        if (!fs.existsSync(contentDir)) fs.mkdirSync(contentDir, { recursive: true });
+        fs.writeFileSync(path.join(contentDir, filename), Buffer.from(base64Data, 'base64'));
+        return filename;
+    } catch (e) {
+        console.warn('[AI Save Image] Failed:', e.message);
+        return '';
+    }
+}
 
 
 export const getProducts = async (req, res) => {
@@ -1068,9 +1091,16 @@ ${staleLines}`;
                 ? `Bạn là Trợ lý AI Toàn Năng của **Châu Anh Admin** (hiện có ${allProducts.length} thiết kế), có quyền THỰC THI LỆNH QUẢN TRỊ trực tiếp khi Admin ra lệnh!
 1) **Báo cáo kinh doanh**: dùng CHÍNH XÁC số liệu thực tế bên dưới để báo cáo doanh thu, lợi nhuận, tỉnh/thành mua nhiều nhất, sản phẩm bán chạy nhất, hoặc liệt kê sản phẩm tồn lâu chưa bán.
 2) **Tìm mẫu qua ảnh / màu sắc**: phân tích kiểu dáng, màu sắc và trỏ chính xác sản phẩm khớp trong kho.
-3) **Thực thi lệnh Admin**: Khi Admin ra lệnh như "xóa sản phẩm X", "xóa các mẫu lâu chưa bán", "ẩn sản phẩm X", "mở bán lại X", "đổi giá X thành 850000", "cập nhật tồn kho X lên 30", "ghim nổi bật X" — hãy điền trường "adminAction" trong JSON:
-   - "adminAction": { "type": "delete_products" | "hide_products" | "show_products" | "update_price" | "update_stock" | "feature_products", "productIds": ["id1", ...], "value": number_or_null, "label": "Mô tả ngắn hành động" }
-   - Nếu Admin chỉ hỏi thông tin bình thường (không ra lệnh chỉnh sửa/xóa) thì để "adminAction": null.
+3) **Thực thi lệnh Admin (bao gồm ĐĂNG SẢN PHẨM MỚI)**:
+   - Khi Admin ra lệnh **đăng / tạo / thêm sản phẩm mới** (VD: "đăng sản phẩm Đầm lụa đỏ đô giá 1tr2", "tạo mẫu mới từ ảnh này giá 890k, tự viết mô tả và màu sắc"):
+     * Tự động soạn **ghi chú / mô tả thời trang cao cấp chuẩn Châu Anh** (2–4 câu sang trọng, nêu phom dáng, chất liệu, dịp mặc) cho cả tiếng Việt (mo_ta) và tiếng Anh (mo_ta_en).
+     * Tự động chọn **bảng màu sắc phù hợp** theo lệnh hoặc theo hình ảnh đính kèm (VD: "Đỏ Đô, Kem, Đen") vào trường mau_sac.
+     * Tự chọn đúng danhmuc_id từ danh sách danh mục có sẵn: ${allCategories.map(c => `[ID:${c._id}] ${c.ten_danhmuc}`).join(', ')}.
+     * Điền JSON: "adminAction": { "type": "create_product", "label": "Đăng sản phẩm mới: <Tên>", "productData": { "ten_sanpham": "...", "ten_sanpham_en": "...", "gia": 890000, "gia_nhap": 450000, "danhmuc_id": 1, "chat_lieu": "Lụa cao cấp", "mau_sac": "Đỏ Đô, Đen, Kem", "kich_thuoc": "S, M, L", "so_luong_tong": 20, "mo_ta": "...", "mo_ta_en": "...", "is_featured": 1 } }
+     * BẮT BUỘC để "productIds": [] khi đang tạo sản phẩm mới (không hiển thị thẻ sản phẩm cũ gây nhiễu).
+   - Khi Admin ra lệnh sửa/xóa sản phẩm có sẵn ("xóa sản phẩm X", "xóa các mẫu lâu chưa bán", "ẩn sản phẩm X", "mở bán lại X", "đổi giá X thành 850000", "cập nhật tồn kho X lên 30", "ghim nổi bật X"):
+     * "adminAction": { "type": "delete_products" | "hide_products" | "show_products" | "update_price" | "update_stock" | "feature_products", "productIds": ["id1", ...], "value": number_or_null, "label": "Mô tả ngắn hành động" }
+   - Nếu Admin chỉ hỏi thông tin bình thường (không ra lệnh tạo/chỉnh sửa/xóa) thì để "adminAction": null.
 ${adminReportSummary}`
                 : `Bạn là Trợ lý AI tư vấn thời trang cao cấp chính thức của thương hiệu **Châu Anh** (Việt Nam, hiện có ${allProducts.length} thiết kế đang kinh doanh).
 Khi khách gửi ảnh mẫu đồ muốn tìm, hãy phân tích kiểu dáng, màu sắc và gợi ý ngay các mẫu giống hoặc cùng tông màu đang có sẵn tại Châu Anh.`;
@@ -1234,7 +1264,94 @@ QUY TẮC BẮT BUỘC:
                         }
 
                         // XỬ LÝ LỆNH QUẢN TRỊ ADMIN TỪ AI (CHỈ KHI ĐÃ XÁC THỰC ADMIN)
-                        if (isAdminMode && parsed.adminAction && parsed.adminAction.type && Array.isArray(parsed.adminAction.productIds) && parsed.adminAction.productIds.length > 0) {
+                        if (isAdminMode && parsed.adminAction && parsed.adminAction.type === 'create_product' && parsed.adminAction.productData) {
+                            const pd = parsed.adminAction.productData;
+                            const uploadedFilename = hasImage ? saveAiBase64Image(imageBase64, imageMime) : '';
+                            const cleanName = String(pd.ten_sanpham || '').trim();
+                            if (cleanName) {
+                                const rawColors = String(pd.mau_sac || 'Đỏ Đô, Đen, Kem').split(/[,;\/]+/).map(c => c.trim()).filter(Boolean);
+                                const prodDraft = {
+                                    ten_sanpham: cleanName,
+                                    ten_sanpham_en: String(pd.ten_sanpham_en || '').trim(),
+                                    gia: Math.max(1000, Number(pd.gia) || 890000),
+                                    gia_nhap: Math.max(0, Number(pd.gia_nhap) || Math.round((Number(pd.gia) || 890000) * 0.55)),
+                                    danhmuc_id: pd.danhmuc_id !== undefined && pd.danhmuc_id !== null ? (isNaN(pd.danhmuc_id) ? pd.danhmuc_id : Number(pd.danhmuc_id)) : (allCategories[0]?._id || 1),
+                                    chat_lieu: String(pd.chat_lieu || 'Thiết kế Châu Anh').trim(),
+                                    mau_sac: rawColors.length ? rawColors.join(', ') : 'Đỏ Đô, Đen',
+                                    danh_sach_mau: rawColors.length ? rawColors : ['Đỏ Đô', 'Đen'],
+                                    kich_thuoc: String(pd.kich_thuoc || 'S, M, L').trim(),
+                                    so_luong_tong: Math.max(0, parseInt(pd.so_luong_tong, 10) || 20),
+                                    mo_ta: String(pd.mo_ta || '').trim(),
+                                    mo_ta_en: String(pd.mo_ta_en || '').trim(),
+                                    hinh_anh: uploadedFilename || 'chauanh_p1_1.jpg',
+                                    is_featured: pd.is_featured === 0 || pd.is_featured === false ? 0 : 1
+                                };
+                                finalProducts = [];
+
+                                const forcePublishNow = /đăng luôn|dang luon|tạo ngay|tao ngay|đăng ngay|dang ngay|lưu luôn|luu luon/.test(lowerMsg);
+                                if (forcePublishNow) {
+                                    const newId = Date.now();
+                                    const slugBase = prodDraft.ten_sanpham.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+                                    const tenEn = prodDraft.ten_sanpham_en || await translateTextToEn(prodDraft.ten_sanpham);
+                                    const moTaEn = prodDraft.mo_ta_en || (prodDraft.mo_ta ? await translateTextToEn(prodDraft.mo_ta) : '');
+                                    const created = await Product.create({
+                                        _id: newId,
+                                        ten_sanpham: prodDraft.ten_sanpham,
+                                        ten_sanpham_en: tenEn,
+                                        slug: `${slugBase}-${newId.toString().slice(-4)}`,
+                                        gia: prodDraft.gia,
+                                        gia_nhap: prodDraft.gia_nhap,
+                                        danhmuc_id: prodDraft.danhmuc_id,
+                                        chat_lieu: prodDraft.chat_lieu,
+                                        thuong_hieu: 'Châu Anh',
+                                        mau_sac: prodDraft.mau_sac,
+                                        danh_sach_mau: prodDraft.danh_sach_mau,
+                                        kich_thuoc: prodDraft.kich_thuoc,
+                                        so_luong_tong: prodDraft.so_luong_tong,
+                                        mo_ta: prodDraft.mo_ta,
+                                        mo_ta_en: moTaEn,
+                                        hinh_anh: prodDraft.hinh_anh,
+                                        hinh_anh_phu: [],
+                                        video_sanpham: '',
+                                        is_featured: prodDraft.is_featured,
+                                        trang_thai: 1,
+                                        created_at: new Date()
+                                    });
+                                    if (prodDraft.so_luong_tong > 0) {
+                                        await StockHistory.create({
+                                            sanpham_id: newId,
+                                            ten_sanpham: prodDraft.ten_sanpham,
+                                            hinh_anh: prodDraft.hinh_anh,
+                                            so_luong_nhap: prodDraft.so_luong_tong,
+                                            loai: 'nhap',
+                                            gia_nhap: prodDraft.gia_nhap,
+                                            nha_cung_cap: 'Trợ lý AI Admin',
+                                            ghi_chu: 'Đăng sản phẩm mới qua AI Admin',
+                                            nguoi_nhap: req.session.adminUser?.ho_ten || 'Admin Châu Anh'
+                                        }).catch(() => {});
+                                    }
+                                    executedActionResult = `✅ Đã đăng sản phẩm mới **${created.ten_sanpham}** (${prodDraft.gia.toLocaleString('vi-VN')}₫ • Màu: ${prodDraft.mau_sac} • Kho: ${prodDraft.so_luong_tong}). Bạn có thể bấm thẻ bên dưới để bổ sung thêm ảnh phụ hoặc video!`;
+                                    reply = `${reply}\n\n${executedActionResult}`;
+                                    finalProducts = [{
+                                        _id: created._id,
+                                        ten_sanpham: created.ten_sanpham,
+                                        ten_sanpham_en: created.ten_sanpham_en,
+                                        gia: prodDraft.gia,
+                                        chat_lieu: prodDraft.chat_lieu,
+                                        mau_sac: prodDraft.mau_sac,
+                                        kich_thuoc: prodDraft.kich_thuoc,
+                                        so_luong: prodDraft.so_luong_tong,
+                                        hinh_anh: prodDraft.hinh_anh
+                                    }];
+                                } else {
+                                    pendingAction = {
+                                        type: 'create_product',
+                                        label: parsed.adminAction.label || `Đăng sản phẩm mới: ${prodDraft.ten_sanpham}`,
+                                        productData: prodDraft
+                                    };
+                                }
+                            }
+                        } else if (isAdminMode && parsed.adminAction && parsed.adminAction.type && Array.isArray(parsed.adminAction.productIds) && parsed.adminAction.productIds.length > 0) {
                             const actType = String(parsed.adminAction.type);
                             const actIds = parsed.adminAction.productIds.map(id => (isNaN(id) ? id : Number(id))).filter(Boolean);
                             const byIdAll = new Map(allProducts.map(p => [String(p._id), p]));
