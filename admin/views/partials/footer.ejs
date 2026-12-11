@@ -86,7 +86,7 @@
             <i class="fa-solid fa-camera text-xs"></i>
         </button>
         <input type="text" id="admin-ai-input" autocomplete="off"
-               placeholder="Gửi ảnh hoặc nhập màu sắc, tên mẫu..."
+               placeholder="Dán ảnh (Ctrl+V), chọn ảnh hoặc nhập lệnh..."
                class="flex-1 bg-neutral-50 focus:bg-white border border-neutral-200 focus:border-[#6E1423] rounded-full px-4 py-2.5 text-xs text-neutral-800 placeholder-neutral-400 focus:outline-none transition">
         <button type="submit" id="admin-ai-send-btn"
                 class="w-10 h-10 rounded-full bg-[#6E1423] hover:bg-[#540C18] text-white flex items-center justify-center transition shadow-sm shrink-0 cursor-pointer disabled:opacity-50">
@@ -203,9 +203,8 @@
         });
     }
 
-    async function handleAdminAiImageSelect(input) {
-        const file = input?.files?.[0];
-        if (!file) return;
+    async function attachAdminAiImageFile(file) {
+        if (!file || !String(file.type || '').startsWith('image/')) return;
         try {
             adminPendingImage = await resizeAdminImg(file);
             const bar = document.getElementById('admin-ai-img-preview-bar');
@@ -215,10 +214,56 @@
             document.getElementById('admin-ai-input')?.focus();
         } catch (err) {
             console.error('Lỗi đọc ảnh Admin AI:', err);
+        }
+    }
+
+    async function handleAdminAiImageSelect(input) {
+        const file = input?.files?.[0];
+        if (!file) return;
+        try {
+            await attachAdminAiImageFile(file);
         } finally {
             input.value = '';
         }
     }
+
+    // Hỗ trợ dán ảnh trực tiếp (Ctrl+V / Paste) & kéo thả ảnh vào khung chat AI Admin
+    (function bindAdminAiPasteAndDrop() {
+        const box = document.getElementById('admin-ai-chatbox');
+        if (!box) return;
+        box.addEventListener('paste', (e) => {
+            const cd = e.clipboardData || window.clipboardData;
+            if (!cd) return;
+            let imgFile = null;
+            if (cd.items) {
+                for (const item of cd.items) {
+                    if (item.type && item.type.startsWith('image/')) {
+                        imgFile = item.getAsFile();
+                        break;
+                    }
+                }
+            }
+            if (!imgFile && cd.files && cd.files.length) {
+                for (const f of cd.files) {
+                    if (f.type && f.type.startsWith('image/')) { imgFile = f; break; }
+                }
+            }
+            if (imgFile) {
+                e.preventDefault();
+                attachAdminAiImageFile(imgFile);
+            }
+        });
+        box.addEventListener('dragover', (e) => { e.preventDefault(); });
+        box.addEventListener('drop', (e) => {
+            const files = e.dataTransfer?.files;
+            if (!files || !files.length) return;
+            const imgFile = Array.from(files).find(f => f.type && f.type.startsWith('image/'));
+            if (imgFile) {
+                e.preventDefault();
+                attachAdminAiImageFile(imgFile);
+            }
+        });
+    })();
 
     function clearAdminAiImage() {
         adminPendingImage = null;

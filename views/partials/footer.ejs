@@ -529,9 +529,8 @@
             });
         }
 
-        async function handleCustomerAiImageSelect(input) {
-            const file = input?.files?.[0];
-            if (!file) return;
+        async function attachCustomerAiImageFile(file) {
+            if (!file || !String(file.type || '').startsWith('image/')) return;
             try {
                 customerPendingImage = await resizeImageFileToBase64(file);
                 const bar = document.getElementById('ai-chat-img-preview-bar');
@@ -544,10 +543,56 @@
                 document.getElementById('ai-chat-input')?.focus();
             } catch (err) {
                 console.error('Lỗi đọc ảnh:', err);
+            }
+        }
+
+        async function handleCustomerAiImageSelect(input) {
+            const file = input?.files?.[0];
+            if (!file) return;
+            try {
+                await attachCustomerAiImageFile(file);
             } finally {
                 input.value = '';
             }
         }
+
+        // Hỗ trợ dán ảnh trực tiếp (Ctrl+V / Paste) & kéo thả ảnh vào khung chat AI Khách hàng
+        (function bindCustomerAiPasteAndDrop() {
+            const box = document.getElementById('chauanh-ai-chatbox');
+            if (!box) return;
+            box.addEventListener('paste', (e) => {
+                const cd = e.clipboardData || window.clipboardData;
+                if (!cd) return;
+                let imgFile = null;
+                if (cd.items) {
+                    for (const item of cd.items) {
+                        if (item.type && item.type.startsWith('image/')) {
+                            imgFile = item.getAsFile();
+                            break;
+                        }
+                    }
+                }
+                if (!imgFile && cd.files && cd.files.length) {
+                    for (const f of cd.files) {
+                        if (f.type && f.type.startsWith('image/')) { imgFile = f; break; }
+                    }
+                }
+                if (imgFile) {
+                    e.preventDefault();
+                    attachCustomerAiImageFile(imgFile);
+                }
+            });
+            box.addEventListener('dragover', (e) => { e.preventDefault(); });
+            box.addEventListener('drop', (e) => {
+                const files = e.dataTransfer?.files;
+                if (!files || !files.length) return;
+                const imgFile = Array.from(files).find(f => f.type && f.type.startsWith('image/'));
+                if (imgFile) {
+                    e.preventDefault();
+                    attachCustomerAiImageFile(imgFile);
+                }
+            });
+        })();
 
         function clearCustomerAiImage() {
             customerPendingImage = null;
