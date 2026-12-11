@@ -437,6 +437,9 @@ export const placeOrder = async (req, res) => {
         req.session.cart = [];
         req.session.coupon = null;
         req.session.discount = 0;
+        // Lưu mã đơn hàng vừa đặt vào session hiện tại để chỉ chính chủ trình duyệt này mới xem được trang /success & tải bill
+        const prevRecent = Array.isArray(req.session.recentOrderCodes) ? req.session.recentOrderCodes : [];
+        req.session.recentOrderCodes = [...new Set([...prevRecent.slice(-9), String(orderCode)])];
 
         // Xử lý riêng nếu khách chọn phương thức thanh toán trực tuyến PayOS
         if (payment_method === 'payos') {
@@ -905,11 +908,25 @@ export const handleGHNWebhook = async (req, res) => {
 };
 
 /**
+ * Kiểm tra quyền sở hữu đơn hàng (chống lỗ hổng IDOR dò mã đơn trên /success và /upload-payment)
+ */
+const canAccessOrder = (req, order) => {
+    if (!order) return false;
+    if (req.session?.adminUser) return true;
+    const recentCodes = Array.isArray(req.session?.recentOrderCodes) ? req.session.recentOrderCodes : [];
+    if (recentCodes.includes(String(order.ma_donhang))) return true;
+    if (req.session?.user && order.user_id !== null && order.user_id !== undefined) {
+        if (String(order.user_id) === String(req.session.user._id || req.session.user.id)) return true;
+    }
+    return false;
+};
+
+/**
  * Hiển thị màn hình thông báo đặt hàng thành công kèm mã QR chuyển khoản VietQR
  */
 export const getSuccess = async (req, res) => {
     try {
-        const orderId = req.query.order_id;
+        const orderId = typeof req.query.order_id === 'string' ? req.query.order_id.trim() : '';
         let payosPaid = req.query.payos_paid === '1';
         const payosCancel = req.query.payos_cancel === '1';
         const payosMissingKey = req.query.payos_missing_key === '1';
@@ -917,6 +934,10 @@ export const getSuccess = async (req, res) => {
         let order = null;
         if (orderId) {
             order = await Order.findOne({ ma_donhang: orderId });
+            // Chặn người lạ dò mã đơn hàng để xem trộm tên, SĐT và địa chỉ khách hàng (chống IDOR)
+            if (order && !canAccessOrder(req, order)) {
+                return res.redirect(req.session?.user ? '/my-orders' : '/');
+            }
             // Tự động kiểm tra và đồng bộ trạng thái nếu là đơn PayOS
             if (order && order.phuong_thuc_tt === 'payos' && order.payos_order_code) {
                 if (order.trang_thai_tt !== 'da_thanh_toan') {
@@ -966,9 +987,14 @@ export const getSuccess = async (req, res) => {
  */
 export const uploadPaymentProof = async (req, res) => {
     try {
-        const { order_id } = req.body;
+        const order_id = typeof req.body?.order_id === 'string' ? req.body.order_id.trim() : '';
         if (!req.file || !order_id) {
-            return res.redirect(`/success?order_id=${order_id}`);
+            return res.redirect(order_id ? `/success?order_id=${encodeURIComponent(order_id)}` : '/');
+        }
+
+        const existingOrder = await Order.findOne({ ma_donhang: order_id }).lean();
+        if (!existingOrder || !canAccessOrder(req, existingOrder)) {
+            return res.status(403).redirect(req.session?.user ? '/my-orders' : '/');
         }
 
         const fileName = req.file.filename;
@@ -982,7 +1008,7 @@ export const uploadPaymentProof = async (req, res) => {
             }
         );
 
-        res.redirect(`/success?order_id=${order_id}&uploaded=1`);
+        res.redirect(`/success?order_id=${encodeURIComponent(order_id)}&uploaded=1`);
     } catch (error) {
         console.error('Error uploading payment proof:', error);
         res.redirect('back');
