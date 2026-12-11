@@ -290,7 +290,7 @@
                     </h3>
                     <% if (product.video_sanpham) { %>
                         <div class="space-y-2">
-                            <video src="/content/<%= product.video_sanpham %>" controls playsinline class="w-full max-h-56 rounded-xl bg-black border border-slate-200"></video>
+                            <video src="<%= mediaUrl(product.video_sanpham, '') %>" controls playsinline class="w-full max-h-56 rounded-xl bg-black border border-slate-200"></video>
                             <label class="inline-flex items-center gap-2 text-xs font-semibold text-rose-600 cursor-pointer">
                                 <input type="checkbox" name="remove_video" value="1" class="rounded accent-rose-600">
                                 <span>Xóa video hiện tại</span>

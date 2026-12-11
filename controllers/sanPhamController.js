@@ -7,13 +7,18 @@ import Comment from '../models/binhLuan.js';
 import Order from '../models/donHang.js';
 import StockHistory from '../models/khoHang.js';
 import { ensureProductsTranslatedEn, translateTextToEn } from '../utils/translateToEn.js';
+import { isCloudinaryConfigured, uploadBase64ToCloudinary } from '../config/cloudinary.js';
 
 const __spFilename = fileURLToPath(import.meta.url);
 const __spDirname = path.dirname(__spFilename);
 
-function saveAiBase64Image(base64Data, mimeType = 'image/jpeg') {
+async function saveAiBase64Image(base64Data, mimeType = 'image/jpeg') {
     try {
         if (!base64Data) return '';
+        if (isCloudinaryConfigured()) {
+            const cloudUrl = await uploadBase64ToCloudinary(base64Data, mimeType, 'chauanh/products');
+            if (cloudUrl) return cloudUrl;
+        }
         const extMap = { 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif', 'image/jpeg': '.jpg', 'image/jpg': '.jpg' };
         const ext = extMap[String(mimeType).toLowerCase()] || '.jpg';
         const filename = `ai_prod_${Date.now()}_${Math.floor(Math.random() * 10000)}${ext}`;
@@ -1318,7 +1323,7 @@ QUY TẮC BẮT BUỘC:
                         // XỬ LÝ LỆNH QUẢN TRỊ ADMIN TỪ AI (CHỈ KHI ĐÃ XÁC THỰC ADMIN)
                         if (isAdminMode && parsed.adminAction && parsed.adminAction.type === 'create_product' && parsed.adminAction.productData) {
                             const pd = parsed.adminAction.productData;
-                            const uploadedFilename = hasImage ? saveAiBase64Image(imageBase64, imageMime) : '';
+                            const uploadedFilename = hasImage ? await saveAiBase64Image(imageBase64, imageMime) : '';
                             const cleanName = String(pd.ten_sanpham || '').trim();
                             if (cleanName) {
                                 const rawColors = String(pd.mau_sac || 'Đỏ Đô, Đen, Kem').split(/[,;\/]+/).map(c => c.trim()).filter(Boolean);

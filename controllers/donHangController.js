@@ -7,6 +7,7 @@ import { sendOrderConfirmationEmail, sendOrderCancelledEmail, sendOrderStatusUpd
 import { syncCartToDb } from './gioHangController.js';
 import { getPayOS, createPayOSLink, verifyPayOSWebhook, syncOrderWithPayOS, getPayOSPaymentInfo, autoRefundPayOS, cleanAccountName } from '../config/payos.js';
 import { mapGHNStatus } from '../config/ghn.js';
+import { isCloudinaryConfigured, uploadFileToCloudinary } from '../config/cloudinary.js';
 
 /**
  * Xác định URL gốc công khai chuẩn xác của website cho ReturnURL / CancelURL của PayOS
@@ -997,7 +998,10 @@ export const uploadPaymentProof = async (req, res) => {
             return res.status(403).redirect(req.session?.user ? '/my-orders' : '/');
         }
 
-        const fileName = req.file.filename;
+        const cloudProof = isCloudinaryConfigured()
+            ? await uploadFileToCloudinary(req.file.path, 'chauanh/payments', 'image')
+            : null;
+        const fileName = cloudProof || req.file.filename;
 
         await Order.updateOne(
             { ma_donhang: order_id },

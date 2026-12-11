@@ -2,6 +2,7 @@ import Product from '../../models/sanPham.js';
 import Category from '../../models/danhMuc.js';
 import StockHistory from '../../models/khoHang.js';
 import { translateTextToEn } from '../../utils/translateToEn.js';
+import { isCloudinaryConfigured, uploadFileToCloudinary } from '../../config/cloudinary.js';
 
 const VN_NON_WORD = '[^a-zA-Z0-9àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđĐ]';
 
@@ -322,19 +323,28 @@ export const postAddProduct = async (req, res) => {
         let mainImage = 'chauanh_p1_1.jpg';
         const galleryImages = [];
         let productVideo = '';
+        const useCloud = isCloudinaryConfigured();
 
         if (req.files) {
             if (req.files.hinh_anh && req.files.hinh_anh.length > 0) {
-                mainImage = req.files.hinh_anh[0].filename;
+                const f = req.files.hinh_anh[0];
+                const cloudUrl = useCloud ? await uploadFileToCloudinary(f.path, 'chauanh/products', 'image') : null;
+                mainImage = cloudUrl || f.filename;
             }
             if (req.files.hinh_anh_phu && req.files.hinh_anh_phu.length > 0) {
-                req.files.hinh_anh_phu.forEach(f => galleryImages.push(f.filename));
+                for (const f of req.files.hinh_anh_phu) {
+                    const cloudUrl = useCloud ? await uploadFileToCloudinary(f.path, 'chauanh/products', 'image') : null;
+                    galleryImages.push(cloudUrl || f.filename);
+                }
             }
             if (req.files.video_sanpham && req.files.video_sanpham.length > 0) {
-                productVideo = 'videos/' + req.files.video_sanpham[0].filename;
+                const f = req.files.video_sanpham[0];
+                const cloudUrl = useCloud ? await uploadFileToCloudinary(f.path, 'chauanh/videos', 'video') : null;
+                productVideo = cloudUrl || ('videos/' + f.filename);
             }
         } else if (req.file) {
-            mainImage = req.file.filename;
+            const cloudUrl = useCloud ? await uploadFileToCloudinary(req.file.path, 'chauanh/products', 'image') : null;
+            mainImage = cloudUrl || req.file.filename;
         }
 
         // Xử lý danh sách nhiều màu sắc
@@ -506,18 +516,29 @@ export const postEditProduct = async (req, res) => {
             updateData.video_sanpham = '';
         }
 
+        const useCloud = isCloudinaryConfigured();
         if (req.files) {
             if (req.files.hinh_anh && req.files.hinh_anh.length > 0) {
-                updateData.hinh_anh = req.files.hinh_anh[0].filename;
+                const f = req.files.hinh_anh[0];
+                const cloudUrl = useCloud ? await uploadFileToCloudinary(f.path, 'chauanh/products', 'image') : null;
+                updateData.hinh_anh = cloudUrl || f.filename;
             }
             if (req.files.hinh_anh_phu && req.files.hinh_anh_phu.length > 0) {
-                pushData.hinh_anh_phu = { $each: req.files.hinh_anh_phu.map(f => f.filename) };
+                const newGallery = [];
+                for (const f of req.files.hinh_anh_phu) {
+                    const cloudUrl = useCloud ? await uploadFileToCloudinary(f.path, 'chauanh/products', 'image') : null;
+                    newGallery.push(cloudUrl || f.filename);
+                }
+                pushData.hinh_anh_phu = { $each: newGallery };
             }
             if (req.files.video_sanpham && req.files.video_sanpham.length > 0) {
-                updateData.video_sanpham = 'videos/' + req.files.video_sanpham[0].filename;
+                const f = req.files.video_sanpham[0];
+                const cloudUrl = useCloud ? await uploadFileToCloudinary(f.path, 'chauanh/videos', 'video') : null;
+                updateData.video_sanpham = cloudUrl || ('videos/' + f.filename);
             }
         } else if (req.file) {
-            updateData.hinh_anh = req.file.filename;
+            const cloudUrl = useCloud ? await uploadFileToCloudinary(req.file.path, 'chauanh/products', 'image') : null;
+            updateData.hinh_anh = cloudUrl || req.file.filename;
         }
 
         const updateQuery = { $set: updateData };

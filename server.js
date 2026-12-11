@@ -26,6 +26,7 @@ import adminRoutes from './admin/routes/adminRoutes.js';
 import apiRoutes from './routes/api.js';
 import { createTransporter, getActiveMailProvider } from './utils/sendEmail.js';
 import { getActiveSeasonalTheme } from './utils/seasonalTheme.js';
+import { isCloudinaryConfigured, resolveMediaUrl } from './config/cloudinary.js';
 
 // Cấu hình môi trường & đường dẫn thư mục gốc
 dotenv.config();
@@ -84,8 +85,22 @@ app.use(globalLimiter);
 app.use(sanitizeNoSQL);
 
 // 4. Cấu hình các thư mục file tĩnh (KHÔNG public /node_modules để tránh lộ phiên bản thư viện)
+// Hỗ trợ tương thích ngược 100% nếu bất kỳ giao diện nào ghép /content/ trước URL Cloudinary https://...
+app.use('/content', (req, res, next) => {
+    const rawUrl = req.url || '';
+    if (rawUrl.startsWith('/https://') || rawUrl.startsWith('/http://')) {
+        return res.redirect(301, rawUrl.slice(1));
+    }
+    next();
+});
 app.use('/content', express.static(path.join(__dirname, 'content'), { dotfiles: 'deny' }));
 app.use('/public', express.static(path.join(__dirname, 'public'), { dotfiles: 'deny' }));
+
+// Helper mediaUrl toàn cục cho mọi template EJS (hỗ trợ cả Cloudinary HTTPS lẫn file cục bộ /content/)
+app.use((req, res, next) => {
+    res.locals.mediaUrl = resolveMediaUrl;
+    next();
+});
 
 // 5. Cấu hình Quản lý Phiên (Session) lưu trữ trực tiếp vào MongoDB (Cookie bảo mật chuẩn Hosting HTTPS)
 const sessionSecret = process.env.SESSION_SECRET || 'chauanh_luxury_secret_session_2026_change_me';
@@ -227,6 +242,7 @@ app.listen(PORT, () => {
     console.log(`🛍️ Giao diện mua hàng: http://localhost:${PORT}`);
     console.log(`🔐 Quản trị viên (Admin): http://localhost:${PORT}/admin`);
     console.log(`🍃 Đã kết nối cơ sở dữ liệu MongoDB: ${maskMongoUri(mongoUri)}`);
+    console.log(`☁️ [Cloudinary] Lưu trữ ảnh/video đám mây: ${isCloudinaryConfigured() ? 'ĐÃ KÍCH HOẠT (Vĩnh viễn)' : 'Chưa cấu hình (đang dùng thư mục /content cục bộ)'}`);
 
     // Kiểm tra kênh gửi email đang hoạt động (ưu tiên HTTPS API trên Render, SMTP khi chạy local)
     const mailProvider = getActiveMailProvider();
