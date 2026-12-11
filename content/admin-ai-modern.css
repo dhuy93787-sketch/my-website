@@ -70,7 +70,6 @@ h1, h2, .font-serif {
     background: linear-gradient(180deg, #540C18 0%, #440913 55%, #32060E 100%);
     border-right: 1px solid rgba(255, 255, 255, 0.08);
     box-shadow: 6px 0 30px rgba(59, 8, 17, 0.18);
-    position: relative;
     overflow: hidden;
 }
 
@@ -123,4 +122,56 @@ h1, h2, .font-serif {
 
 .custom-scrollbar::-webkit-scrollbar-track {
     background: transparent;
+}
+
+/* ===== MOBILE & TABLET ADMIN RESPONSIVE POLISH ===== */
+.overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 767px) {
+    .glass-panel {
+        border-radius: 1rem;
+    }
+
+    main .glass-panel.p-6 {
+        padding: 1rem !important;
+    }
+
+    main h2 {
+        font-size: 1.2rem !important;
+        line-height: 1.35 !important;
+    }
+
+    main table th {
+        white-space: nowrap;
+        padding: 0.7rem 0.65rem !important;
+        font-size: 0.65rem !important;
+    }
+
+    main table td {
+        padding: 0.7rem 0.65rem !important;
+        font-size: 0.74rem !important;
+    }
+
+    /* Chống zoom tự động trên iOS khi bấm vào ô input/select */
+    input[type="text"],
+    input[type="number"],
+    input[type="email"],
+    input[type="password"],
+    input[type="date"],
+    select,
+    textarea {
+        font-size: 16px;
+    }
+
+    /* Giữ nguyên font nhỏ gọn cho input tìm kiếm / chat có class text-xs */
+    #admin-ai-input {
+        font-size: 14px !important;
+    }
+}
+
+/* Safe area cho thanh điều hướng dưới cùng trên iPhone có thanh home indicator */
+.mobile-admin-bottom-nav {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
 }

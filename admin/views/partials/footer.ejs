@@ -1,21 +1,51 @@
         </main>
+
+        <!-- THANH ĐIỀU HƯỚNG NHANH DƯỚI CÙNG CHO ĐIỆN THOẠI (CHUẨN APP MOBILE) -->
+        <nav class="lg:hidden mobile-admin-bottom-nav fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-neutral-200 shadow-[0_-4px_20px_rgba(0,0,0,0.05)]" aria-label="Điều hướng nhanh điện thoại">
+            <div class="grid grid-cols-5 h-14">
+                <a href="/admin/dashboard" class="flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition <%= (typeof activeTab !== 'undefined' && activeTab === 'dashboard') ? 'text-[#6E1423]' : 'text-neutral-500' %>">
+                    <i class="fa-solid fa-chart-pie text-[15px]"></i>
+                    <span>Tổng quan</span>
+                </a>
+                <a href="/admin/products" class="flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition <%= (typeof activeTab !== 'undefined' && activeTab === 'products') ? 'text-[#6E1423]' : 'text-neutral-500' %>">
+                    <i class="fa-solid fa-shirt text-[15px]"></i>
+                    <span>Sản phẩm</span>
+                </a>
+                <a href="/admin/orders" class="relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition <%= (typeof activeTab !== 'undefined' && activeTab === 'orders') ? 'text-[#6E1423]' : 'text-neutral-500' %>">
+                    <i class="fa-solid fa-bag-shopping text-[15px]"></i>
+                    <span>Đơn hàng</span>
+                    <% if (typeof newOrdersCount !== 'undefined' && newOrdersCount > 0) { %>
+                        <span class="absolute top-1.5 right-3 min-w-[15px] h-[15px] px-1 rounded-full bg-[#6E1423] text-white text-[9px] font-bold flex items-center justify-center"><%= newOrdersCount %></span>
+                    <% } %>
+                </a>
+                <a href="/admin/shipping" class="flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition <%= (typeof activeTab !== 'undefined' && activeTab === 'shipping') ? 'text-[#6E1423]' : 'text-neutral-500' %>">
+                    <i class="fa-solid fa-truck-fast text-[15px]"></i>
+                    <span>Vận chuyển</span>
+                </a>
+                <button type="button" onclick="toggleAdminSidebar(true)" class="flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-neutral-500 hover:text-[#6E1423] cursor-pointer">
+                    <i class="fa-solid fa-grid-2 fa-bars text-[15px]"></i>
+                    <span>Thêm</span>
+                </button>
+            </div>
+        </nav>
     </div>
 </div>
 
 <!-- ===== TRỢ LÝ AI QUẢN TRỊ CHÂU ANH (TÌM SẢN PHẨM QUA HÌNH ẢNH & MÀU SẮC TRỰC TIẾP) ===== -->
 <button type="button" id="admin-ai-launcher" onclick="toggleAdminAiChat()"
         title="Trợ lý AI Admin — Báo cáo doanh thu, tỉnh/sản phẩm bán chạy & tìm mẫu qua ảnh"
-        class="fixed bottom-6 right-6 z-50 group flex items-center gap-2.5 pl-3.5 pr-4 py-2.5 rounded-full bg-gradient-to-r from-[#6E1423] to-[#540C18] hover:from-[#821B2C] hover:to-[#6E1423] text-white text-xs font-semibold shadow-2xl border-2 border-white hover:scale-105 active:scale-95 transition-all cursor-pointer">
-    <span class="relative flex h-2.5 w-2.5">
+        class="fixed bottom-[70px] right-3.5 lg:bottom-6 lg:right-6 z-40 group flex items-center gap-2 px-3.5 py-2.5 lg:pl-3.5 lg:pr-4 rounded-full bg-gradient-to-r from-[#6E1423] to-[#540C18] hover:from-[#821B2C] hover:to-[#6E1423] text-white text-xs font-semibold shadow-xl border-2 border-white hover:scale-105 active:scale-95 transition-all cursor-pointer">
+    <span class="relative flex h-2 w-2 lg:h-2.5 lg:w-2.5">
         <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75"></span>
-        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
+        <span class="relative inline-flex rounded-full h-2 w-2 lg:h-2.5 lg:w-2.5 bg-emerald-400"></span>
     </span>
     <i class="fa-solid fa-robot text-sm"></i>
-    <span class="tracking-wide">Trợ lý AI Admin</span>
+    <span class="tracking-wide hidden sm:inline">Trợ lý AI Admin</span>
+    <span class="tracking-wide sm:hidden">AI</span>
 </button>
 
 <div id="admin-ai-chatbox"
-     class="fixed bottom-20 right-6 z-50 w-[calc(100vw-2rem)] sm:w-[420px] h-[580px] max-h-[80vh] bg-white rounded-2xl shadow-2xl border border-neutral-200 flex flex-col overflow-hidden opacity-0 pointer-events-none translate-y-4 scale-95 transition-all duration-300"
+     class="fixed inset-x-3 bottom-[74px] sm:inset-x-auto sm:right-6 lg:bottom-20 z-50 sm:w-[420px] h-[72dvh] sm:h-[580px] max-h-[80dvh] bg-white rounded-2xl shadow-2xl border border-neutral-200 flex flex-col overflow-hidden opacity-0 pointer-events-none translate-y-4 scale-95 transition-all duration-300"
      role="dialog" aria-label="Trợ lý AI Quản trị Châu Anh">
 
     <!-- Header -->
