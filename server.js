@@ -27,6 +27,7 @@ import apiRoutes from './routes/api.js';
 import { createTransporter, getActiveMailProvider } from './utils/sendEmail.js';
 import { getActiveSeasonalTheme } from './utils/seasonalTheme.js';
 import { isCloudinaryConfigured, resolveMediaUrl } from './config/cloudinary.js';
+import { repairCorruptedProductTranslations } from './utils/translateToEn.js';
 
 // Cấu hình môi trường & đường dẫn thư mục gốc
 dotenv.config();
@@ -249,6 +250,9 @@ app.listen(PORT, () => {
     console.log(`🔐 Quản trị viên (Admin): http://localhost:${PORT}/admin`);
     console.log(`🍃 Đã kết nối cơ sở dữ liệu MongoDB: ${maskMongoUri(mongoUri)}`);
     console.log(`☁️ [Cloudinary] Lưu trữ ảnh/video đám mây: ${isCloudinaryConfigured() ? 'ĐÃ KÍCH HOẠT (Vĩnh viễn)' : 'Chưa cấu hình (đang dùng thư mục /content cục bộ)'}`);
+
+    // Tự động dọn sạch và dịch lại các sản phẩm từng bị dính thông báo lỗi MYMEMORY WARNING trong MongoDB
+    repairCorruptedProductTranslations();
 
     // Kiểm tra kênh gửi email đang hoạt động (ưu tiên HTTPS API trên Render, SMTP khi chạy local)
     const mailProvider = getActiveMailProvider();

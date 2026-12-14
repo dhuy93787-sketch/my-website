@@ -1,7 +1,7 @@
 import Product from '../../models/sanPham.js';
 import Category from '../../models/danhMuc.js';
 import StockHistory from '../../models/khoHang.js';
-import { translateTextToEn } from '../../utils/translateToEn.js';
+import { translateTextToEn, cleanTranslationText } from '../../utils/translateToEn.js';
 import { isCloudinaryConfigured, uploadFileToCloudinary } from '../../config/cloudinary.js';
 
 const VN_NON_WORD = '[^a-zA-Z0-9àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđĐ]';
@@ -366,13 +366,11 @@ export const postAddProduct = async (req, res) => {
 
         const newId = Date.now();
 
-        // Tự động dịch tên & mô tả sang tiếng Anh khi thêm sản phẩm mới
-        const finalTenEn = (ten_sanpham_en && ten_sanpham_en.trim())
-            ? ten_sanpham_en.trim()
-            : await translateTextToEn(ten_sanpham);
-        const finalMoTaEn = (mo_ta_en && mo_ta_en.trim())
-            ? mo_ta_en.trim()
-            : (mo_ta && mo_ta.trim() ? await translateTextToEn(mo_ta) : '');
+        // Tự động dịch tên & mô tả sang tiếng Anh khi thêm sản phẩm mới (bỏ qua nếu dính chuỗi lỗi dịch)
+        const cleanedTenEn = cleanTranslationText(ten_sanpham_en);
+        const cleanedMoTaEn = cleanTranslationText(mo_ta_en);
+        const finalTenEn = cleanedTenEn || await translateTextToEn(ten_sanpham);
+        const finalMoTaEn = cleanedMoTaEn || (mo_ta && mo_ta.trim() ? await translateTextToEn(mo_ta) : '');
 
         await Product.create({
             _id: newId,
@@ -432,6 +430,8 @@ export const getEditProduct = async (req, res) => {
         const categories = await Category.find({}).lean();
 
         if (!product) return res.redirect('/admin/products');
+        product.ten_sanpham_en = cleanTranslationText(product.ten_sanpham_en);
+        product.mo_ta_en = cleanTranslationText(product.mo_ta_en);
 
         res.render('suaSanPham', {
             title: `Chỉnh Sửa: ${product.ten_sanpham} — Châu Anh`,
@@ -484,13 +484,11 @@ export const postEditProduct = async (req, res) => {
         if (colorArray.length === 0) colorArray = ['Đen'];
         const formattedMauSac = colorArray.join(', ');
 
-        // Tự động dịch sang tiếng Anh nếu chưa nhập bản tiếng Anh
-        const finalTenEn = (ten_sanpham_en && ten_sanpham_en.trim())
-            ? ten_sanpham_en.trim()
-            : await translateTextToEn(ten_sanpham);
-        const finalMoTaEn = (mo_ta_en && mo_ta_en.trim())
-            ? mo_ta_en.trim()
-            : (mo_ta && mo_ta.trim() ? await translateTextToEn(mo_ta) : '');
+        // Tự động dịch sang tiếng Anh nếu chưa nhập hoặc bản cũ từng bị dính lỗi MyMemory
+        const cleanedTenEn = cleanTranslationText(ten_sanpham_en);
+        const cleanedMoTaEn = cleanTranslationText(mo_ta_en);
+        const finalTenEn = cleanedTenEn || await translateTextToEn(ten_sanpham);
+        const finalMoTaEn = cleanedMoTaEn || (mo_ta && mo_ta.trim() ? await translateTextToEn(mo_ta) : '');
 
         const updateData = {
             ten_sanpham,

@@ -6,7 +6,7 @@ import Category from '../models/danhMuc.js';
 import Comment from '../models/binhLuan.js';
 import Order from '../models/donHang.js';
 import StockHistory from '../models/khoHang.js';
-import { ensureProductsTranslatedEn, translateTextToEn } from '../utils/translateToEn.js';
+import { ensureProductsTranslatedEn, translateTextToEn, isCorruptedTranslation, cleanTranslationText } from '../utils/translateToEn.js';
 import { isCloudinaryConfigured, uploadBase64ToCloudinary } from '../config/cloudinary.js';
 
 const __spFilename = fileURLToPath(import.meta.url);
@@ -240,6 +240,14 @@ export const getProductDetail = async (req, res) => {
             Comment.find({ sanpham_id: product._id, trang_thai: 1 }).sort({ created_at: -1 }).lean(),
             Category.findOne({ _id: product.danhmuc_id }).lean()
         ]);
+
+        // Nếu sản phẩm từng bị dính chuỗi lỗi dịch MYMEMORY WARNING thì làm sạch & tự phục hồi ngay
+        if (isCorruptedTranslation(product.ten_sanpham_en) || isCorruptedTranslation(product.mo_ta_en)) {
+            await ensureProductsTranslatedEn(product, true);
+        } else {
+            product.ten_sanpham_en = cleanTranslationText(product.ten_sanpham_en);
+            product.mo_ta_en = cleanTranslationText(product.mo_ta_en);
+        }
 
         const isEn = res.locals.lang === 'en';
         if (isEn) {

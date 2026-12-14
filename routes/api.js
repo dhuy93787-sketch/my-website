@@ -3,6 +3,7 @@ import * as productController from '../controllers/sanPhamController.js';
 import * as cartController from '../controllers/gioHangController.js';
 import Coupon from '../models/khuyenMai.js';
 import { aiLimiter, apiLimiter } from '../middlewares/securityMiddleware.js';
+import { translateTextToEn } from '../utils/translateToEn.js';
 
 const router = express.Router();
 router.use(apiLimiter);
@@ -83,45 +84,21 @@ router.all('/translate', async (req, res) => {
             return res.json({ success: true, translation: '' });
         }
 
-        let translated = '';
+        let translated = await translateTextToEn(text);
 
-        // Phương án 1: Gọi Google Translate API
-        try {
-            const gRes = await fetch(`https://translate.googleapis.com/translate_a/t?client=dict-chrome-ex&sl=vi&tl=en&q=${encodeURIComponent(text)}`);
-            const gData = await gRes.json();
-            if (Array.isArray(gData) && gData[0]) {
-                translated = typeof gData[0] === 'string' ? gData[0] : (gData[0][0] || '');
-            }
-        } catch (e) {
-            console.warn('Google Translate API error:', e.message);
-        }
-
-        // Phương án dự phòng 2: Gọi MyMemory Translation API
-        if (!translated) {
-            try {
-                const mRes = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=vi|en`);
-                const mData = await mRes.json();
-                if (mData?.responseData?.translatedText) {
-                    translated = mData.responseData.translatedText;
-                }
-            } catch (e) {
-                console.warn('MyMemory fallback error:', e.message);
-            }
-        }
-
-        // Định dạng chữ hoa đầu từ (Title Case) cho bản dịch tiếng Anh
-        if (translated) {
+        // Chỉ định dạng Title Case cho tên sản phẩm ngắn 1 dòng; giữ nguyên xuống dòng cho mô tả dài
+        if (translated && !translated.includes('\n') && translated.length <= 80) {
             translated = translated
-                .split(' ')
+                .split(/\s+/)
                 .filter(Boolean)
                 .map(w => w.charAt(0).toUpperCase() + w.slice(1))
                 .join(' ');
         }
 
         return res.json({
-            success: true,
+            success: Boolean(translated),
             original: text,
-            translation: translated || text
+            translation: translated || ''
         });
     } catch (error) {
         console.error('Lỗi khi dịch thuật:', error);

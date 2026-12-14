@@ -194,7 +194,7 @@
                 </h1>
                 <% if (lang === 'en') { %>
                     <p class="text-xs text-slate-400 font-medium"><%= product.ten_sanpham %></p>
-                <% } else if (product.ten_sanpham_en) { %>
+                <% } else if (product.ten_sanpham_en && product.ten_sanpham_en !== product.ten_sanpham && !/mymemory\s*warning|you used all available free translations/i.test(product.ten_sanpham_en)) { %>
                     <p class="text-sm text-slate-400 italic"><%= product.ten_sanpham_en %></p>
                 <% } %>
 
