@@ -53,6 +53,12 @@ app.use(helmet({
     hsts: isProduction ? { maxAge: 31536000, includeSubDomains: true } : false
 }));
 
+// Endpoint Health-check siêu nhẹ (giữ Render không ngủ đông, đặt trước CORS/RateLimit/Session để không tốn tải MongoDB)
+app.get('/health', (req, res) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.status(200).json({ status: 'ok', uptime: Math.floor(process.uptime()) });
+});
+
 // 2. Cấu hình CORS chặt chẽ theo danh sách tên miền được phép
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
     .split(',')
@@ -257,5 +263,36 @@ app.listen(PORT, () => {
         console.log(`📧 [Mailer] Đang dùng kênh gửi mail HTTPS siêu tốc: ${mailProvider.toUpperCase()} (Port 443)`);
     } else {
         console.warn('⚠️ [Mailer] Chưa cấu hình kênh gửi email.');
+    }
+
+    // Tự động giữ máy chủ Render thức 24/7 (tự ping mỗi 13 phút qua URL công khai để tránh ngủ đông sau 15 phút)
+    const keepAliveUrls = [...new Set(
+        [process.env.RENDER_EXTERNAL_URL, process.env.SITE_URL]
+            .map(u => (u || '').trim().replace(/\/+$/, ''))
+            .filter(u => u.startsWith('https://') || u.startsWith('http://'))
+    )];
+
+    if (isProduction && keepAliveUrls.length > 0) {
+        const PING_INTERVAL_MS = 13 * 60 * 1000; // 13 phút
+        console.log(`⏰ [Keep-Alive 24/7] Đã bật giữ máy chủ thức 24/7 (13 phút/lần): ${keepAliveUrls.map(u => `${u}/health`).join(', ')}`);
+
+        const pingTimer = setInterval(async () => {
+            for (const baseUrl of keepAliveUrls) {
+                try {
+                    const controller = new AbortController();
+                    const timeout = setTimeout(() => controller.abort(), 10000);
+                    await fetch(`${baseUrl}/health`, {
+                        method: 'GET',
+                        headers: { 'User-Agent': 'ChauAnh-KeepAlive/1.0' },
+                        signal: controller.signal
+                    });
+                    clearTimeout(timeout);
+                } catch (err) {
+                    console.warn(`⚠️ [Keep-Alive] Không thể ping ${baseUrl}/health:`, err.message);
+                }
+            }
+        }, PING_INTERVAL_MS);
+
+        if (pingTimer.unref) pingTimer.unref();
     }
 });
