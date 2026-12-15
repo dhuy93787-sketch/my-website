@@ -19,7 +19,7 @@ const resolveBaseUrl = (req) => {
     const proto = forwardedProto || req?.protocol || 'https';
 
     if (reqHost && !reqHost.includes('localhost') && !reqHost.includes('127.0.0.1')) {
-        const finalProto = reqHost.endsWith('.onrender.com') ? 'https' : proto;
+        const finalProto = (reqHost.endsWith('.onrender.com') || reqHost.endsWith('chauanh.store') || process.env.RENDER) ? 'https' : proto;
         return `${finalProto}://${reqHost}`.replace(/\/$/, '');
     }
 

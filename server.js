@@ -60,28 +60,47 @@ app.get('/health', (req, res) => {
     res.status(200).json({ status: 'ok', uptime: Math.floor(process.uptime()) });
 });
 
-// 2. Cấu hình CORS chặt chẽ theo danh sách tên miền được phép
-const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
-    .split(',')
-    .map(o => o.trim())
-    .filter(Boolean);
-if (process.env.SITE_URL) allowedOrigins.push(process.env.SITE_URL.trim());
+// 2. Cấu hình CORS chặt chẽ theo danh sách tên miền được phép & cho phép mọi request Same-Origin (cùng Host)
+const allowedOrigins = new Set(
+    [
+        ...(process.env.ALLOWED_ORIGINS || '').split(','),
+        process.env.SITE_URL || '',
+        process.env.BASE_URL || '',
+        process.env.RENDER_EXTERNAL_URL || '',
+        'https://chauanh.store',
+        'https://www.chauanh.store'
+    ]
+        .map(o => o.trim().replace(/\/+$/, '').toLowerCase())
+        .filter(Boolean)
+);
 
-app.use(cors({
-    origin: (origin, callback) => {
-        // Cho phép same-origin / server-to-server / webhook PayOS (không có header Origin)
-        if (!origin) return callback(null, true);
-        if (
-            allowedOrigins.includes(origin) ||
-            origin.endsWith('.onrender.com') ||
-            origin.startsWith('http://localhost:') ||
-            origin.startsWith('http://127.0.0.1:')
-        ) {
-            return callback(null, true);
-        }
-        return callback(new Error('Nguồn truy cập (CORS) không được phép.'));
-    },
-    credentials: true
+app.use(cors((req, callback) => {
+    const origin = req.header('Origin');
+    // Cho phép request không kèm Origin (GET thông thường, server-to-server, webhook PayOS/GHN)
+    if (!origin) {
+        return callback(null, { origin: true, credentials: true });
+    }
+
+    const normalizedOrigin = origin.trim().replace(/\/+$/, '').toLowerCase();
+    let isSameHost = false;
+    try {
+        const originHost = new URL(origin).host.toLowerCase();
+        const reqHost = (req.get('host') || '').toLowerCase();
+        isSameHost = Boolean(originHost && reqHost && originHost === reqHost);
+    } catch (_) {}
+
+    if (
+        isSameHost ||
+        allowedOrigins.has(normalizedOrigin) ||
+        normalizedOrigin.endsWith('.chauanh.store') ||
+        normalizedOrigin.endsWith('.onrender.com') ||
+        normalizedOrigin.startsWith('http://localhost:') ||
+        normalizedOrigin.startsWith('http://127.0.0.1:')
+    ) {
+        return callback(null, { origin: true, credentials: true });
+    }
+
+    return callback(new Error(`Nguồn truy cập (CORS) không được phép: ${origin}`));
 }));
 
 // 3. Body Parser, Cookie Parser, Giới hạn tần suất & Chống NoSQL Injection
