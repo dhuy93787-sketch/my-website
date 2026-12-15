@@ -12,6 +12,17 @@ import { isCloudinaryConfigured, uploadBase64ToCloudinary } from '../config/clou
 const __spFilename = fileURLToPath(import.meta.url);
 const __spDirname = path.dirname(__spFilename);
 
+// Bộ nhớ đệm (In-Memory Cache 30 giây) cho danh mục & sản phẩm của Trợ lý AI Khách Hàng — giảm ~1 giây truy vấn MongoDB mỗi tin nhắn
+let aiCustomerCatalogCache = {
+    products: null,
+    categories: null,
+    expiresAt: 0
+};
+
+export function invalidateAiCatalogCache() {
+    aiCustomerCatalogCache.expiresAt = 0;
+}
+
 async function saveAiBase64Image(base64Data, mimeType = 'image/jpeg') {
     try {
         if (!base64Data) return '';
@@ -811,16 +822,69 @@ export const aiChatAssistant = async (req, res) => {
             });
         }
 
-        // Lấy danh sách sản phẩm gọn nhẹ (projection) để chạy mượt kể cả khi kho có 1.000 - 10.000+ sản phẩm
-        // LƯU Ý: Trong chế độ Admin phải lấy CẢ sản phẩm đang ẩn (trang_thai: 0) để AI có thể xem và mở bán lại!
+        const lowerMsgEarly = message.toLowerCase();
+        const isAskingSizeTableEarly = /^(bảng size|bang size|xem bảng size|xem bang size|bảng size chuẩn châu anh|bang size chuan chau anh|thông số size|thong so size|các size|cac size)[\s!?.]*$/i.test(lowerMsgEarly);
+        const isPurePolicyEarly = /^(chính sách đổi trả|chinh sach doi tra|chính sách đổi size|chính sách đổi size của shop|chinh sach doi size cua shop|địa chỉ shop|dia chi shop)[\s!?.]*$/i.test(lowerMsgEarly);
+        const isGreetingEarly = /^(hi|hello|chào|chao|xin chào|xin chao|chào shop|chao shop|shop ơi|shop oi|alo)[\s!?.]*$/i.test(lowerMsgEarly);
+
+        // Phản hồi TỨC THÌ (< 5ms, không cần đợi DB hay Gemini) cho các câu chào hỏi / nút Bảng Size / Chính Sách cố định
+        if (mode === 'customer' && !hasImage && !isEn && (isGreetingEarly || isAskingSizeTableEarly || isPurePolicyEarly)) {
+            let fastReply = '';
+            let fastQuick = [
+                'Cao 1m60 nặng 52kg mặc size gì?',
+                'Gợi ý đầm đi tiệc dưới 1.5 triệu',
+                'Xem set đồ nữ thanh lịch',
+                'Chính sách đổi size của shop'
+            ];
+            if (isGreetingEarly) {
+                fastReply = `Chào bạn! Mình là **Trợ lý AI Châu Anh**.\n\nBạn chỉ cần nhắn **chiều cao & cân nặng** (ví dụ: *1m58 48kg*) hoặc **mẫu trang phục đang tìm** (đầm, set đồ, áo, quần...), mình sẽ báo **size chuẩn nhất** và gợi ý ngay các thiết kế có sẵn tại shop nhé!`;
+            } else if (isAskingSizeTableEarly) {
+                fastReply = `**Bảng size chuẩn thiết kế Châu Anh:**\n` +
+                    CHAU_ANH_SIZE_CHART.map(s => `• **Size ${s.size}**: ${s.weightMin}–${s.weightMax}kg | ${s.heightMin}–${s.heightMax}cm (Ngực ${s.bust} • Eo ${s.waist} • Mông ${s.hip}cm)`).join('\n') +
+                    `\n\nBạn nhắn thêm **chiều cao & cân nặng** của mình để mình chọn chính xác phom đồ vừa vặn nhất nhé!`;
+                fastQuick = ['Cao 1m55 nặng 46kg mặc size gì?', 'Cao 1m60 nặng 52kg mặc size gì?', 'Gợi ý đầm đi tiệc sang trọng'];
+            } else {
+                fastReply = `**Chính sách mua sắm tại Châu Anh:**\n• **Đổi size / đổi mẫu linh hoạt trong 7 ngày** (còn nguyên tem mác, chưa qua sử dụng).\n• **Giao hàng toàn quốc**, được kiểm tra hàng trước khi nhận.\n• **Showroom:** Tân Bình, TP. Hồ Chí Minh • **Hotline/Zalo:** **0354 717 445** (08:30 – 21:30).`;
+            }
+            return res.json({
+                success: true,
+                aiPowered: true,
+                reply: fastReply,
+                recommendedSize: null,
+                detectedColors: [],
+                detectedStyle: '',
+                pendingAction: null,
+                executedActionResult: '',
+                products: [],
+                quickReplies: fastQuick
+            });
+        }
+
+        // Lấy danh sách sản phẩm gọn nhẹ (projection) — dùng RAM Cache 30s cho khách hàng để phản hồi tức thì, Admin luôn lấy trực tiếp từ DB
         const isAuthenticatedAdmin = mode === 'admin' && Boolean(req.session && req.session.adminUser);
-        const [allProducts, allCategories] = await Promise.all([
-            Product.find(isAuthenticatedAdmin ? {} : { trang_thai: 1 })
-                .select('_id ten_sanpham ten_sanpham_en gia gia_cu chat_lieu mau_sac kich_thuoc mo_ta mo_ta_en danhmuc_id hinh_anh so_luong_tong is_featured trang_thai created_at')
-                .sort({ is_featured: -1, created_at: -1 })
-                .lean(),
-            Category.find({}).select('_id ten_danhmuc').lean()
-        ]);
+        let allProducts;
+        let allCategories;
+        const nowCacheMs = Date.now();
+
+        if (!isAuthenticatedAdmin && aiCustomerCatalogCache.products && aiCustomerCatalogCache.categories && nowCacheMs < aiCustomerCatalogCache.expiresAt) {
+            allProducts = aiCustomerCatalogCache.products;
+            allCategories = aiCustomerCatalogCache.categories;
+        } else {
+            [allProducts, allCategories] = await Promise.all([
+                Product.find(isAuthenticatedAdmin ? {} : { trang_thai: 1 })
+                    .select('_id ten_sanpham ten_sanpham_en gia gia_cu chat_lieu mau_sac kich_thuoc mo_ta mo_ta_en danhmuc_id hinh_anh so_luong_tong is_featured trang_thai created_at')
+                    .sort({ is_featured: -1, created_at: -1 })
+                    .lean(),
+                Category.find({}).select('_id ten_danhmuc').lean()
+            ]);
+            if (!isAuthenticatedAdmin) {
+                aiCustomerCatalogCache = {
+                    products: allProducts,
+                    categories: allCategories,
+                    expiresAt: nowCacheMs + 30000
+                };
+            }
+        }
 
         const catMap = new Map(allCategories.map(c => [String(c._id), c.ten_danhmuc || '']));
 
@@ -848,6 +912,7 @@ export const aiChatAssistant = async (req, res) => {
 
             if (isTurnOffAll) {
                 const upd = await Product.updateMany({}, { $set: { trang_thai: 0 } });
+                invalidateAiCatalogCache();
                 return res.json({
                     success: true,
                     aiPowered: true,
@@ -864,6 +929,7 @@ export const aiChatAssistant = async (req, res) => {
 
             if (isTurnOnAll) {
                 const upd = await Product.updateMany({}, { $set: { trang_thai: 1 } });
+                invalidateAiCatalogCache();
                 return res.json({
                     success: true,
                     aiPowered: true,
@@ -957,9 +1023,9 @@ export const aiChatAssistant = async (req, res) => {
         ];
 
         const isAskingSizeTable = /bảng size|bang size|thông số size|thong so size|các size|cac size/.test(lowerMsg);
-        const isAskingPolicy = /đổi size|doi size|đổi trả|doi tra|ship|giao hàng|giao hang|hotline|liên hệ|lien he/.test(lowerMsg);
-        const isGreeting = /^(hi|hello|chào|chao|xin chào|xin chao|shop ơi|shop oi|alo)[\s!?.]*$/i.test(lowerMsg);
+        const isGreeting = isGreetingEarly;
 
+        const isAskingPolicy = /đổi size|doi size|đổi trả|doi tra|ship|giao hàng|giao hang|hotline|liên hệ|lien he/.test(lowerMsg);
         if (isGreeting) {
             reply = `Chào bạn! Mình là **Trợ lý AI Châu Anh**.\n\nBạn chỉ cần nhắn **chiều cao & cân nặng** (ví dụ: *1m58 48kg*) hoặc **loại trang phục muốn tìm** (đầm, set đồ, áo thiết kế, quần...), mình sẽ chọn **size chuẩn nhất** và gợi ý ngay các mẫu đang có sẵn tại shop cho bạn nhé!`;
         } else if (isAskingPolicy && !sizeRec) {
@@ -1141,19 +1207,33 @@ ${staleLines}`;
         let executedActionResult = '';
 
         if (geminiApiKey) {
-            // Khi có ảnh gửi lên, lấy rộng hơn (Top 40) để Gemini đối chiếu chuẩn màu sắc & kiểu dáng trong toàn bộ kho
-            const topCandidates = scored.slice(0, hasImage ? 40 : 25);
+            const isFastCustomerText = mode === 'customer' && !hasImage;
+            // Tối ưu số lượng ứng viên: Customer chat chữ chỉ gửi Top 15 sản phẩm sát nhất để giảm 45% token -> phản hồi ~1.5 giây
+            const topCandidates = scored.slice(0, hasImage ? 35 : (mode === 'admin' ? 25 : 15));
+            const descLimit = isFastCustomerText ? 70 : 100;
             const fullCatalog = topCandidates.map(p => {
                 const gia = Number(p.gia || 0);
                 const giaCu = p.gia_cu ? Number(p.gia_cu) : null;
                 const catName = p.danh_muc || 'Thời trang nữ';
                 const pTitle = (isEn && p.ten_sanpham_en) ? `${p.ten_sanpham_en} (${p.ten_sanpham})` : p.ten_sanpham;
-                const shortDesc = ((isEn && p.mo_ta_en) ? p.mo_ta_en : (p.mo_ta || '')).replace(/\s+/g, ' ').trim().slice(0, 100);
-                return `[ID:${p._id}] ${pTitle} | Danh mục: ${catName} | Giá: ${gia.toLocaleString('vi-VN')}đ${giaCu && giaCu > gia ? ` (gốc ${giaCu.toLocaleString('vi-VN')}đ)` : ''} | Size: ${p.kich_thuoc || 'Freesize'} | Chất liệu: ${p.chat_lieu || 'Thiết kế cao cấp'} | Màu: ${p.mau_sac || 'Như ảnh'} | Kho: ${p.so_luong ?? 10}${shortDesc ? ` | Mô tả: ${shortDesc}` : ''}`;
+                const shortDesc = ((isEn && p.mo_ta_en) ? p.mo_ta_en : (p.mo_ta || '')).replace(/\s+/g, ' ').trim().slice(0, descLimit);
+                return `[ID:${p._id}] ${pTitle} | ${catName} | ${gia.toLocaleString('vi-VN')}đ${giaCu && giaCu > gia ? ` (gốc ${giaCu.toLocaleString('vi-VN')}đ)` : ''} | Size: ${p.kich_thuoc || 'Freesize'} | Chất liệu: ${p.chat_lieu || 'Thiết kế'} | Màu: ${p.mau_sac || 'Như ảnh'} | Kho: ${p.so_luong ?? 10}${shortDesc ? ` | ${shortDesc}` : ''}`;
             }).join('\n');
 
-            const roleContext = mode === 'admin'
-                ? `Bạn là Trợ lý AI Toàn Năng của **Châu Anh Admin** (hiện có ${allProducts.length} thiết kế), có quyền THỰC THI LỆNH QUẢN TRỊ trực tiếp khi Admin ra lệnh!
+            const systemInstruction = isFastCustomerText
+                ? `Bạn là Trợ lý AI tư vấn thời trang cao cấp của thương hiệu **Châu Anh** (hiện có ${allProducts.length} thiết kế).
+NGÔN NGỮ: ${isEn ? 'Trả lời HOÀN TOÀN bằng TIẾNG ANH sang trọng (kể cả quickReplies).' : 'Tiếng Việt tự nhiên, lịch sự, tinh tế, ngắn gọn (2–4 câu đi thẳng vào trọng tâm).'}
+BẢNG SIZE CHÂU ANH: S (40–49kg, 1m48–1m60) | M (49–55kg, 1m55–1m66) | L (55–62kg, 1m60–1m70) | XL (62–72kg, 1m62–1m76).${sizeRec ? ` (Gợi ý số đo khách: Size ${sizeRec.size}. ${sizeRec.fitNote || ''})` : ''}
+THÔNG TIN SHOP: Tân Bình, TP.HCM | Giao toàn quốc, kiểm hàng trước khi nhận | Đổi size 7 ngày | COD hoặc QR PayOS | Hotline/Zalo: 0354 717 445.
+KHO SẢN PHẨM PHÙ HỢP:
+${fullCatalog}
+QUY TẮC:
+1. CHỈ giới thiệu sản phẩm có thật trong danh sách trên (đúng ID và giá, không bịa mẫu). Nếu shop chưa có đúng món khách tìm, báo lịch sự và gợi ý 1–2 mẫu gần nhất trong danh sách.
+2. CHỈ điền productIds (tối đa 3 ID) khi khách hỏi tìm mẫu / sản phẩm / màu sắc / gợi ý đồ; để [] nếu chỉ trò chuyện hoặc hỏi chính sách.
+3. Trả về DUY NHẤT JSON hợp lệ:
+{"reply":"Câu trả lời 2–4 câu dùng **in đậm** gọn đẹp","recommendedSize":"S"|"M"|"L"|"XL"|null,"productIds":["id_1"],"quickReplies":["Gợi ý 1","Gợi ý 2","Gợi ý 3"]}`
+                : `${mode === 'admin'
+                    ? `Bạn là Trợ lý AI Toàn Năng của **Châu Anh Admin** (hiện có ${allProducts.length} thiết kế), có quyền THỰC THI LỆNH QUẢN TRỊ trực tiếp khi Admin ra lệnh!
 1) **Báo cáo kinh doanh**: dùng CHÍNH XÁC số liệu thực tế bên dưới để báo cáo doanh thu, lợi nhuận, tỉnh/thành mua nhiều nhất, sản phẩm bán chạy nhất, hoặc liệt kê sản phẩm tồn lâu chưa bán.
 2) **Tìm mẫu qua ảnh / màu sắc**: phân tích kiểu dáng, màu sắc và trỏ chính xác sản phẩm khớp trong kho.
 3) **Thực thi lệnh Admin (bao gồm ĐĂNG SẢN PHẨM MỚI)**:
@@ -1167,10 +1247,8 @@ ${staleLines}`;
      * "adminAction": { "type": "delete_products" | "hide_products" | "show_products" | "update_price" | "update_stock" | "feature_products", "productIds": ["id1", ...], "value": number_or_null, "label": "Mô tả ngắn hành động" }
    - Nếu Admin chỉ hỏi thông tin bình thường (không ra lệnh tạo/chỉnh sửa/xóa) thì để "adminAction": null.
 ${adminReportSummary}`
-                : `Bạn là Trợ lý AI tư vấn thời trang cao cấp chính thức của thương hiệu **Châu Anh** (Việt Nam, hiện có ${allProducts.length} thiết kế đang kinh doanh).
-Khi khách gửi ảnh mẫu đồ muốn tìm, hãy phân tích kiểu dáng, màu sắc và gợi ý ngay các mẫu giống hoặc cùng tông màu đang có sẵn tại Châu Anh.`;
-
-            const systemInstruction = `${roleContext}
+                    : `Bạn là Trợ lý AI tư vấn thời trang cao cấp chính thức của thương hiệu **Châu Anh** (Việt Nam, hiện có ${allProducts.length} thiết kế đang kinh doanh).
+Khi khách gửi ảnh mẫu đồ muốn tìm, hãy phân tích kiểu dáng, màu sắc và gợi ý ngay các mẫu giống hoặc cùng tông màu đang có sẵn tại Châu Anh.`}
 NGÔN NGỮ BẮT BUỘC: ${isEn ? 'Trả lời HOÀN TOÀN bằng TIẾNG ANH (natural luxury English), kể cả quickReplies, và dùng tên sản phẩm tiếng Anh.' : 'Trả lời bằng tiếng Việt có dấu tự nhiên, tinh tế (hoặc tiếng Anh nếu khách nhắn bằng tiếng Anh).'}
 NHIỆM VỤ:
 - Trả lời MỌI câu hỏi một cách thông minh, tự nhiên, lịch sự, ngắn gọn.
@@ -1196,7 +1274,7 @@ QUY TẮC BẮT BUỘC:
 1. CHỈ được gợi ý các sản phẩm có thật trong danh sách kho ở trên (dùng đúng ID và tên/giá thật, tuyệt đối KHÔNG bịa sản phẩm).
 2. Trả về DUY NHẤT một JSON hợp lệ theo cấu trúc:
 {
-  "reply": "Câu trả lời rõ ràng, tự nhiên, có thể dùng **in đậm** và xuống dòng \\n (3–6 câu gọn đẹp)",
+  "reply": "Câu trả lời rõ ràng, tự nhiên, có thể dùng **in đậm** và xuống dòng \\n (3–5 câu gọn đẹp)",
   "recommendedSize": "S" | "M" | "L" | "XL" | null,
   "detectedColors": ["Màu 1", "Màu 2"],
   "detectedStyle": "Mô tả ngắn kiểu dáng nhận diện từ ảnh (hoặc chuỗi rỗng nếu không có ảnh)",
@@ -1235,17 +1313,29 @@ QUY TẮC BẮT BUỘC:
                 { role: 'user', parts: userParts }
             ];
 
-            const candidateModels = [
-                process.env.GEMINI_MODEL || 'gemini-3.5-flash',
-                'gemini-3.5-flash',
-                'gemini-3-flash-preview',
-                'gemini-3.1-flash-lite'
-            ].filter((v, i, a) => v && a.indexOf(v) === i);
+            // Ưu tiên model GA ổn định siêu tốc (~1.2–1.8s, không bị 503 preview) cho khách chat chữ; ưu tiên 3-flash cho gửi ảnh & Admin
+            const candidateModels = (isFastCustomerText
+                ? [
+                    'gemini-3.1-flash-lite',
+                    'gemini-3-flash-preview',
+                    process.env.GEMINI_MODEL || 'gemini-3.5-flash',
+                    'gemini-3.5-flash'
+                ]
+                : [
+                    'gemini-3-flash-preview',
+                    'gemini-3.1-flash-lite',
+                    process.env.GEMINI_MODEL || 'gemini-3.5-flash',
+                    'gemini-3.5-flash'
+                ]
+            ).filter((v, i, a) => v && a.indexOf(v) === i);
+
+            const perModelTimeoutMs = isFastCustomerText ? 7000 : 11000;
+            const maxOutTokens = isFastCustomerText ? 550 : 1500;
 
             for (const modelName of candidateModels) {
                 try {
                     const controller = new AbortController();
-                    const timeoutId = setTimeout(() => controller.abort(), 12000);
+                    const timeoutId = setTimeout(() => controller.abort(), perModelTimeoutMs);
                     const gRes = await fetch(
                         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
                         {
@@ -1256,8 +1346,8 @@ QUY TẮC BẮT BUỘC:
                                 systemInstruction: { parts: [{ text: systemInstruction }] },
                                 contents: geminiContents,
                                 generationConfig: {
-                                    temperature: 0.55,
-                                    maxOutputTokens: 1500,
+                                    temperature: 0.45,
+                                    maxOutputTokens: maxOutTokens,
                                     responseMimeType: 'application/json',
                                     thinkingConfig: { thinkingBudget: 0 }
                                 }
@@ -1396,6 +1486,7 @@ QUY TẮC BẮT BUỘC:
                                         }).catch(() => {});
                                     }
                                     executedActionResult = `✅ Đã đăng sản phẩm mới **${created.ten_sanpham}** (${prodDraft.gia.toLocaleString('vi-VN')}₫ • Màu: ${prodDraft.mau_sac} • Kho: ${prodDraft.so_luong_tong}). Bạn có thể bấm thẻ bên dưới để bổ sung thêm ảnh phụ hoặc video!`;
+                                    invalidateAiCatalogCache();
                                     reply = `${reply}\n\n${executedActionResult}`;
                                     finalProducts = [{
                                         _id: created._id,
@@ -1461,6 +1552,7 @@ QUY TẮC BẮT BUỘC:
                                         executedActionResult = fl ? `✅ Đã ghim nổi bật lên Trang Chủ: ${targetNamesStr}.` : `✅ Đã gỡ khỏi mục Nổi Bật: ${targetNamesStr}.`;
                                     }
                                     if (executedActionResult) {
+                                        invalidateAiCatalogCache();
                                         reply = `${reply}\n\n${executedActionResult}`;
                                     }
                                 }

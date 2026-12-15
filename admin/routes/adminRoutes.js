@@ -21,6 +21,7 @@ import StockHistory from '../../models/khoHang.js';
 import User from '../../models/nguoiDung.js';
 import { authLimiter } from '../../middlewares/securityMiddleware.js';
 import { translateTextToEn } from '../../utils/translateToEn.js';
+import { invalidateAiCatalogCache } from '../../controllers/sanPhamController.js';
 
 const router = express.Router();
 
@@ -202,6 +203,7 @@ router.post('/security-2fa', authLimiter, async (req, res) => {
 
 // 13. API Thực Thi Lệnh Quản Trị Trực Tiếp Từ Trợ Lý AI Admin (Chỉ Admin đã xác thực mới gọi được)
 router.post('/ai-execute', async (req, res) => {
+    res.on('finish', () => { if (res.statusCode < 400) invalidateAiCatalogCache(); });
     try {
         const { type, productIds = [], value = null, productData = null } = req.body || {};
 

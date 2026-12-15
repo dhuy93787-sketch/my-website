@@ -2,6 +2,7 @@ import Product from '../../models/sanPham.js';
 import Category from '../../models/danhMuc.js';
 import StockHistory from '../../models/khoHang.js';
 import { translateTextToEn, cleanTranslationText } from '../../utils/translateToEn.js';
+import { invalidateAiCatalogCache } from '../../controllers/sanPhamController.js';
 import { isCloudinaryConfigured, uploadFileToCloudinary } from '../../config/cloudinary.js';
 
 const VN_NON_WORD = '[^a-zA-Z0-9àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđĐ]';
@@ -59,6 +60,7 @@ export const toggleProductStatus = async (req, res) => {
         const nextStatus = product.trang_thai === 1 ? 0 : 1;
         product.trang_thai = nextStatus;
         await product.save();
+        invalidateAiCatalogCache();
 
         const activeCount = await Product.countDocuments({ trang_thai: 1 });
         return res.json({
@@ -411,6 +413,7 @@ export const postAddProduct = async (req, res) => {
             });
         }
 
+        invalidateAiCatalogCache();
         res.redirect('/admin/products');
     } catch (error) {
         console.error('Error adding product:', error);
@@ -549,6 +552,7 @@ export const postEditProduct = async (req, res) => {
             updateQuery
         );
 
+        invalidateAiCatalogCache();
         res.redirect('/admin/products');
     } catch (error) {
         console.error('Error updating product:', error);
@@ -586,6 +590,7 @@ export const deleteProduct = async (req, res) => {
     try {
         const id = req.params.id;
         await Product.deleteOne({ $or: [{ _id: isNaN(id) ? id : Number(id) }, { _id: id }] });
+        invalidateAiCatalogCache();
         res.redirect('/admin/products');
     } catch (error) {
         res.redirect('/admin/products');

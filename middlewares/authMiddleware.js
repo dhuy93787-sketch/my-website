@@ -5,6 +5,13 @@ import User from '../models/nguoiDung.js';
  * Nếu tài khoản đã bị Admin xóa hoặc bị khóa thì lập tức hủy session, không để vào trang 404
  */
 export const validateUserSession = async (req, res, next) => {
+    // Bỏ qua truy vấn kiểm tra User trên mỗi request API/AJAX (như /api/ai-chat, /api/search) để giảm độ trễ MongoDB
+    if (req.path.startsWith('/api/')) {
+        if (req.session && req.session.user) {
+            res.locals.user = req.session.user;
+        }
+        return next();
+    }
     if (req.session && req.session.user) {
         try {
             const userId = req.session.user._id || req.session.user.id;

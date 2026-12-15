@@ -39,11 +39,10 @@ export async function translateTextToEn(rawText) {
     const geminiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
     if (geminiKey) {
         const candidateModels = [...new Set([
+            'gemini-3-flash-preview',
+            'gemini-3.1-flash-lite',
             process.env.GEMINI_MODEL,
-            'gemini-2.5-flash',
-            'gemini-2.0-flash',
-            'gemini-3.5-flash',
-            'gemini-3-flash-preview'
+            'gemini-3.5-flash'
         ].filter(Boolean))];
 
         for (const model of candidateModels) {
