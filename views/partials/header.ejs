@@ -967,8 +967,9 @@
                     imgSrc = '/content/' + imgSrc;
                 }
                 
+                const itemHref = p.url || (p.slug ? `/sanphamchitiet/${p.slug}` : `/sanphamchitiet/${p._id}`);
                 html += `
-                    <a href="/sanphamchitiet/${p._id}" class="search-item" data-index="${idx}">
+                    <a href="${itemHref}" class="search-item" data-index="${idx}">
                         <img src="${imgSrc}" alt="${p.ten_sanpham}" class="search-item-img" onerror="this.src='/content/chauanh_p1_1.jpg'">
                         <div class="flex-1 min-w-0">
                             <h4 class="search-item-title" title="${p.ten_sanpham}">${highlightKeyword(p.ten_sanpham, keyword)}</h4>

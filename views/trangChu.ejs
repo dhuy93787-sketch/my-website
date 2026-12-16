@@ -98,7 +98,7 @@
                 %>
                 <div class="group flex flex-col bg-white">
                     <div class="relative aspect-[3/4] w-full overflow-hidden bg-[#F7F7F7] rounded-lg">
-                        <a href="/sanphamchitiet/<%= product._id %>" class="block w-full h-full">
+                        <a href="<%= productUrl(product) %>" class="block w-full h-full">
                             <img src="/content/<%= product.hinh_anh || 'chauanh_p1_1.jpg' %>"
                                  onerror="this.onerror=null; this.src='/content/chauanh_p1_1.jpg';"
                                  alt="<%= product.ten_sanpham %>"
@@ -124,7 +124,7 @@
                     <% const cardStock = Math.max(0, Number(product.so_luong_tong ?? 0)); %>
                     <div class="pt-3.5 text-center space-y-1">
                         <h3 class="text-[13px] font-medium uppercase tracking-[0.04em] text-neutral-900 line-clamp-1 group-hover:text-[#6E1423] transition-colors">
-                            <a href="/sanphamchitiet/<%= product._id %>"><%= (lang === 'en' && product.ten_sanpham_en) ? product.ten_sanpham_en : product.ten_sanpham %></a>
+                            <a href="<%= productUrl(product) %>"><%= (lang === 'en' && product.ten_sanpham_en) ? product.ten_sanpham_en : product.ten_sanpham %></a>
                         </h3>
                         <div class="flex items-center justify-center gap-2">
                             <span class="text-[13px] font-semibold text-[#6E1423]"><%= formatMoney(product.gia) %></span>
@@ -159,7 +159,7 @@
                 %>
                 <div class="group flex flex-col bg-white">
                     <div class="relative aspect-[3/4] w-full overflow-hidden bg-[#F7F7F7] rounded-lg">
-                        <a href="/sanphamchitiet/<%= product._id %>" class="block w-full h-full">
+                        <a href="<%= productUrl(product) %>" class="block w-full h-full">
                             <img src="/content/<%= product.hinh_anh || 'chauanh_p1_1.jpg' %>"
                                  onerror="this.onerror=null; this.src='/content/chauanh_p1_1.jpg';"
                                  alt="<%= product.ten_sanpham %>"
@@ -187,7 +187,7 @@
                     <% const cardStock = Math.max(0, Number(product.so_luong_tong ?? 0)); %>
                     <div class="pt-3.5 text-center space-y-1">
                         <h3 class="text-[13px] font-medium uppercase tracking-[0.04em] text-neutral-900 line-clamp-1 group-hover:text-[#6E1423] transition-colors">
-                            <a href="/sanphamchitiet/<%= product._id %>"><%= (lang === 'en' && product.ten_sanpham_en) ? product.ten_sanpham_en : product.ten_sanpham %></a>
+                            <a href="<%= productUrl(product) %>"><%= (lang === 'en' && product.ten_sanpham_en) ? product.ten_sanpham_en : product.ten_sanpham %></a>
                         </h3>
                         <div class="flex items-center justify-center gap-2">
                             <span class="text-[13px] font-semibold text-[#6E1423]"><%= formatMoney(product.gia) %></span>

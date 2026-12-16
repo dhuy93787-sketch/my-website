@@ -24,6 +24,7 @@ router.get('/policy', homeController.getPolicy);
 router.get('/sanpham', productController.getProducts);
 router.get('/sanphamchitiet/:id', productController.getProductDetail);
 router.get('/sanphamchitiet', productController.getProductDetail); // Hỗ trợ query params ?id=...
+router.get('/san-pham/:id', productController.getProductDetail);   // Alias chuẩn Boutique tiếng Việt
 router.post('/comment', productController.postComment);
 router.get('/ai-stylist', productController.aiStylist);
 

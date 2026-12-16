@@ -358,7 +358,7 @@
                     <p class="text-xs text-slate-500"><%= t.login_required_desc %></p>
                 </div>
                 <div class="flex gap-2 shrink-0">
-                    <a href="/login?returnTo=<%= encodeURIComponent(currentPath || '/sanphamchitiet/' + product._id) %>"
+                    <a href="/login?returnTo=<%= encodeURIComponent(currentPath || productUrl(product)) %>"
                        class="btn-primary text-xs px-4 py-2">
                         <i class="fa-solid fa-right-to-bracket"></i> <%= t.login %>
                     </a>
@@ -474,14 +474,14 @@
             <% relatedProducts.forEach(rel => { %>
             <div class="product-card">
                 <div class="card-img-wrap aspect-square bg-slate-50">
-                    <a href="/sanphamchitiet/<%= rel._id %>">
+                    <a href="<%= productUrl(rel) %>">
                         <img src="/content/<%= rel.hinh_anh || 'chauanh_p1_1.jpg' %>"
                              class="w-full h-full object-cover" loading="lazy" alt="<%= rel.ten_sanpham %>">
                     </a>
                 </div>
                 <div class="p-3 space-y-1">
                     <h4 class="text-xs font-bold text-slate-800 line-clamp-1 hover:text-brand-900 transition">
-                        <a href="/sanphamchitiet/<%= rel._id %>"><%= rel.ten_sanpham %></a>
+                        <a href="<%= productUrl(rel) %>"><%= rel.ten_sanpham %></a>
                     </h4>
                     <span class="text-sm font-extrabold text-brand-900"><%= formatMoney(rel.gia) %></span>
                 </div>

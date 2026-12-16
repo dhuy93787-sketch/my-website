@@ -3,6 +3,7 @@ import Category from '../../models/danhMuc.js';
 import StockHistory from '../../models/khoHang.js';
 import { translateTextToEn, cleanTranslationText } from '../../utils/translateToEn.js';
 import { invalidateAiCatalogCache } from '../../controllers/sanPhamController.js';
+import { buildBoutiqueSlug } from '../../utils/productUrl.js';
 import { isCloudinaryConfigured, uploadFileToCloudinary } from '../../config/cloudinary.js';
 
 const VN_NON_WORD = '[^a-zA-Z0-9àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđĐ]';
@@ -378,7 +379,7 @@ export const postAddProduct = async (req, res) => {
             _id: newId,
             ten_sanpham,
             ten_sanpham_en: finalTenEn,
-            slug: `${slug}-${newId.toString().slice(-4)}`,
+            slug: buildBoutiqueSlug(ten_sanpham, newId),
             gia: Number(gia) || 0,
             gia_nhap: Number(gia_nhap) || 0,
             gia_cu: gia_cu ? Number(gia_cu) : null,
@@ -496,6 +497,7 @@ export const postEditProduct = async (req, res) => {
         const updateData = {
             ten_sanpham,
             ten_sanpham_en: finalTenEn,
+            slug: buildBoutiqueSlug(ten_sanpham, isNaN(id) ? id : Number(id)),
             gia: Number(gia) || 0,
             gia_nhap: Number(gia_nhap) || 0,
             gia_cu: gia_cu ? Number(gia_cu) : null,

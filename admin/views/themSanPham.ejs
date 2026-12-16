@@ -72,8 +72,8 @@
                     <!-- Xem trước định dạng đường dẫn SEO (SEO Live Preview) -->
                     <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
                         <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">SEO Slug Preview (Google Card)</span>
-                        <div class="text-xs font-bold text-emerald-700 font-mono" id="seoPreviewSlug">
-                            https://Châu Anh.vn/sanphamchitiet/<span id="slugPreviewText" class="text-emerald-900">ten-san-pham-mau</span>
+                        <div class="text-xs font-bold text-emerald-700 font-mono break-all" id="seoPreviewSlug">
+                            https://chauanh.store/sanphamchitiet/<span id="slugPreviewText" class="text-emerald-900">ten-san-pham-mau</span><span class="text-emerald-500">-ca••••••••••</span>
                         </div>
                     </div>
                 </div>
@@ -378,6 +378,7 @@
         const slug = text.toLowerCase()
             .normalize('NFD')
             .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[đĐ]/g, 'd')
             .replace(/[^a-z0-9]+/g, '-')
             .replace(/^-+|-+$/g, '');
         document.getElementById('slugPreviewText').innerText = slug || 'ten-san-pham-mau';

@@ -242,7 +242,7 @@
                 <article class="group flex flex-col">
                     <!-- Khung ảnh dọc 3:4 chuẩn thời trang cao cấp -->
                     <div class="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-neutral-100 border border-neutral-100">
-                        <a href="/sanphamchitiet/<%= product._id %>" class="block w-full h-full">
+                        <a href="<%= productUrl(product) %>" class="block w-full h-full">
                             <img
                                 src="/content/<%= mainImg %>"
                                 onerror="this.onerror=null; this.src='/content/chauanh_p1_1.jpg';"
@@ -297,7 +297,7 @@
                     <!-- Thông tin sản phẩm tối giản -->
                     <div class="pt-3.5 space-y-1 text-center sm:text-left px-0.5">
                         <h2 class="text-sm font-medium text-neutral-900 leading-snug line-clamp-1 group-hover:text-[#6E1423] transition-colors">
-                            <a href="/sanphamchitiet/<%= product._id %>"><%= productName %></a>
+                            <a href="<%= productUrl(product) %>"><%= productName %></a>
                         </h2>
                         <div class="flex items-center justify-center sm:justify-start gap-2">
                             <span class="text-sm font-semibold text-[#6E1423]">

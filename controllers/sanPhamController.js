@@ -8,6 +8,7 @@ import Order from '../models/donHang.js';
 import StockHistory from '../models/khoHang.js';
 import { ensureProductsTranslatedEn, translateTextToEn, isCorruptedTranslation, cleanTranslationText } from '../utils/translateToEn.js';
 import { isCloudinaryConfigured, uploadBase64ToCloudinary } from '../config/cloudinary.js';
+import { buildBoutiqueSlug, extractBoutiqueHash, getProductUrl } from '../utils/productUrl.js';
 
 const __spFilename = fileURLToPath(import.meta.url);
 const __spDirname = path.dirname(__spFilename);
@@ -220,17 +221,21 @@ export const getProducts = async (req, res) => {
 
 export const getProductDetail = async (req, res) => {
     try {
-        const id = req.params.id || req.query.id;
+        const rawParam = String(req.params.id || req.query.id || '').trim();
         let product = null;
 
-        if (id) {
-            // Kiểm tra ID dạng số hoặc ObjectId/Chuỗi
-            product = await Product.findOne({ 
-                $or: [
-                    { _id: isNaN(id) ? id : Number(id) },
-                    { slug: id }
-                ]
-            }).lean();
+        if (rawParam) {
+            const orFilters = [{ slug: rawParam }];
+            const hashSuffix = extractBoutiqueHash(rawParam);
+            if (hashSuffix) {
+                orFilters.push({ slug: new RegExp(`(?:^|-)${hashSuffix}$`, 'i') });
+            }
+            if (!isNaN(rawParam)) {
+                orFilters.push({ _id: Number(rawParam) });
+            }
+            orFilters.push({ _id: rawParam });
+
+            product = await Product.findOne({ $or: orFilters }).lean();
         }
 
         const isAdminPreview = Boolean(req.session && req.session.adminUser);
@@ -240,6 +245,21 @@ export const getProductDetail = async (req, res) => {
                 page: '404',
                 error: 'Sản phẩm này không tồn tại hoặc hiện đã tạm ngừng bán.'
             });
+        }
+
+        // Chuẩn hóa đường dẫn sang Boutique SEO Slug + Hash & tự động chuyển hướng 301 nếu khách vào bằng ID số cũ
+        const canonicalSlug = buildBoutiqueSlug(product.ten_sanpham, product._id);
+        if (product.slug !== canonicalSlug) {
+            product.slug = canonicalSlug;
+            Product.updateOne({ _id: product._id }, { $set: { slug: canonicalSlug } }).catch(() => {});
+        }
+        if (req.params.id !== canonicalSlug) {
+            const extraParams = new URLSearchParams();
+            for (const [k, v] of Object.entries(req.query || {})) {
+                if (k !== 'id' && v !== undefined && v !== null) extraParams.set(k, String(v));
+            }
+            const qs = extraParams.toString();
+            return res.redirect(301, `/sanphamchitiet/${canonicalSlug}${qs ? '?' + qs : ''}`);
         }
 
         const [relatedProducts, comments, category] = await Promise.all([
@@ -285,8 +305,9 @@ export const postComment = async (req, res) => {
         const { sanpham_id, ho_ten, noi_dung, so_sao } = req.body;
         const userId = req.session.user ? req.session.user._id : null;
 
+        const normalizedId = isNaN(sanpham_id) ? sanpham_id : Number(sanpham_id);
         await Comment.create({
-            sanpham_id: isNaN(sanpham_id) ? sanpham_id : Number(sanpham_id),
+            sanpham_id: normalizedId,
             user_id: userId,
             ho_ten: ho_ten || (req.session.user ? req.session.user.ho_ten : 'Khách hàng'),
             noi_dung,
@@ -295,7 +316,8 @@ export const postComment = async (req, res) => {
             created_at: new Date()
         });
 
-        res.redirect(`/sanphamchitiet/${sanpham_id}#comments`);
+        const prod = await Product.findOne({ _id: normalizedId }).select('_id ten_sanpham slug').lean();
+        res.redirect(`${getProductUrl(prod || normalizedId)}#comments`);
     } catch (error) {
         console.error('Error posting comment:', error);
         res.redirect('back');
@@ -669,7 +691,8 @@ export const searchAutocomplete = async (req, res) => {
                     hinh_anh: imgUrl,
                     chat_lieu: p.chat_lieu || 'Vải',
                     thuong_hieu: p.thuong_hieu || 'Châu Anh',
-                    slug: p.slug,
+                    slug: p.slug || buildBoutiqueSlug(p.ten_sanpham, p._id),
+                    url: getProductUrl(p),
                     score,
                     matchedAll: matchedTokenCount === tokens.length
                 });
@@ -872,7 +895,7 @@ export const aiChatAssistant = async (req, res) => {
         } else {
             [allProducts, allCategories] = await Promise.all([
                 Product.find(isAuthenticatedAdmin ? {} : { trang_thai: 1 })
-                    .select('_id ten_sanpham ten_sanpham_en gia gia_cu chat_lieu mau_sac kich_thuoc mo_ta mo_ta_en danhmuc_id hinh_anh so_luong_tong is_featured trang_thai created_at')
+                    .select('_id ten_sanpham ten_sanpham_en slug gia gia_cu chat_lieu mau_sac kich_thuoc mo_ta mo_ta_en danhmuc_id hinh_anh so_luong_tong is_featured trang_thai created_at')
                     .sort({ is_featured: -1, created_at: -1 })
                     .lean(),
                 Category.find({}).select('_id ten_danhmuc').lean()
@@ -993,6 +1016,7 @@ export const aiChatAssistant = async (req, res) => {
                 _id: p._id,
                 ten_sanpham: p.ten_sanpham,
                 ten_sanpham_en: p.ten_sanpham_en || '',
+                slug: p.slug || buildBoutiqueSlug(p.ten_sanpham, p._id),
                 gia,
                 gia_cu: p.gia_cu ? Number(p.gia_cu.toString()) : null,
                 chat_lieu: p.chat_lieu || 'Thiết kế Châu Anh',
@@ -1402,6 +1426,7 @@ QUY TẮC BẮT BUỘC:
                                     _id: p._id,
                                     ten_sanpham: p.ten_sanpham,
                                     ten_sanpham_en: p.ten_sanpham_en || '',
+                                    slug: p.slug || buildBoutiqueSlug(p.ten_sanpham, p._id),
                                     gia: Number(p.gia?.toString() || 0),
                                     chat_lieu: p.chat_lieu || 'Thiết kế Châu Anh',
                                     mau_sac: p.mau_sac || '',
@@ -1446,14 +1471,14 @@ QUY TẮC BẮT BUỘC:
                                 const forcePublishNow = /đăng luôn|dang luon|tạo ngay|tao ngay|đăng ngay|dang ngay|lưu luôn|luu luon/.test(lowerMsg);
                                 if (forcePublishNow) {
                                     const newId = Date.now();
-                                    const slugBase = prodDraft.ten_sanpham.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+                                    const boutiqueSlug = buildBoutiqueSlug(prodDraft.ten_sanpham, newId);
                                     const tenEn = prodDraft.ten_sanpham_en || await translateTextToEn(prodDraft.ten_sanpham);
                                     const moTaEn = prodDraft.mo_ta_en || (prodDraft.mo_ta ? await translateTextToEn(prodDraft.mo_ta) : '');
                                     const created = await Product.create({
                                         _id: newId,
                                         ten_sanpham: prodDraft.ten_sanpham,
                                         ten_sanpham_en: tenEn,
-                                        slug: `${slugBase}-${newId.toString().slice(-4)}`,
+                                        slug: boutiqueSlug,
                                         gia: prodDraft.gia,
                                         gia_nhap: prodDraft.gia_nhap,
                                         danhmuc_id: prodDraft.danhmuc_id,
@@ -1492,6 +1517,7 @@ QUY TẮC BẮT BUỘC:
                                         _id: created._id,
                                         ten_sanpham: created.ten_sanpham,
                                         ten_sanpham_en: created.ten_sanpham_en,
+                                        slug: created.slug,
                                         gia: prodDraft.gia,
                                         chat_lieu: prodDraft.chat_lieu,
                                         mau_sac: prodDraft.mau_sac,
@@ -1613,7 +1639,7 @@ QUY TẮC BẮT BUỘC:
                 so_luong: p.so_luong ?? 0,
                 hinh_anh: p.hinh_anh,
                 recommended_size: finalSize,
-                storeUrl: `/sanphamchitiet/${p._id}`,
+                storeUrl: getProductUrl(p),
                 adminUrl: `/admin/products/edit/${p._id}`
             })),
             quickReplies

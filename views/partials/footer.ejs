@@ -749,8 +749,9 @@
                     ${products.map(p => {
                         const price = Number(p.gia || 0).toLocaleString('vi-VN');
                         const imgSrc = p.hinh_anh && p.hinh_anh.startsWith('/') ? p.hinh_anh : ('/content/' + (p.hinh_anh || 'chauanh_p1_1.jpg'));
+                        const prodHref = p.storeUrl || (p.slug ? `/sanphamchitiet/${p.slug}` : `/sanphamchitiet/${p._id}`);
                         return `
-                            <a href="/sanphamchitiet/${p._id}" class="group flex items-center gap-2.5 p-2 rounded-xl bg-white border border-neutral-200 hover:border-[#6E1423]/50 hover:shadow-sm transition">
+                            <a href="${prodHref}" class="group flex items-center gap-2.5 p-2 rounded-xl bg-white border border-neutral-200 hover:border-[#6E1423]/50 hover:shadow-sm transition">
                                 <img src="${imgSrc}" onerror="this.onerror=null;this.src='/content/chauanh_p1_1.jpg';"
                                      alt="${escapeHtml(p.ten_sanpham)}"
                                      class="w-12 h-16 rounded-lg object-cover object-top bg-neutral-100 shrink-0">
@@ -1100,9 +1101,10 @@
                 const qty = Number(item.so_luong || 1);
                 const lineTotal = (unitPrice * qty).toLocaleString('vi-VN');
 
+                const itemHref = item.url || `/sanphamchitiet/${item.sanpham_id}`;
                 return `
                     <div class="group flex gap-3.5 p-3 rounded-2xl border transition-all duration-300 ${isJustAdded ? 'bg-[#FDF4F5]/70 border-[#6E1423]/40 shadow-xs' : 'bg-white border-neutral-200/80 hover:border-[#6E1423]/30'}">
-                        <a href="/sanphamchitiet/${item.sanpham_id}" class="w-18 h-24 rounded-xl overflow-hidden bg-neutral-100 border border-neutral-100 shrink-0 block">
+                        <a href="${itemHref}" class="w-18 h-24 rounded-xl overflow-hidden bg-neutral-100 border border-neutral-100 shrink-0 block">
                             <img src="${imgSrc}" onerror="this.onerror=null;this.src='/content/chauanh_p1_1.jpg';"
                                  alt="${escapeHtml(itemTitle)}"
                                  class="w-full h-full object-cover object-top">
@@ -1111,7 +1113,7 @@
                         <div class="flex-1 min-w-0 flex flex-col justify-between py-0.5">
                             <div>
                                 <div class="flex items-start justify-between gap-2">
-                                    <a href="/sanphamchitiet/${item.sanpham_id}" class="text-xs sm:text-[13px] font-semibold text-neutral-900 hover:text-[#6E1423] line-clamp-2 leading-snug transition">
+                                    <a href="${itemHref}" class="text-xs sm:text-[13px] font-semibold text-neutral-900 hover:text-[#6E1423] line-clamp-2 leading-snug transition">
                                         ${escapeHtml(itemTitle)}
                                     </a>
                                     <button type="button" onclick="updateCartDrawerQty(${idx}, 0)" title="${IS_EN ? 'Remove' : 'Xóa khỏi giỏ'}"

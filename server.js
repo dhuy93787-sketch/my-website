@@ -28,6 +28,7 @@ import { createTransporter, getActiveMailProvider } from './utils/sendEmail.js';
 import { getActiveSeasonalTheme } from './utils/seasonalTheme.js';
 import { isCloudinaryConfigured, resolveMediaUrl } from './config/cloudinary.js';
 import { repairCorruptedProductTranslations } from './utils/translateToEn.js';
+import { getProductUrl, ensureBoutiqueProductSlugs } from './utils/productUrl.js';
 
 // Cấu hình môi trường & đường dẫn thư mục gốc
 dotenv.config();
@@ -122,9 +123,10 @@ app.use('/content', (req, res, next) => {
 app.use('/content', express.static(path.join(__dirname, 'content'), { dotfiles: 'deny' }));
 app.use('/public', express.static(path.join(__dirname, 'public'), { dotfiles: 'deny' }));
 
-// Helper mediaUrl toàn cục cho mọi template EJS (hỗ trợ cả Cloudinary HTTPS lẫn file cục bộ /content/)
+// Helper mediaUrl & productUrl toàn cục cho mọi template EJS
 app.use((req, res, next) => {
     res.locals.mediaUrl = resolveMediaUrl;
+    res.locals.productUrl = getProductUrl;
     next();
 });
 
@@ -270,8 +272,9 @@ app.listen(PORT, () => {
     console.log(`🍃 Đã kết nối cơ sở dữ liệu MongoDB: ${maskMongoUri(mongoUri)}`);
     console.log(`☁️ [Cloudinary] Lưu trữ ảnh/video đám mây: ${isCloudinaryConfigured() ? 'ĐÃ KÍCH HOẠT (Vĩnh viễn)' : 'Chưa cấu hình (đang dùng thư mục /content cục bộ)'}`);
 
-    // Tự động dọn sạch và dịch lại các sản phẩm từng bị dính thông báo lỗi MYMEMORY WARNING trong MongoDB
+    // Tự động dọn sạch bản dịch lỗi & nâng cấp đường dẫn sản phẩm sang chuẩn Boutique SEO Slug + Hash
     repairCorruptedProductTranslations();
+    ensureBoutiqueProductSlugs();
 
     // Kiểm tra kênh gửi email đang hoạt động (ưu tiên HTTPS API trên Render, SMTP khi chạy local)
     const mailProvider = getActiveMailProvider();

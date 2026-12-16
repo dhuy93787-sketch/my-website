@@ -22,6 +22,7 @@ import User from '../../models/nguoiDung.js';
 import { authLimiter } from '../../middlewares/securityMiddleware.js';
 import { translateTextToEn } from '../../utils/translateToEn.js';
 import { invalidateAiCatalogCache } from '../../controllers/sanPhamController.js';
+import { buildBoutiqueSlug, getProductUrl } from '../../utils/productUrl.js';
 
 const router = express.Router();
 
@@ -228,7 +229,7 @@ router.post('/ai-execute', async (req, res) => {
                 _id: newId,
                 ten_sanpham: tenVi,
                 ten_sanpham_en: tenEn,
-                slug: `${slugBase}-${newId.toString().slice(-4)}`,
+                slug: buildBoutiqueSlug(tenVi, newId),
                 gia,
                 gia_nhap: giaNhap,
                 danhmuc_id: isNaN(productData.danhmuc_id) ? (productData.danhmuc_id || 1) : Number(productData.danhmuc_id),
@@ -274,7 +275,7 @@ router.post('/ai-execute', async (req, res) => {
                     so_luong: qty,
                     hinh_anh: mainImg,
                     adminUrl: `/admin/products/edit/${created._id}`,
-                    storeUrl: `/sanphamchitiet/${created._id}`
+                    storeUrl: getProductUrl(created)
                 }
             });
         }

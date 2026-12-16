@@ -1,6 +1,12 @@
 import Product from '../models/sanPham.js';
 import Coupon from '../models/khuyenMai.js';
 import Cart from '../models/gioHang.js';
+import { getProductUrl } from '../utils/productUrl.js';
+
+const attachCartUrls = (items = []) => items.map(item => ({
+    ...item,
+    url: getProductUrl(item)
+}));
 
 /**
  * Đồng bộ giỏ hàng phiên làm việc vào Database cho tài khoản
@@ -251,7 +257,7 @@ export const addToCart = async (req, res) => {
                     message: msg
                 });
             }
-            return res.redirect(`/sanphamchitiet/${product.slug || product._id}?error_variant=1`);
+            return res.redirect(`${getProductUrl(product)}?error_variant=1`);
         }
 
         // Nếu chỉ có 1 màu / 1 size hoặc khách đã chọn đầy đủ -> thêm thẳng vào giỏ hàng
@@ -301,7 +307,7 @@ export const addToCart = async (req, res) => {
                 message: 'Đã thêm vào giỏ hàng thành công!',
                 cartCount: count,
                 subtotal,
-                cart,
+                cart: attachCartUrls(cart),
                 addedProductId: product._id
             });
         }
@@ -352,7 +358,7 @@ export const updateCart = async (req, res) => {
             const cart = req.session.cart || [];
             const subtotal = cart.reduce((sum, item) => sum + (item.gia * item.so_luong), 0);
             const cartCount = cart.reduce((sum, item) => sum + item.so_luong, 0);
-            return res.json({ success: true, subtotal, cartCount, cart });
+            return res.json({ success: true, subtotal, cartCount, cart: attachCartUrls(cart) });
         }
 
         res.redirect('/giohang');
@@ -370,7 +376,7 @@ export const getCartJson = async (req, res) => {
         const cart = req.session.cart || [];
         const subtotal = cart.reduce((sum, item) => sum + (item.gia * item.so_luong), 0);
         const cartCount = cart.reduce((sum, item) => sum + item.so_luong, 0);
-        return res.json({ success: true, cart, cartCount, subtotal });
+        return res.json({ success: true, cart: attachCartUrls(cart), cartCount, subtotal });
     } catch (error) {
         return res.status(500).json({ success: false, cart: [], cartCount: 0, subtotal: 0 });
     }
