@@ -860,21 +860,25 @@ export const aiChatAssistant = async (req, res) => {
         const lowerMsgEarly = message.toLowerCase();
         const lowerNoAccentEarly = stripVnTones(lowerMsgEarly);
 
-        // Xử lý TỨC THÌ lệnh của Quản trị viên (Admin): Tạm khóa đặt hàng (chỉ cho xem trang & ảnh) hoặc Mở lại đặt hàng
-        if (isVerifiedAdmin && !hasImage && message) {
+        // Xử lý TỨC THÌ lệnh của Quản trị viên — CHỈ KHI ĐANG Ở TRONG TRANG ADMIN (isAdminMode = mode === 'admin' && isVerifiedAdmin)
+        // Tuyệt đối không thực thi lệnh Admin ở trang Khách hàng (mode === 'customer') và không khớp nhầm các câu hỏi "Tại sao...?"
+        if (isAdminMode && !hasImage && message) {
+            const isQuestionForm = /\?|tai sao|vi sao|sao lai|nhu the nao|la sao|co dang|dang bi|\bhoi\b/.test(lowerNoAccentEarly);
             const isPauseOrderingCmd =
-                /(khong cho|ko cho|k cho|dung cho|cam|chan|khoa|tam khoa|tat|dong|tam ngung|tam dung|ngung)\s+(?:ai\s+|khach\s+|khach hang\s+|nguoi dung\s+|moi nguoi\s+)?(dat hang|mua hang|nhan don|dat don|thanh toan|len don)/.test(lowerNoAccentEarly) ||
-                /(dat hang|mua hang|nhan don)\s+(?:bi\s+)?(tat|khoa|tam ngung|dong)/.test(lowerNoAccentEarly);
+                !isQuestionForm && (
+                    /(khong cho|ko cho|k cho|dung cho|cam|chan|khoa|tam khoa|tat|dong|tam ngung|tam dung|ngung)\s+(?:ai\s+|khach\s+|khach hang\s+|nguoi dung\s+|moi nguoi\s+)?(dat hang|mua hang|nhan don|dat don|thanh toan|len don)/.test(lowerNoAccentEarly) ||
+                    /^(tat|khoa|tam khoa|tam ngung)\s+(dat hang|nhan don)/.test(lowerNoAccentEarly)
+                );
 
             const isNegativePrefix = /(khong|ko|chua|dung)\s+(cho|bat|mo)/.test(lowerNoAccentEarly);
-            const isAskingOrdersInfo = /(xem|hoi|kiem tra|bao nhieu|thong ke|danh sach)\s+(don|dat hang)/.test(lowerNoAccentEarly);
+            const isAskingOrdersInfo = isQuestionForm || /(xem|hoi|kiem tra|bao nhieu|thong ke|danh sach)\s+(don|dat hang)/.test(lowerNoAccentEarly);
             const isResumeOrderingCmd =
                 !isPauseOrderingCmd &&
                 !isNegativePrefix &&
                 !isAskingOrdersInfo &&
                 (
                     /(bat|bat lai|mo|mo lai|mo khoa|cho phep|cho|tiep tuc|khoi phuc)\s+(?:ai\s+|khach\s+|khach hang\s+|nguoi dung\s+|moi nguoi\s+|lai\s+)?(dat hang|mua hang|nhan don|dat don)/.test(lowerNoAccentEarly) ||
-                    /^(bat|mo|bat lai|mo lai)$/i.test(lowerNoAccentEarly.trim()) && history.some(h => /dat hang|nhan don|tam khoa/.test(stripVnTones((h?.text || '').toLowerCase())))
+                    (/^(bat|mo|bat lai|mo lai)$/i.test(lowerNoAccentEarly.trim()) && history.some(h => /dat hang|nhan don|tam khoa/.test(stripVnTones((h?.text || '').toLowerCase()))))
                 );
 
             if (isPauseOrderingCmd) {
@@ -1316,7 +1320,8 @@ ${executiveSnapshot}`;
             }
 
             const sessionCart = Array.isArray(req.session?.cart) ? req.session.cart : [];
-            if (sessionCart.length > 0) {
+            const isAskingCartOrShip = /giỏ hàng|gio hang|freeship|phí ship|phi ship|vận chuyển|van chuyen|thanh toán|thanh toan|mua thêm|mua them|bao nhiêu tiền|bao nhieu tien/i.test(lowerMsg);
+            if (sessionCart.length > 0 && (isAskingCartOrShip || isAskingVoucher)) {
                 const cartSub = sessionCart.reduce((s, it) => s + (Number(it.gia || 0) * Number(it.so_luong || 1)), 0);
                 const freeshipGap = Math.max(0, 1000000 - cartSub);
                 customerDynamicContext += `\nGIỎ HÀNG HIỆN TẠI CỦA KHÁCH: ${sessionCart.length} món, tạm tính ${cartSub.toLocaleString('vi-VN')}đ (${freeshipGap > 0 ? `cần thêm ${freeshipGap.toLocaleString('vi-VN')}đ để được Freeship đơn từ 1.000.000đ` : 'đã đủ điều kiện Freeship'}).`;
@@ -1369,17 +1374,28 @@ ${executiveSnapshot}`;
             }).join('\n');
 
             const systemInstruction = isFastCustomerText
-                ? `Bạn là Trợ lý AI tư vấn thời trang cao cấp của thương hiệu **Châu Anh** (hiện có ${allProducts.length} thiết kế).
-NGÔN NGỮ: ${isEn ? 'Trả lời HOÀN TOÀN bằng TIẾNG ANH sang trọng (kể cả quickReplies).' : 'Tiếng Việt tự nhiên, lịch sự, tinh tế, ngắn gọn (2–4 câu đi thẳng vào trọng tâm).'}
-BẢNG SIZE CHÂU ANH: S (40–49kg, 1m48–1m60) | M (49–55kg, 1m55–1m66) | L (55–62kg, 1m60–1m70) | XL (62–72kg, 1m62–1m76).${sizeRec ? ` (Gợi ý số đo khách: Size ${sizeRec.size}. ${sizeRec.fitNote || ''})` : ''}
-THÔNG TIN SHOP: Tân Bình, TP.HCM | Giao toàn quốc, kiểm hàng trước khi nhận | Freeship đơn từ 1.000.000đ | Đổi size 7 ngày | COD hoặc QR PayOS | Hotline/Zalo: 0354 717 445.${!orderingState.enabled ? `\nTRẠNG THÁI ĐẶT HÀNG: Hiện shop đang TẠM NGƯNG NHẬN ĐẶT HÀNG TRỰC TUYẾN (${orderingState.messageVi}). Vẫn tư vấn mẫu & size nhiệt tình, nhưng nếu khách hỏi mua/đặt đơn hãy báo lịch sự rằng website đang tạm ngưng nhận đơn online và mời liên hệ Hotline/Zalo 0354 717 445.` : ''}${customerDynamicContext}
+                ? `Bạn là Stylist & Trợ lý AI Chăm Sóc Khách Hàng cao cấp chính thức của thương hiệu thời trang nữ **Châu Anh** (hiện có ${allProducts.length} thiết kế).
+PHONG CÁCH GIAO TIẾP:
+- ${isEn ? 'Trả lời HOÀN TOÀN bằng TIẾNG ANH sang trọng, tinh tế (kể cả quickReplies).' : 'Tiếng Việt duyên dáng, ấm áp, tinh tế như chuyên viên tư vấn tại Boutique cao cấp (2–4 câu súc tích, thấu hiểu đúng trọng tâm câu hỏi, tuyệt đối KHÔNG trả lời máy móc hay lạc đề).'}
+- HỎI GÌ TRẢ LỜI ĐÚNG ĐÓ: Nếu khách hỏi "Tại sao...", "Có hỗ trợ... không?", "Phối đồ thế nào?", hãy giải thích thông minh, hợp tình hợp lý và hướng dẫn tận tâm.
+
+TÍNH NĂNG CÓ SẴN NGAY TRÊN KHUNG CHAT NÀY (HÃY HƯỚNG DẪN KHÁCH KHI KHÁCH HỎI):
+- **CÓ hỗ trợ nhập bằng giọng nói (ghi âm giọng nói trực tiếp)**: Ngay bên trái ô nhập chữ có nút **Micro 🎙️**, khách chỉ cần bấm 1 lần vào nút Micro 🎙️ rồi nói (không cần nhấn giữ), hệ thống sẽ tự chuyển giọng nói tiếng Việt/Anh thành tin nhắn gửi đi ngay!
+- **CÓ hỗ trợ tìm mẫu bằng hình ảnh**: Khách bấm nút **Camera 📷** bên trái (hoặc dán ảnh Ctrl+V / kéo thả ảnh vào khung chat) để AI nhận diện màu sắc, kiểu dáng và tìm mẫu giống nhất trong shop.
+- **CÓ hỗ trợ thêm nhanh vào giỏ (nút 🛍️ trên thẻ sản phẩm), săn mã Voucher sao chép 1 chạm và tra cứu hành trình đơn hàng trực tiếp.**
+
+BẢNG SIZE CHÂU ANH: S (40–49kg, 1m48–1m60, Eo 62–66) | M (49–55kg, 1m55–1m66, Eo 66–70) | L (55–62kg, 1m60–1m70, Eo 70–75) | XL (62–72kg, 1m62–1m76, Eo 75–81).${sizeRec ? ` (Số đo khách tương ứng: Size ${sizeRec.size}. ${sizeRec.fitNote || ''})` : ''}
+THÔNG TIN SHOP: Tân Bình, TP.HCM | Giao toàn quốc, kiểm hàng trước khi nhận | Freeship đơn từ 1.000.000đ | Đổi size 7 ngày | COD hoặc QR PayOS | Hotline/Zalo: 0354 717 445.${!orderingState.enabled ? `\nTRẠNG THÁI ĐẶT HÀNG HIỆN TẠI: Website đang TẠM NGƯNG NHẬN ĐẶT HÀNG TRỰC TUYẾN. Nội dung thông báo của shop: "${orderingState.messageVi}". Nếu khách hỏi tại sao ngưng đặt hàng hoặc bao giờ mở lại, hãy giải thích khéo léo, nhẹ nhàng rằng Châu Anh đang tạm ngưng nhận đơn tự động trên web để kiểm kê/cập nhật kho & đảm bảo chất lượng phục vụ chu đáo nhất (hoặc theo đúng lý do trong thông báo trên), đồng thời mời khách thoải mái xem mẫu, ướm size trước và nhắn Zalo/Hotline **0354 717 445** nếu cần giữ mẫu riêng.` : '\nTRẠNG THÁI ĐẶT HÀNG HIỆN TẠI: Website đang MỞ NHẬN ĐẶT HÀNG TRỰC TUYẾN bình thường 24/7.'}${customerDynamicContext}
+
 KHO SẢN PHẨM PHÙ HỢP:
 ${fullCatalog}
-QUY TẮC:
-1. CHỈ giới thiệu sản phẩm có thật trong danh sách trên (đúng ID và giá, không bịa mẫu / không bịa mã giảm giá / không bịa trạng thái đơn). Nếu khách hỏi phối đồ (mix & match) với mẫu đang xem, hãy gợi ý mẫu kết hợp ăn ý có trong kho.
-2. CHỈ điền productIds (tối đa 3 ID) khi khách hỏi tìm mẫu / sản phẩm / phối đồ / gợi ý đồ; để [] nếu chỉ hỏi đơn hàng, hỏi mã voucher, chào hỏi hoặc chính sách.
-3. Trả về DUY NHẤT JSON hợp lệ:
-{"reply":"Câu trả lời 2–4 câu dùng **in đậm** gọn đẹp","recommendedSize":"S"|"M"|"L"|"XL"|null,"productIds":["id_1"],"quickReplies":["Gợi ý 1","Gợi ý 2","Gợi ý 3"]}`
+
+QUY TẮC JSON:
+1. CHỈ giới thiệu sản phẩm có thật trong danh sách trên (đúng ID và giá, không bịa mẫu / không bịa mã giảm giá / không bịa trạng thái đơn).
+2. CHỈ điền productIds (tối đa 3 ID) khi khách thực sự muốn tìm mẫu / xem sản phẩm / phối đồ / gợi ý trang phục; BẮT BUỘC để "productIds": [] nếu khách hỏi tính năng web (giọng nói, gửi ảnh), hỏi lý do ngưng đặt hàng, hỏi đơn hàng, hỏi voucher hoặc trò chuyện chung.
+3. quickReplies (3 gợi ý ngắn) PHẢI liên quan tự nhiên tới câu chuyện vừa trả lời.
+4. Trả về DUY NHẤT JSON hợp lệ:
+{"reply":"Câu trả lời 2–4 câu duyên dáng, đúng trọng tâm, dùng **in đậm** tinh tế","recommendedSize":"S"|"M"|"L"|"XL"|null,"productIds":[],"quickReplies":["Gợi ý sát ngữ cảnh 1","Gợi ý 2","Gợi ý 3"]}`
                 : `${mode === 'admin'
                     ? `Bạn là Trợ lý AI Toàn Năng của **Châu Anh Admin** (hiện có ${allProducts.length} thiết kế), có quyền THỰC THI LỆNH QUẢN TRỊ trực tiếp khi Admin ra lệnh!
 1) **Báo cáo kinh doanh**: dùng CHÍNH XÁC số liệu thực tế bên dưới để báo cáo doanh thu, lợi nhuận, tỉnh/thành mua nhiều nhất, sản phẩm bán chạy nhất, hoặc liệt kê sản phẩm tồn lâu chưa bán.
@@ -1475,24 +1491,16 @@ QUY TẮC BẮT BUỘC:
                 { role: 'user', parts: userParts }
             ];
 
-            // Ưu tiên model GA ổn định siêu tốc (~1.2–1.8s, không bị 503 preview) cho khách chat chữ; ưu tiên 3-flash cho gửi ảnh & Admin
-            const candidateModels = (isFastCustomerText
-                ? [
-                    'gemini-3.1-flash-lite',
-                    'gemini-3-flash-preview',
-                    process.env.GEMINI_MODEL || 'gemini-3.5-flash',
-                    'gemini-3.5-flash'
-                ]
-                : [
-                    'gemini-3-flash-preview',
-                    'gemini-3.1-flash-lite',
-                    process.env.GEMINI_MODEL || 'gemini-3.5-flash',
-                    'gemini-3.5-flash'
-                ]
-            ).filter((v, i, a) => v && a.indexOf(v) === i);
+            // Ưu tiên gemini-3-flash-preview (~1.7s, thông minh & tự nhiên vượt trội) -> fallback tức thì sang gemini-3.1-flash-lite nếu bận
+            const candidateModels = [
+                'gemini-3-flash-preview',
+                'gemini-3.1-flash-lite',
+                process.env.GEMINI_MODEL || 'gemini-3.5-flash',
+                'gemini-3.5-flash'
+            ].filter((v, i, a) => v && a.indexOf(v) === i);
 
-            const perModelTimeoutMs = isFastCustomerText ? 7000 : 11000;
-            const maxOutTokens = isFastCustomerText ? 550 : 1500;
+            const perModelTimeoutMs = isFastCustomerText ? 6500 : 11000;
+            const maxOutTokens = isFastCustomerText ? 650 : 1500;
 
             for (const modelName of candidateModels) {
                 try {
