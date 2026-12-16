@@ -537,7 +537,7 @@ export const aiStylist = async (req, res) => {
             adviceText = `AI Stylist của Châu Anh đã phân tích gu thẩm mỹ "${rawPrompt}" để tuyển chọn những thiết kế hài hòa nhất về phom dáng, chất liệu và bảng màu đỏ đô – kem nhạt.`;
             tips.push('Chạm vào từng thiết kế bên dưới để xem chi tiết chất liệu và bảng màu.');
         } else {
-            adviceTag = '✨ Bộ Sưu Tập Châu Anh 2026';
+            adviceTag = `✨ Bộ Sưu Tập Châu Anh ${res.locals?.currentYear || new Date().getFullYear()}`;
             adviceText = 'Hội tụ nghệ thuật cắt may thủ công tinh xảo trên nền lụa tơ tằm, nhung lụa, dạ tweed và da thật trong hai gam màu biểu tượng: Đỏ Đô & Kem Nhạt.';
             tips.push('Phối hợp sắc đỏ đô trầm ấm cùng phụ kiện kem nhạt để tạo điểm nhấn sang trọng, hài hòa.');
         }

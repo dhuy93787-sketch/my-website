@@ -96,7 +96,7 @@
         <!-- Dải thông tin bản quyền cuối trang -->
         <div class="border-t border-[#FFFFFF]/10">
             <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#B89F8D]">
-                <p>© 2026 Châu Anh. All rights reserved.</p>
+                <p>© <span class="js-live-year"><%= typeof currentYear !== 'undefined' ? currentYear : new Date().getFullYear() %></span> Châu Anh. All rights reserved.</p>
                 <div class="flex items-center gap-4">
                     <a href="/policy" class="hover:text-[#FFFFFF] transition"><%= t.policy_privacy %></a>
                     <span class="w-1 h-1 bg-[#B89F8D] rounded-full"></span>
@@ -1114,6 +1114,20 @@
 
         // Đóng khung chat / giỏ hàng / modal chọn phân loại khi nhấn phím Escape (ESC)
         window.IS_ORDERING_PAUSED = <%= (typeof storeOrdering !== 'undefined' && storeOrdering && !storeOrdering.enabled) ? 'true' : 'false' %>;
+
+        // Tự động đồng bộ năm thời gian thực (múi giờ Việt Nam) trên toàn bộ website kể cả khi treo tab qua giao thừa
+        (function syncLiveVietnamYear() {
+            const updateYearNodes = () => {
+                try {
+                    const yr = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric' }).format(new Date());
+                    document.querySelectorAll('.js-live-year').forEach(el => {
+                        if (el.textContent !== yr) el.textContent = yr;
+                    });
+                } catch (_) {}
+            };
+            updateYearNodes();
+            setInterval(updateYearNodes, 60000);
+        })();
         window.ORDERING_PAUSED_MSG = <%- JSON.stringify((typeof storeOrdering !== 'undefined' && storeOrdering) ? storeOrdering.message : '') %>;
 
         window.showOrderingPausedModal = function(customMsg) {

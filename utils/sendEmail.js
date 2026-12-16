@@ -425,7 +425,7 @@ const renderEmailShell = ({ title, preheader = '', bannerTitle = 'CHÂU ANH', ba
                                 </div>
                                 <div style="margin-top: 12px; border-top: 1px solid rgba(243, 217, 164, 0.2); padding-top: 12px; color: rgba(255,255,255,0.55); font-size: 11px;">
                                     Website chính thức: <a href="${baseUrl}" style="color: #F3D9A4; text-decoration: none;">${baseUrl}</a><br>
-                                    © 2026 Châu Anh. All rights reserved.
+                                    © ${new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric' }).format(new Date())} Châu Anh. All rights reserved.
                                 </div>
                             </td>
                         </tr>
@@ -1303,7 +1303,7 @@ export const sendSystemTestEmail = async (targetEmail) => {
                 </tr>
                 <tr>
                     <td style="color: #64748b;">Trạng thái Template:</td>
-                    <td style="font-weight: 700; color: #6E1423;">HTML Responsive Brand 2026 Ready ✓</td>
+                    <td style="font-weight: 700; color: #6E1423;">HTML Responsive Brand ${new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric' }).format(new Date())} Ready ✓</td>
                 </tr>
                 <tr>
                     <td style="color: #64748b;">Địa chỉ web gốc:</td>

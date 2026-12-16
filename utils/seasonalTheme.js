@@ -3,7 +3,7 @@
  * Tự động bật khi gần đến lễ (theo múi giờ Việt Nam Asia/Ho_Chi_Minh) và tự tắt trả về giao diện bình thường sau khi qua lễ.
  */
 
-// Ngày Mùng 1 Tết Nguyên Đán (Dương lịch) 2025–2032
+// Ngày Mùng 1 Tết Nguyên Đán (Dương lịch) — hỗ trợ xuyên suốt & tự động tính âm lịch dự phòng cho mọi năm tương lai
 const LUNAR_NEW_YEAR_DATES = {
     2025: '2025-01-29',
     2026: '2026-02-17',
@@ -12,10 +12,18 @@ const LUNAR_NEW_YEAR_DATES = {
     2029: '2029-02-13',
     2030: '2030-02-03',
     2031: '2031-01-23',
-    2032: '2032-02-11'
+    2032: '2032-02-11',
+    2033: '2033-01-31',
+    2034: '2034-02-19',
+    2035: '2035-02-08',
+    2036: '2036-01-28',
+    2037: '2037-02-15',
+    2038: '2038-02-04',
+    2039: '2039-01-24',
+    2040: '2040-02-12'
 };
 
-// Ngày Rằm Trung Thu (15/8 Âm lịch -> Dương lịch) 2025–2032
+// Ngày Rằm Trung Thu (15/8 Âm lịch -> Dương lịch)
 const MID_AUTUMN_DATES = {
     2025: '2025-10-06',
     2026: '2026-09-25',
@@ -24,7 +32,15 @@ const MID_AUTUMN_DATES = {
     2029: '2029-09-22',
     2030: '2030-09-12',
     2031: '2031-10-01',
-    2032: '2032-09-19'
+    2032: '2032-09-19',
+    2033: '2033-09-08',
+    2034: '2034-09-27',
+    2035: '2035-09-16',
+    2036: '2036-10-04',
+    2037: '2037-09-24',
+    2038: '2038-09-13',
+    2039: '2039-10-02',
+    2040: '2040-09-21'
 };
 
 export const SEASONAL_THEMES = {
@@ -199,6 +215,17 @@ function getVietnamDateParts() {
     }).format(new Date()); // YYYY-MM-DD
     const [y, m, d] = nowStr.split('-').map(Number);
     return { year: y, month: m, day: d, iso: nowStr, ms: Date.UTC(y, m - 1, d) };
+}
+
+/**
+ * Lấy năm hiện tại theo thời gian thực múi giờ Việt Nam (Asia/Ho_Chi_Minh)
+ */
+export function getVietnamYear() {
+    try {
+        return getVietnamDateParts().year;
+    } catch (_) {
+        return new Date().getFullYear();
+    }
 }
 
 function diffDays(targetIso, currentMs) {

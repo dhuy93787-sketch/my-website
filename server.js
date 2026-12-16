@@ -25,7 +25,7 @@ import webRoutes from './routes/web.js';
 import adminRoutes from './admin/routes/adminRoutes.js';
 import apiRoutes from './routes/api.js';
 import { createTransporter, getActiveMailProvider } from './utils/sendEmail.js';
-import { getActiveSeasonalTheme } from './utils/seasonalTheme.js';
+import { getActiveSeasonalTheme, getVietnamYear } from './utils/seasonalTheme.js';
 import { isCloudinaryConfigured, resolveMediaUrl } from './config/cloudinary.js';
 import { repairCorruptedProductTranslations } from './utils/translateToEn.js';
 import { getProductUrl, ensureBoutiqueProductSlugs } from './utils/productUrl.js';
@@ -124,10 +124,11 @@ app.use('/content', (req, res, next) => {
 app.use('/content', express.static(path.join(__dirname, 'content'), { dotfiles: 'deny' }));
 app.use('/public', express.static(path.join(__dirname, 'public'), { dotfiles: 'deny' }));
 
-// Helper mediaUrl & productUrl toàn cục cho mọi template EJS
+// Helper mediaUrl, productUrl & currentYear (thời gian thực múi giờ VN) toàn cục cho mọi template EJS
 app.use((req, res, next) => {
     res.locals.mediaUrl = resolveMediaUrl;
     res.locals.productUrl = getProductUrl;
+    res.locals.currentYear = getVietnamYear();
     next();
 });
 
