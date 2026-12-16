@@ -246,7 +246,7 @@ export async function buildAdminExecutiveSnapshot(allProducts = []) {
         const todayStartUtc = new Date(Date.UTC(y, m, d, 0, 0, 0) - 7 * 3600000);
         const yesterdayStartUtc = new Date(todayStartUtc.getTime() - 86400000);
 
-        const [recentOrders, pendingOrders, allCoupons, unreadComments, unreadFeedbacks] = await Promise.all([
+        const [recentOrders, pendingOrders, allCoupons, recentComments, recentFeedbacks] = await Promise.all([
             Order.find({ created_at: { $gte: yesterdayStartUtc } })
                 .select('ma_donhang nguoi_nhan dien_thoai tinh_thanh tong_thanh_toan trang_thai_donhang trang_thai_tt trang_thai_van_chuyen created_at')
                 .lean(),
@@ -261,8 +261,8 @@ export async function buildAdminExecutiveSnapshot(allProducts = []) {
                 .select('ma_donhang nguoi_nhan dien_thoai tinh_thanh tong_thanh_toan phuong_thuc_tt trang_thai_donhang trang_thai_tt san_pham created_at')
                 .lean(),
             Coupon.find({}).sort({ created_at: -1 }).limit(12).lean(),
-            Comment.find({ is_read: false }).sort({ created_at: -1 }).limit(6).lean(),
-            Feedback.find({ is_read: false }).sort({ created_at: -1 }).limit(6).lean()
+            Comment.find({}).sort({ created_at: -1 }).limit(10).lean(),
+            Feedback.find({}).sort({ created_at: -1 }).limit(10).lean()
         ]);
 
         const isValidOrder = (o) => o && o.trang_thai_donhang !== 'da_huy' && o.trang_thai_donhang !== 'doi_tra';
@@ -310,9 +310,10 @@ export async function buildAdminExecutiveSnapshot(allProducts = []) {
             }).join('\n')
             : '  • Chưa có mã giảm giá nào.';
 
+        const unreadCount = recentComments.filter(c => !c.is_read).length + recentFeedbacks.filter(f => !f.is_read).length;
         const reviewLines = [
-            ...unreadComments.map(c => `  • [Bình luận SP #${c.sanpham_id}] ${c.ho_ten} (${c.so_sao}★): "${String(c.noi_dung || '').slice(0, 90)}"`),
-            ...unreadFeedbacks.map(f => `  • [Góp ý cửa hàng] ${f.ho_ten} (${f.so_sao}★): "${String(f.noi_dung || '').slice(0, 90)}"`)
+            ...recentFeedbacks.map(f => `  • [Góp ý ID:${f._id}] ${f.ho_ten} (${f.so_sao}★${!f.is_read ? ', MỚI' : ''}): "${String(f.noi_dung || '').slice(0, 90)}"`),
+            ...recentComments.map(c => `  • [Bình luận SP ID:${c._id}] ${c.ho_ten} (${c.so_sao}★${!c.is_read ? ', MỚI' : ''}): "${String(c.noi_dung || '').slice(0, 90)}"`)
         ];
 
         return `
@@ -325,8 +326,8 @@ ${pendingLines}
 ${lowStockLines}
 - DANH SÁCH VOUCHER / MÃ GIẢM GIÁ:
 ${couponLines}
-- BÌNH LUẬN & GÓP Ý MỚI CHƯA XEM (${unreadComments.length + unreadFeedbacks.length} mục):
-${reviewLines.length ? reviewLines.join('\n') : '  • Không có bình luận hay góp ý mới chưa đọc.'}`;
+- DANH SÁCH GÓP Ý & BÌNH LUẬN GẦN ĐÂY (${recentFeedbacks.length} góp ý, ${recentComments.length} bình luận SP — ${unreadCount} mục chưa đọc):
+${reviewLines.length ? reviewLines.join('\n') : '  • Hiện chưa có bình luận hay góp ý nào.'}`;
     } catch (err) {
         console.warn('⚠️ [Admin Executive Snapshot] Error:', err.message);
         return '';
@@ -477,6 +478,70 @@ export async function executeAdvancedAdminAction(action = {}, allProducts = [], 
             Feedback.updateMany({ is_read: false }, { $set: { is_read: true } })
         ]);
         return '✅ Đã đánh dấu **Đã xem** cho toàn bộ bình luận & góp ý mới.';
+    }
+
+    // 7. Xóa vĩnh viễn Bình luận sản phẩm & Góp ý khách hàng (theo số sao, spam quảng cáo, tên/từ khóa hoặc xóa tất cả)
+    if (type === 'delete_reviews') {
+        const filter = {};
+        let hasCriteria = false;
+
+        if (action.minStars !== undefined && action.minStars !== null || action.maxStars !== undefined && action.maxStars !== null) {
+            const minS = Math.max(1, Number(action.minStars ?? 1));
+            const maxS = Math.min(5, Number(action.maxStars ?? 5));
+            filter.so_sao = { $gte: minS, $lte: maxS };
+            hasCriteria = true;
+        }
+
+        if (action.onlySpam) {
+            const spamRx = /search\s*index|searchindexer|searchregister|indexlive|google.*search|submit\s+[a-z0-9.\-]+\.(?:store|com|vn)|https?:\/\/|[a-z0-9\-]+\.(?:pro|live|xyz|top|click)\b/i;
+            filter.$or = [
+                { noi_dung: spamRx },
+                { email: /domains@|search-|noreply@/i }
+            ];
+            hasCriteria = true;
+        } else if (action.keyword && String(action.keyword).trim()) {
+            const esc = String(action.keyword).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const kwRx = new RegExp(esc, 'i');
+            filter.$or = [
+                { ho_ten: kwRx },
+                { noi_dung: kwRx },
+                { email: kwRx }
+            ];
+            hasCriteria = true;
+        }
+
+        if (Array.isArray(action.reviewIds) && action.reviewIds.length > 0) {
+            filter._id = { $in: action.reviewIds };
+            hasCriteria = true;
+        }
+
+        if (!hasCriteria && !action.deleteAll) {
+            return '⚠️ Vui lòng nêu rõ điều kiện bình luận/góp ý cần xóa (ví dụ: *"xóa bình luận 1 đến 3 sao"*, *"xóa góp ý spam"*, hoặc *"xóa tất cả góp ý"*).';
+        }
+
+        const scope = action.scope || 'all';
+        let deletedFeedbacks = 0;
+        let deletedComments = 0;
+
+        if (scope === 'all' || scope === 'feedback') {
+            const fbFilter = { ...filter };
+            const resFb = await Feedback.deleteMany(fbFilter);
+            deletedFeedbacks = resFb.deletedCount || 0;
+        }
+        if (scope === 'all' || scope === 'comment') {
+            const cmFilter = { ...filter };
+            if (cmFilter.$or) {
+                cmFilter.$or = cmFilter.$or.filter(cond => !cond.email);
+            }
+            const resCm = await Comment.deleteMany(cmFilter);
+            deletedComments = resCm.deletedCount || 0;
+        }
+
+        const totalDel = deletedFeedbacks + deletedComments;
+        if (totalDel === 0) {
+            return 'ℹ️ Không tìm thấy bình luận hay góp ý nào khớp điều kiện cần xóa.';
+        }
+        return `🗑️ Đã **XÓA VĨNH VIỄN ${totalDel} mục** khỏi hệ thống (${deletedFeedbacks} góp ý dịch vụ & ${deletedComments} đánh giá sản phẩm)!`;
     }
 
     return null;

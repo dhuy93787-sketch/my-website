@@ -314,15 +314,18 @@ export const postComment = async (req, res) => {
         const userId = req.session.user ? req.session.user._id : null;
 
         const normalizedId = isNaN(sanpham_id) ? sanpham_id : Number(sanpham_id);
-        await Comment.create({
-            sanpham_id: normalizedId,
-            user_id: userId,
-            ho_ten: ho_ten || (req.session.user ? req.session.user.ho_ten : 'Khách hàng'),
-            noi_dung,
-            so_sao: Number(so_sao) || 5,
-            is_read: false,
-            created_at: new Date()
-        });
+        const isSpamComment = /google'?s?\s+search\s+index|searchindexer|searchregister|indexlive|https?:\/\/|[a-z0-9\-]+\.(?:pro|live|xyz|top|click)\b/i.test(`${ho_ten || ''} ${noi_dung || ''}`);
+        if (!isSpamComment && noi_dung && String(noi_dung).trim()) {
+            await Comment.create({
+                sanpham_id: normalizedId,
+                user_id: userId,
+                ho_ten: ho_ten || (req.session.user ? req.session.user.ho_ten : 'Khách hàng'),
+                noi_dung,
+                so_sao: Number(so_sao) || 5,
+                is_read: false,
+                created_at: new Date()
+            });
+        }
 
         const prod = await Product.findOne({ _id: normalizedId }).select('_id ten_sanpham slug').lean();
         res.redirect(`${getProductUrl(prod || normalizedId)}#comments`);
@@ -923,6 +926,57 @@ export const aiChatAssistant = async (req, res) => {
                     quickReplies: ['Tạm khóa đặt hàng', 'Báo cáo doanh thu tháng này']
                 });
             }
+
+            // Fast-path chính xác 100% cho lệnh Admin XÓA BÌNH LUẬN / GÓP Ý / ĐÁNH GIÁ (theo số sao, spam quảng cáo, hoặc xóa hết)
+            const isDeleteReviewCmd =
+                !isQuestionForm &&
+                /(xoa|go|don|loai bo)\b/.test(lowerNoAccentEarly) &&
+                /(binh luan|gop y|danh gia|phan hoi|review|feedback|comment|spam|rac)/.test(lowerNoAccentEarly);
+
+            if (isDeleteReviewCmd) {
+                const actionPayload = { type: 'delete_reviews', scope: 'all' };
+                const rangeMatch = lowerNoAccentEarly.match(/(\d)\s*(?:den|toi|-|~|hoac|va)\s*(\d)\s*sao/);
+                const underMatch = lowerNoAccentEarly.match(/(?:duoi|nho hon|<|<=|tu)\s*(\d)\s*sao(?:\s*tro xuong)?|(\d)\s*sao\s*tro xuong/);
+                const singleStarMatch = lowerNoAccentEarly.match(/\b([1-5])\s*sao\b/);
+
+                if (rangeMatch) {
+                    const a = Number(rangeMatch[1]);
+                    const b = Number(rangeMatch[2]);
+                    actionPayload.minStars = Math.min(a, b);
+                    actionPayload.maxStars = Math.max(a, b);
+                } else if (underMatch) {
+                    const maxVal = Number(underMatch[1] || underMatch[2]);
+                    const isStrictUnder = /\bduoi\s*\d|\bnho hon\s*\d|<\s*\d/.test(lowerNoAccentEarly) && !/<=/.test(lowerNoAccentEarly);
+                    actionPayload.minStars = 1;
+                    actionPayload.maxStars = Math.max(1, isStrictUnder ? maxVal - 1 : maxVal);
+                } else if (singleStarMatch) {
+                    actionPayload.minStars = Number(singleStarMatch[1]);
+                    actionPayload.maxStars = Number(singleStarMatch[1]);
+                }
+
+                if (/spam|rac|quang cao|tieng anh|bot|seo/.test(lowerNoAccentEarly)) {
+                    actionPayload.onlySpam = true;
+                } else if (/tat ca|toan bo|het/.test(lowerNoAccentEarly) && !actionPayload.minStars) {
+                    actionPayload.deleteAll = true;
+                } else if (!actionPayload.minStars) {
+                    const byAuthor = message.match(/(?:của|cua|tên|ten)\s+([A-Za-zÀ-ỹ0-9_.\-\s]{2,35})$/i);
+                    if (byAuthor) actionPayload.keyword = byAuthor[1].trim();
+                }
+
+                const resultMsg = await executeAdvancedAdminAction(actionPayload, [], req.session?.adminUser?.ho_ten || 'Admin Châu Anh');
+                return res.json({
+                    success: true,
+                    aiPowered: true,
+                    reply: resultMsg,
+                    recommendedSize: null,
+                    detectedColors: [],
+                    detectedStyle: '',
+                    pendingAction: null,
+                    executedActionResult: resultMsg,
+                    products: [],
+                    quickReplies: ['Xóa bình luận spam quảng cáo', 'Kiểm tra góp ý còn lại', 'Báo cáo doanh thu tháng này']
+                });
+            }
         }
 
         const orderingState = await getOrderingState();
@@ -1421,6 +1475,9 @@ QUY TẮC JSON:
    - Khi Admin ra lệnh **chạy Flash Sale / giảm giá %** cho 1 số sản phẩm hoặc toàn cửa hàng (VD: "sale 15% mẫu Áo TD Cut", "flash sale giảm 10% toàn bộ cửa hàng") hoặc **kết thúc sale / khôi phục giá gốc**:
      * Bật sale: "adminAction": { "type": "flash_sale", "percent": 15, "productIds": ["id1"] /* hoặc [] nếu giảm toàn cửa hàng */ }
      * Tắt sale: "adminAction": { "type": "clear_sale", "productIds": [] }
+   - Khi Admin ra lệnh **xóa bình luận / đánh giá / góp ý** (VD: "xóa bình luận 1 đến 2 sao", "xóa góp ý dưới 4 sao", "xóa bình luận spam/tiếng Anh", "xóa góp ý của Labonte", "xóa hết góp ý"):
+     * "adminAction": { "type": "delete_reviews", "minStars": 1, "maxStars": 2, "onlySpam": false, "keyword": "", "deleteAll": false }
+     * (LƯU Ý: CHỈ dùng "mark_reviews_read" khi Admin bảo "đánh dấu đã xem", TUYỆT ĐỐI KHÔNG dùng "mark_reviews_read" khi Admin bảo "xóa"!)
    - Khi Admin ra lệnh **đánh dấu đã xem các bình luận / góp ý mới**:
      * "adminAction": { "type": "mark_reviews_read" }
    - Nếu Admin chỉ hỏi báo cáo / thông tin bình thường (không ra lệnh thao tác) thì để "adminAction": null.
@@ -1590,7 +1647,7 @@ QUY TẮC BẮT BUỘC:
                         }
 
                         // XỬ LÝ LỆNH QUẢN TRỊ ADMIN TỪ AI (CHỈ KHI ĐÃ XÁC THỰC ADMIN)
-                        if (isAdminMode && parsed.adminAction && ['confirm_orders', 'create_coupon', 'toggle_coupon', 'delete_coupon', 'flash_sale', 'clear_sale', 'mark_reviews_read'].includes(parsed.adminAction.type)) {
+                        if (isAdminMode && parsed.adminAction && ['confirm_orders', 'create_coupon', 'toggle_coupon', 'delete_coupon', 'flash_sale', 'clear_sale', 'mark_reviews_read', 'delete_reviews'].includes(parsed.adminAction.type)) {
                             const adminActor = req.session?.adminUser?.ho_ten || req.session?.user?.ho_ten || 'Admin Châu Anh';
                             const advResult = await executeAdvancedAdminAction(parsed.adminAction, allProducts, adminActor);
                             if (advResult) {

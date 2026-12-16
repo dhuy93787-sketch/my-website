@@ -210,7 +210,7 @@ router.post('/ai-execute', async (req, res) => {
     try {
         const { type, productIds = [], value = null, productData = null } = req.body || {};
 
-        if (['confirm_orders', 'create_coupon', 'toggle_coupon', 'delete_coupon', 'flash_sale', 'clear_sale', 'mark_reviews_read'].includes(type)) {
+        if (['confirm_orders', 'create_coupon', 'toggle_coupon', 'delete_coupon', 'flash_sale', 'clear_sale', 'mark_reviews_read', 'delete_reviews'].includes(type)) {
             const allProds = await Product.find({}).lean();
             const resultMsg = await executeAdvancedAdminAction(req.body, allProds, req.session?.adminUser?.ho_ten || 'Admin Châu Anh');
             return res.json({

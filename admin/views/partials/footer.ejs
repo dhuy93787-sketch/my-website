@@ -170,7 +170,15 @@
         } catch (e) {}
     }
 
-    document.addEventListener('DOMContentLoaded', checkAdminLiveUpdates);
+    document.addEventListener('DOMContentLoaded', () => {
+        checkAdminLiveUpdates();
+        try {
+            if (sessionStorage.getItem('chauanh_reopen_admin_ai') === '1') {
+                sessionStorage.removeItem('chauanh_reopen_admin_ai');
+                openAdminAiChat();
+            }
+        } catch (_) {}
+    });
     checkAdminLiveUpdates();
     setInterval(checkAdminLiveUpdates, 5000);
 
@@ -569,6 +577,10 @@
             appendAdminAiMsg(msg, createdList, [], '', null);
             adminAiHistory.push({ role: 'assistant', text: msg, products: createdList, detectedColors: [], detectedStyle: '' });
             saveAdminAiHistory();
+            if (data.success) {
+                try { sessionStorage.setItem('chauanh_reopen_admin_ai', '1'); } catch (_) {}
+                setTimeout(() => window.location.reload(), 1000);
+            }
         } catch (err) {
             if (card) card.innerHTML = '<div class="text-[11px] text-rose-600 font-semibold">Lỗi kết nối khi thực thi lệnh.</div>';
         }
@@ -619,6 +631,10 @@
             }
             adminAiHistory.push({ role: 'assistant', text: replyText, products: prods, detectedColors: colors, detectedStyle: style });
             saveAdminAiHistory();
+            if (data.executedActionResult) {
+                try { sessionStorage.setItem('chauanh_reopen_admin_ai', '1'); } catch (_) {}
+                setTimeout(() => window.location.reload(), 1100);
+            }
         } catch (e) {
             typing.remove();
             appendAdminAiMsg('Lỗi kết nối AI. Vui lòng thử gửi lại nhé!', [], [], '');

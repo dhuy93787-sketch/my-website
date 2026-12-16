@@ -60,6 +60,20 @@ export const postFeedback = async (req, res) => {
             return res.redirect('/feedback?error=missing_fields');
         }
 
+        // Bộ lọc chặn Bot Spam quảng cáo SEO tiếng Anh tự động (searchindexer.pro, domains@search-..., link rác)
+        const combinedSpamCheck = `${ho_ten} ${email || ''} ${noi_dung}`;
+        const isSpamBot =
+            /google'?s?\s+search\s+index|searchindexer|searchregister|indexlive|submit\s+[a-z0-9.\-]+\.(?:store|com|vn)|https?:\/\/|[a-z0-9\-]+\.(?:pro|live|xyz|top|click)\b/i.test(combinedSpamCheck) ||
+            /domains@|search-chauanh/i.test(email || '');
+
+        if (isSpamBot) {
+            console.warn(`🛡️ [Anti-Spam] Đã chặn góp ý rác tự động từ bot: ${ho_ten} (${email || 'no-email'})`);
+            if (req.xhr || (req.headers.accept && req.headers.accept.includes('application/json'))) {
+                return res.json({ success: true, message: 'Thank you!' });
+            }
+            return res.redirect('/feedback?success=true');
+        }
+
         const hinh_anh = req.file ? req.file.filename : null;
 
         // Lưu thông tin góp ý vào database
