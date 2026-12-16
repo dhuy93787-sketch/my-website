@@ -335,6 +335,19 @@
                 </div>
 
                 <!-- Các nút thêm vào giỏ và xem giỏ hàng -->
+                <% if (typeof storeOrdering !== 'undefined' && storeOrdering && !storeOrdering.enabled) { %>
+                <div class="rounded-2xl border border-[#6E1423]/25 bg-[#FDF4F5] p-4 space-y-2.5">
+                    <div class="flex items-center gap-2 text-[#6E1423] font-bold text-xs uppercase tracking-wider">
+                        <i class="fa-solid fa-bell"></i>
+                        <span><%= lang === 'en' ? 'Ordering Temporarily Paused' : 'Thông Báo Tạm Ngưng Nhận Đặt Hàng' %></span>
+                    </div>
+                    <p class="text-xs text-[#540C18]/90 leading-relaxed"><%= storeOrdering.message %></p>
+                    <button type="button" onclick="window.showOrderingPausedModal && window.showOrderingPausedModal()"
+                            class="w-full py-3 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold uppercase tracking-wider transition cursor-pointer">
+                        <i class="fa-solid fa-lock mr-1.5"></i><%= lang === 'en' ? 'Online Ordering Paused' : 'Đang Tạm Khóa Đặt Hàng' %>
+                    </button>
+                </div>
+                <% } else { %>
                 <div class="flex gap-3">
                     <button type="submit"
                             class="flex-1 btn-primary text-sm justify-center shadow-lg shadow-brand-900/20">
@@ -346,7 +359,20 @@
                         <span class="hidden sm:inline"><%= t.your_cart %></span>
                     </a>
                 </div>
+                <% } %>
             </form>
+            <% } else if (typeof storeOrdering !== 'undefined' && storeOrdering && !storeOrdering.enabled) { %>
+            <div class="rounded-2xl border border-[#6E1423]/25 bg-[#FDF4F5] p-5 space-y-2.5">
+                <div class="flex items-center gap-2 text-[#6E1423] font-bold text-xs uppercase tracking-wider">
+                    <i class="fa-solid fa-bell"></i>
+                    <span><%= lang === 'en' ? 'Ordering Temporarily Paused' : 'Thông Báo Tạm Ngưng Nhận Đặt Hàng' %></span>
+                </div>
+                <p class="text-xs text-[#540C18]/90 leading-relaxed"><%= storeOrdering.message %></p>
+                <button type="button" onclick="window.showOrderingPausedModal && window.showOrderingPausedModal()"
+                        class="w-full py-3 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold uppercase tracking-wider transition cursor-pointer">
+                    <i class="fa-solid fa-lock mr-1.5"></i><%= lang === 'en' ? 'Online Ordering Paused' : 'Đang Tạm Khóa Đặt Hàng' %>
+                </button>
+            </div>
             <% } else { %>
             <!-- Thông báo yêu cầu đăng nhập trước khi mua -->
             <div class="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/80 p-5 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
@@ -589,6 +615,10 @@ function stepQuantity(step) {
     if (form) {
         form.addEventListener('submit', async function(e) {
             e.preventDefault();
+            if (window.IS_ORDERING_PAUSED && typeof window.showOrderingPausedModal === 'function') {
+                window.showOrderingPausedModal();
+                return false;
+            }
             let hasValidationError = false;
             if (hasMultiSize) {
                 const checkedSize = document.querySelector('.size-radio-input:checked');
@@ -648,6 +678,10 @@ function stepQuantity(step) {
                     body: JSON.stringify(payload)
                 });
                 const data = await res.json();
+                if (data.orderingPaused) {
+                    if (typeof window.showOrderingPausedModal === 'function') window.showOrderingPausedModal(data.message);
+                    return;
+                }
                 if (data.requireLogin) {
                     if (typeof showToast === 'function') showToast(data.message || 'Vui lòng đăng nhập để thêm vào giỏ hàng!');
                     setTimeout(() => { window.location.href = '/login'; }, 900);

@@ -358,6 +358,10 @@
 
 <script>
 async function addToCartCatalog(productId) {
+    if (window.IS_ORDERING_PAUSED && typeof window.showOrderingPausedModal === 'function') {
+        window.showOrderingPausedModal();
+        return;
+    }
     try {
         const res = await fetch('/api/cart/add', {
             method: 'POST',
@@ -365,6 +369,10 @@ async function addToCartCatalog(productId) {
             body: JSON.stringify({ product_id: productId, quantity: 1 }),
         });
         const data = await res.json();
+        if (data.orderingPaused) {
+            if (typeof window.showOrderingPausedModal === 'function') window.showOrderingPausedModal(data.message);
+            return;
+        }
         if (data.requireLogin) {
             if (typeof showToast === 'function') showToast(data.message || 'Vui lòng đăng nhập để thêm vào giỏ hàng!');
             setTimeout(() => { window.location.href = '/login'; }, 900);

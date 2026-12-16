@@ -8,6 +8,7 @@ import { syncCartToDb } from './gioHangController.js';
 import { getPayOS, createPayOSLink, verifyPayOSWebhook, syncOrderWithPayOS, getPayOSPaymentInfo, autoRefundPayOS, cleanAccountName } from '../config/payos.js';
 import { mapGHNStatus } from '../config/ghn.js';
 import { isCloudinaryConfigured, uploadFileToCloudinary } from '../config/cloudinary.js';
+import { getOrderingState } from '../utils/storeSettings.js';
 
 /**
  * Xác định URL gốc công khai chuẩn xác của website cho ReturnURL / CancelURL của PayOS
@@ -80,6 +81,11 @@ const buildPayOSItems = (items, totalAmount, shippingFee = 0, orderCode = '') =>
  * Tính toán tạm tính, mã giảm giá, phí giao hàng và tổng tiền
  */
 export const getCheckout = async (req, res) => {
+    const orderingState = await getOrderingState();
+    if (!orderingState.enabled) {
+        return res.redirect('/giohang?ordering_paused=1');
+    }
+
     const cart = req.session.cart || [];
     // Nếu giỏ hàng trống thì chuyển hướng về trang giỏ hàng
     if (cart.length === 0) {
@@ -234,6 +240,16 @@ export const getCheckout = async (req, res) => {
  */
 export const placeOrder = async (req, res) => {
     try {
+        const orderingState = await getOrderingState();
+        if (!orderingState.enabled) {
+            const isEn = (req.session?.lang || res.locals?.lang) === 'en';
+            const pauseMsg = isEn ? orderingState.messageEn : orderingState.messageVi;
+            if (req.xhr || req.headers.accept?.includes('json')) {
+                return res.status(403).json({ success: false, orderingPaused: true, message: pauseMsg });
+            }
+            return res.redirect('/giohang?ordering_paused=1');
+        }
+
         const cart = req.session.cart || [];
         if (cart.length === 0) {
             return res.redirect('/giohang');
@@ -1193,6 +1209,11 @@ export const cancelOrder = async (req, res) => {
  */
 export const reorderOrder = async (req, res) => {
     try {
+        const orderingState = await getOrderingState();
+        if (!orderingState.enabled) {
+            return res.redirect('/my-orders?ordering_paused=1');
+        }
+
         if (!req.session.user) {
             return res.redirect('/login');
         }

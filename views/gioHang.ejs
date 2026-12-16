@@ -143,10 +143,21 @@
                 </div>
                 <% } %>
 
+                <% if (typeof storeOrdering !== 'undefined' && storeOrdering && !storeOrdering.enabled) { %>
+                <div class="rounded-xl bg-[#FDF4F5] border border-[#6E1423]/20 p-3 text-xs text-[#540C18] leading-relaxed">
+                    <strong class="block mb-1"><i class="fa-solid fa-bell mr-1"></i><%= lang === 'en' ? 'Ordering Paused' : 'Tạm Ngưng Nhận Đặt Hàng' %></strong>
+                    <%= storeOrdering.message %>
+                </div>
+                <button type="button" onclick="window.showOrderingPausedModal && window.showOrderingPausedModal()"
+                    class="block w-full text-center bg-slate-300 text-slate-700 py-3 sm:py-3.5 rounded-2xl font-bold text-xs sm:text-sm transition cursor-pointer">
+                    <i class="fa-solid fa-lock mr-1.5"></i><%= lang === 'en' ? 'Ordering Temporarily Paused' : 'Đang Tạm Khóa Đặt Hàng' %>
+                </button>
+                <% } else { %>
                 <a href="/order"
                     class="block w-full text-center bg-[#540C18] text-white py-3 sm:py-3.5 rounded-2xl font-bold text-xs sm:text-sm hover:bg-emerald-900 transition shadow-md shadow-emerald-950/10">
                     <%= t.cart_proceed_checkout || (lang === 'en' ? 'Proceed to Checkout →' : 'Tiến Hành Thanh Toán →') %>
                 </a>
+                <% } %>
                 <a href="/sanpham" class="block text-center text-xs text-slate-400 hover:text-emerald-700 transition">
                     <%= t.continue_shopping ? ('← ' + t.continue_shopping) : (lang === 'en' ? '← Continue Shopping' : '← Tiếp tục mua sắm') %>
                 </a>

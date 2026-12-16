@@ -868,6 +868,19 @@
 
     <!-- KHU VỰC NỘI DUNG CHÍNH CỦA TRANG -->
     <main class="<%= (typeof seasonalTheme !== 'undefined' && seasonalTheme) ? 'pt-[102px]' : 'pt-[68px]' %> min-h-screen flex-1">
+        <% if (typeof storeOrdering !== 'undefined' && storeOrdering && !storeOrdering.enabled) { %>
+        <div class="bg-[#FDF4F5] border-b border-[#6E1423]/20 px-4 py-3">
+            <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 text-center sm:text-left">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#6E1423] text-white text-[10px] font-bold uppercase tracking-wider shrink-0">
+                    <i class="fa-solid fa-bell text-[10px]"></i>
+                    <span><%= lang === 'en' ? 'Store Notice' : 'Thông Báo Cửa Hàng' %></span>
+                </span>
+                <p class="text-xs sm:text-[13px] font-medium text-[#540C18] leading-snug">
+                    <%= storeOrdering.message %>
+                </p>
+            </div>
+        </div>
+        <% } %>
         <div id="main-content">
 
 <script>

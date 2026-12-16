@@ -2,6 +2,7 @@ import Product from '../models/sanPham.js';
 import Coupon from '../models/khuyenMai.js';
 import Cart from '../models/gioHang.js';
 import { getProductUrl } from '../utils/productUrl.js';
+import { getOrderingState } from '../utils/storeSettings.js';
 
 const attachCartUrls = (items = []) => items.map(item => ({
     ...item,
@@ -171,6 +172,23 @@ export const getCart = async (req, res) => {
  * Thêm sản phẩm vào giỏ hàng (hỗ trợ cả request Form submit thông thường và AJAX fetch)
  */
 export const addToCart = async (req, res) => {
+    const isJsonReqEarly = req.xhr || req.headers.accept?.includes('json') || req.headers['content-type']?.includes('json');
+    const orderingState = await getOrderingState();
+    if (!orderingState.enabled) {
+        const isEn = (req.session?.lang || res.locals?.lang) === 'en';
+        const pauseMsg = isEn ? orderingState.messageEn : orderingState.messageVi;
+        if (isJsonReqEarly) {
+            return res.status(403).json({
+                success: false,
+                orderingPaused: true,
+                message: pauseMsg
+            });
+        }
+        const backUrl = req.headers.referer || '/sanpham';
+        const sep = backUrl.includes('?') ? '&' : '?';
+        return res.redirect(`${backUrl}${sep}ordering_paused=1`);
+    }
+
     // Bắt buộc đăng nhập mới được thêm vào giỏ hàng
     if (!req.session.user) {
         const isJsonReq = req.xhr || req.headers.accept?.includes('json') || req.headers['content-type']?.includes('json');

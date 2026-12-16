@@ -23,6 +23,7 @@ import { authLimiter } from '../../middlewares/securityMiddleware.js';
 import { translateTextToEn } from '../../utils/translateToEn.js';
 import { invalidateAiCatalogCache } from '../../controllers/sanPhamController.js';
 import { buildBoutiqueSlug, getProductUrl } from '../../utils/productUrl.js';
+import { setOrderingState } from '../../utils/storeSettings.js';
 
 const router = express.Router();
 
@@ -207,6 +208,21 @@ router.post('/ai-execute', async (req, res) => {
     res.on('finish', () => { if (res.statusCode < 400) invalidateAiCatalogCache(); });
     try {
         const { type, productIds = [], value = null, productData = null } = req.body || {};
+
+        if (type === 'pause_ordering' || type === 'resume_ordering') {
+            const wantEnable = type === 'resume_ordering';
+            const updated = await setOrderingState({
+                enabled: wantEnable,
+                customMessageVi: typeof value === 'string' ? value : '',
+                updatedBy: req.session?.adminUser?.ho_ten || 'Admin Châu Anh'
+            });
+            return res.json({
+                success: true,
+                message: wantEnable
+                    ? 'Đã mở lại chức năng nhận đặt hàng trên toàn cửa hàng Châu Anh.'
+                    : `Đã tạm khóa nhận đặt hàng (khách vẫn xem sản phẩm bình thường). Thông báo: "${updated.messageVi}"`
+            });
+        }
 
         // Hỗ trợ đăng sản phẩm mới trực tiếp từ Trợ lý AI Admin (tự soạn ghi chú & màu sắc)
         if (type === 'create_product' && productData && productData.ten_sanpham) {

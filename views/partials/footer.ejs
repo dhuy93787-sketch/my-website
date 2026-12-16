@@ -296,6 +296,41 @@
         </div>
     </div>
 
+    <!-- ===== HỘP THÔNG BÁO SANG TRỌNG KHI CỬA HÀNG TẠM NGƯNG NHẬN ĐẶT HÀNG ===== -->
+    <div id="chauanh-ordering-paused-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-neutral-950/55 backdrop-blur-xs" role="dialog" aria-modal="true" onclick="if(event.target===this) closeOrderingPausedModal()">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-[#6E1423]/20 overflow-hidden animate-fade-in-up">
+            <div class="px-6 py-5 bg-[#540C18] text-white flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center text-[#F3D9A4]">
+                        <i class="fa-solid fa-bell text-base"></i>
+                    </div>
+                    <div>
+                        <span class="text-[10px] uppercase tracking-[0.2em] text-[#F3D9A4] block font-semibold">Châu Anh Boutique</span>
+                        <h3 class="font-serif font-semibold text-lg leading-tight"><%= lang === 'en' ? 'Ordering Temporarily Paused' : 'Tạm Ngưng Nhận Đặt Hàng' %></h3>
+                    </div>
+                </div>
+                <button type="button" onclick="closeOrderingPausedModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-5">
+                <p id="ordering-paused-modal-msg" class="text-sm text-neutral-700 leading-relaxed bg-[#FDF4F5]/70 border border-[#6E1423]/15 rounded-2xl p-4">
+                    <%= (typeof storeOrdering !== 'undefined' && storeOrdering) ? storeOrdering.message : '' %>
+                </p>
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <a href="https://zalo.me/0354717445" target="_blank" rel="noopener"
+                       class="flex-1 py-3 px-4 rounded-full bg-[#6E1423] hover:bg-[#540C18] text-white text-xs font-semibold uppercase tracking-[0.12em] text-center transition shadow-sm">
+                        <i class="fa-solid fa-headset mr-1.5"></i><%= lang === 'en' ? 'Contact Zalo / Hotline' : 'Liên Hệ Zalo / Hotline' %>
+                    </a>
+                    <button type="button" onclick="closeOrderingPausedModal()"
+                            class="flex-1 py-3 px-4 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-semibold uppercase tracking-[0.12em] transition cursor-pointer">
+                        <%= lang === 'en' ? 'Continue Browsing' : 'Tiếp Tục Xem Mẫu' %>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ===== MODAL CHỌN NHANH SIZE & MÀU SẮC KHI SẢN PHẨM CÓ NHIỀU PHÂN LOẠI ===== -->
     <div id="chauanh-variant-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-neutral-950/50 backdrop-blur-xs" role="dialog" aria-modal="true" onclick="if(event.target===this) closeQuickVariantModal()">
         <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-neutral-200 overflow-hidden">
@@ -405,11 +440,19 @@
             </div>
 
             <div class="space-y-2.5">
+                <% if (typeof storeOrdering !== 'undefined' && storeOrdering && !storeOrdering.enabled) { %>
+                <button type="button" onclick="closeCartDrawer(); showOrderingPausedModal();"
+                        class="w-full py-3.5 px-6 rounded-full bg-neutral-300 text-neutral-700 text-xs font-semibold uppercase tracking-[0.16em] transition flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-clock text-[11px]"></i>
+                    <span><%= lang === 'en' ? 'Ordering Temporarily Paused' : 'Tạm Ngưng Nhận Đặt Hàng' %></span>
+                </button>
+                <% } else { %>
                 <a href="/order"
                    class="w-full py-3.5 px-6 rounded-full bg-[#6E1423] hover:bg-[#540C18] text-white text-xs font-semibold uppercase tracking-[0.16em] shadow-md transition flex items-center justify-center gap-2">
                     <span><%= lang === 'en' ? 'Proceed to Checkout' : 'Tiến Hành Thanh Toán' %></span>
                     <i class="fa-solid fa-arrow-right text-[11px]"></i>
                 </a>
+                <% } %>
                 <a href="/giohang"
                    class="w-full py-3 px-6 rounded-full bg-white hover:bg-[#FDF4F5] text-[#6E1423] border border-[#6E1423]/30 text-xs font-semibold uppercase tracking-[0.14em] transition flex items-center justify-center">
                     <%= lang === 'en' ? 'View Full Bag' : 'Xem Giỏ Hàng Chi Tiết' %>
@@ -860,11 +903,47 @@
         }
 
         // Đóng khung chat / giỏ hàng / modal chọn phân loại khi nhấn phím Escape (ESC)
+        window.IS_ORDERING_PAUSED = <%= (typeof storeOrdering !== 'undefined' && storeOrdering && !storeOrdering.enabled) ? 'true' : 'false' %>;
+        window.ORDERING_PAUSED_MSG = <%- JSON.stringify((typeof storeOrdering !== 'undefined' && storeOrdering) ? storeOrdering.message : '') %>;
+
+        window.showOrderingPausedModal = function(customMsg) {
+            const modal = document.getElementById('chauanh-ordering-paused-modal');
+            const msgEl = document.getElementById('ordering-paused-modal-msg');
+            if (msgEl && (customMsg || window.ORDERING_PAUSED_MSG)) {
+                msgEl.textContent = customMsg || window.ORDERING_PAUSED_MSG;
+            }
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else if (typeof showToast === 'function') {
+                showToast(customMsg || window.ORDERING_PAUSED_MSG || 'Hiện cửa hàng đang tạm ngưng nhận đặt hàng.');
+            }
+        };
+
+        window.closeOrderingPausedModal = function() {
+            const modal = document.getElementById('chauanh-ordering-paused-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        if (window.location.search.includes('ordering_paused=1')) {
+            document.addEventListener('DOMContentLoaded', () => {
+                window.showOrderingPausedModal();
+                try {
+                    const cleanUrl = new URL(window.location.href);
+                    cleanUrl.searchParams.delete('ordering_paused');
+                    window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+                } catch (_) {}
+            });
+        }
+
         window.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 closeAiChat();
                 closeCartDrawer();
                 closeQuickVariantModal();
+                closeOrderingPausedModal();
             }
         });
 
@@ -989,6 +1068,11 @@
                     })
                 });
                 const data = await res.json();
+                if (data.orderingPaused) {
+                    closeQuickVariantModal();
+                    showOrderingPausedModal(data.message);
+                    return;
+                }
                 if (data.success) {
                     closeQuickVariantModal();
                     if (typeof updateHeaderCartBadge === 'function') updateHeaderCartBadge(data.cartCount);
@@ -1196,6 +1280,11 @@
                     body: JSON.stringify({ index, quantity: newQty })
                 });
                 const data = await res.json();
+                if (data.orderingPaused) {
+                    closeQuickVariantModal();
+                    showOrderingPausedModal(data.message);
+                    return;
+                }
                 if (data.success) {
                     renderCartDrawer(data, null);
                 }

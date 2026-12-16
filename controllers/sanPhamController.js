@@ -9,6 +9,7 @@ import StockHistory from '../models/khoHang.js';
 import { ensureProductsTranslatedEn, translateTextToEn, isCorruptedTranslation, cleanTranslationText } from '../utils/translateToEn.js';
 import { isCloudinaryConfigured, uploadBase64ToCloudinary } from '../config/cloudinary.js';
 import { buildBoutiqueSlug, extractBoutiqueHash, getProductUrl } from '../utils/productUrl.js';
+import { getOrderingState, setOrderingState } from '../utils/storeSettings.js';
 
 const __spFilename = fileURLToPath(import.meta.url);
 const __spDirname = path.dirname(__spFilename);
@@ -818,7 +819,10 @@ export const aiChatAssistant = async (req, res) => {
         const reqLang = (req.body?.lang || req.query?.lang || req.session?.lang || 'vi') === 'en' ? 'en' : 'vi';
         const isEn = reqLang === 'en';
         const mode = req.body?.mode === 'admin' ? 'admin' : 'customer';
-        const isVerifiedAdmin = Boolean(req.session?.adminUser || (req.session?.user && req.session.user.vai_tro === 'admin'));
+        const isVerifiedAdmin = Boolean(
+            req.session?.adminUser ||
+            (req.session?.user && (req.session.user.vai_tro === 'admin' || req.session.user.role === 'admin'))
+        );
         const isAdminMode = mode === 'admin' && isVerifiedAdmin;
         const rawImageBase64 = (req.body?.imageBase64 || '').toString().trim();
         const imageBase64 = rawImageBase64.includes(',') ? rawImageBase64.split(',').pop() : rawImageBase64;
@@ -846,6 +850,70 @@ export const aiChatAssistant = async (req, res) => {
         }
 
         const lowerMsgEarly = message.toLowerCase();
+        const lowerNoAccentEarly = stripVnTones(lowerMsgEarly);
+
+        // Xử lý TỨC THÌ lệnh của Quản trị viên (Admin): Tạm khóa đặt hàng (chỉ cho xem trang & ảnh) hoặc Mở lại đặt hàng
+        if (isVerifiedAdmin && !hasImage && message) {
+            const isPauseOrderingCmd =
+                /(khong cho|ko cho|k cho|dung cho|cam|chan|khoa|tam khoa|tat|dong|tam ngung|tam dung|ngung)\s+(?:ai\s+|khach\s+|khach hang\s+|nguoi dung\s+|moi nguoi\s+)?(dat hang|mua hang|nhan don|dat don|thanh toan|len don)/.test(lowerNoAccentEarly) ||
+                /(dat hang|mua hang|nhan don)\s+(?:bi\s+)?(tat|khoa|tam ngung|dong)/.test(lowerNoAccentEarly);
+
+            const isNegativePrefix = /(khong|ko|chua|dung)\s+(cho|bat|mo)/.test(lowerNoAccentEarly);
+            const isAskingOrdersInfo = /(xem|hoi|kiem tra|bao nhieu|thong ke|danh sach)\s+(don|dat hang)/.test(lowerNoAccentEarly);
+            const isResumeOrderingCmd =
+                !isPauseOrderingCmd &&
+                !isNegativePrefix &&
+                !isAskingOrdersInfo &&
+                (
+                    /(bat|bat lai|mo|mo lai|mo khoa|cho phep|cho|tiep tuc|khoi phuc)\s+(?:ai\s+|khach\s+|khach hang\s+|nguoi dung\s+|moi nguoi\s+|lai\s+)?(dat hang|mua hang|nhan don|dat don)/.test(lowerNoAccentEarly) ||
+                    /^(bat|mo|bat lai|mo lai)$/i.test(lowerNoAccentEarly.trim()) && history.some(h => /dat hang|nhan don|tam khoa/.test(stripVnTones((h?.text || '').toLowerCase())))
+                );
+
+            if (isPauseOrderingCmd) {
+                const customNoteMatch = message.match(/(?:thông báo|thong bao|ghi chú|ghi chu|lý do|ly do|nhắn|nhan)\s*[:\-]?\s*(.{6,220})$/i);
+                const customMessageVi = customNoteMatch ? customNoteMatch[1].trim() : '';
+                const adminActor = req.session?.adminUser?.ho_ten || req.session?.user?.ho_ten || 'Admin Châu Anh';
+                const updated = await setOrderingState({
+                    enabled: false,
+                    customMessageVi,
+                    updatedBy: adminActor
+                });
+                return res.json({
+                    success: true,
+                    aiPowered: true,
+                    reply: `🔒 Đã **TẠM KHÓA NHẬN ĐẶT HÀNG** trên toàn cửa hàng **Châu Anh** theo lệnh của bạn!\n\n• **Hiển thị:** Khách hàng vẫn vào website xem đầy đủ hình ảnh, giá và thông tin sản phẩm bình thường.\n• **Chặn đặt đơn:** Mọi nút *Thêm vào giỏ / Tiến hành thanh toán / Đặt hàng* đều đã khóa và hiển thị thông báo:\n> *"${updated.messageVi}"*\n\nKhi nào muốn mở lại, bạn chỉ cần nhắn **"Bật đặt hàng"** hoặc **"Cho phép đặt hàng"** nhé!`,
+                    recommendedSize: null,
+                    detectedColors: [],
+                    detectedStyle: '',
+                    pendingAction: null,
+                    executedActionResult: 'Đã tạm khóa chức năng đặt hàng (khách vẫn xem sản phẩm bình thường).',
+                    products: [],
+                    quickReplies: ['Bật đặt hàng', 'Báo cáo doanh thu tháng này']
+                });
+            }
+
+            if (isResumeOrderingCmd) {
+                const adminActor = req.session?.adminUser?.ho_ten || req.session?.user?.ho_ten || 'Admin Châu Anh';
+                await setOrderingState({
+                    enabled: true,
+                    updatedBy: adminActor
+                });
+                return res.json({
+                    success: true,
+                    aiPowered: true,
+                    reply: `✅ Đã **MỞ LẠI ĐẶT HÀNG** trên toàn cửa hàng **Châu Anh**!\n\nThông báo tạm ngưng đã được gỡ bỏ — khách hàng hiện có thể thêm sản phẩm vào giỏ và đặt mua bình thường ngay lập tức.`,
+                    recommendedSize: null,
+                    detectedColors: [],
+                    detectedStyle: '',
+                    pendingAction: null,
+                    executedActionResult: 'Đã mở lại chức năng nhận đặt hàng trực tuyến.',
+                    products: [],
+                    quickReplies: ['Tạm khóa đặt hàng', 'Báo cáo doanh thu tháng này']
+                });
+            }
+        }
+
+        const orderingState = await getOrderingState();
         const isAskingSizeTableEarly = /^(bảng size|bang size|xem bảng size|xem bang size|bảng size chuẩn châu anh|bang size chuan chau anh|thông số size|thong so size|các size|cac size)[\s!?.]*$/i.test(lowerMsgEarly);
         const isPurePolicyEarly = /^(chính sách đổi trả|chinh sach doi tra|chính sách đổi size|chính sách đổi size của shop|chinh sach doi size cua shop|địa chỉ shop|dia chi shop)[\s!?.]*$/i.test(lowerMsgEarly);
         const isGreetingEarly = /^(hi|hello|chào|chao|xin chào|xin chao|chào shop|chao shop|shop ơi|shop oi|alo)[\s!?.]*$/i.test(lowerMsgEarly);
@@ -1248,7 +1316,7 @@ ${staleLines}`;
                 ? `Bạn là Trợ lý AI tư vấn thời trang cao cấp của thương hiệu **Châu Anh** (hiện có ${allProducts.length} thiết kế).
 NGÔN NGỮ: ${isEn ? 'Trả lời HOÀN TOÀN bằng TIẾNG ANH sang trọng (kể cả quickReplies).' : 'Tiếng Việt tự nhiên, lịch sự, tinh tế, ngắn gọn (2–4 câu đi thẳng vào trọng tâm).'}
 BẢNG SIZE CHÂU ANH: S (40–49kg, 1m48–1m60) | M (49–55kg, 1m55–1m66) | L (55–62kg, 1m60–1m70) | XL (62–72kg, 1m62–1m76).${sizeRec ? ` (Gợi ý số đo khách: Size ${sizeRec.size}. ${sizeRec.fitNote || ''})` : ''}
-THÔNG TIN SHOP: Tân Bình, TP.HCM | Giao toàn quốc, kiểm hàng trước khi nhận | Đổi size 7 ngày | COD hoặc QR PayOS | Hotline/Zalo: 0354 717 445.
+THÔNG TIN SHOP: Tân Bình, TP.HCM | Giao toàn quốc, kiểm hàng trước khi nhận | Đổi size 7 ngày | COD hoặc QR PayOS | Hotline/Zalo: 0354 717 445.${!orderingState.enabled ? `\nTRẠNG THÁI ĐẶT HÀNG: Hiện shop đang TẠM NGƯNG NHẬN ĐẶT HÀNG TRỰC TUYẾN (${orderingState.messageVi}). Vẫn tư vấn mẫu & size nhiệt tình, nhưng nếu khách hỏi mua/đặt đơn hãy báo lịch sự rằng website đang tạm ngưng nhận đơn online và mời liên hệ Hotline/Zalo 0354 717 445.` : ''}
 KHO SẢN PHẨM PHÙ HỢP:
 ${fullCatalog}
 QUY TẮC:
@@ -1269,6 +1337,8 @@ QUY TẮC:
      * BẮT BUỘC để "productIds": [] khi đang tạo sản phẩm mới (không hiển thị thẻ sản phẩm cũ gây nhiễu).
    - Khi Admin ra lệnh sửa/xóa sản phẩm có sẵn ("xóa sản phẩm X", "xóa các mẫu lâu chưa bán", "ẩn sản phẩm X", "mở bán lại X", "đổi giá X thành 850000", "cập nhật tồn kho X lên 30", "ghim nổi bật X"):
      * "adminAction": { "type": "delete_products" | "hide_products" | "show_products" | "update_price" | "update_stock" | "feature_products", "productIds": ["id1", ...], "value": number_or_null, "label": "Mô tả ngắn hành động" }
+   - Khi Admin ra lệnh **tạm khóa / không cho khách đặt hàng** (nhưng vẫn hiển thị sản phẩm trên web) hoặc **mở lại cho phép đặt hàng** (Trạng thái hiện tại: ${orderingState.enabled ? 'ĐANG MỞ ĐẶT HÀNG' : 'ĐANG TẠM KHÓA ĐẶT HÀNG'}):
+     * "adminAction": { "type": "pause_ordering" | "resume_ordering", "productIds": [], "value": "Thông báo tùy chỉnh nếu có hoặc null", "label": "Cập nhật trạng thái nhận đặt hàng" }
    - Nếu Admin chỉ hỏi thông tin bình thường (không ra lệnh tạo/chỉnh sửa/xóa) thì để "adminAction": null.
 ${adminReportSummary}`
                     : `Bạn là Trợ lý AI tư vấn thời trang cao cấp chính thức của thương hiệu **Châu Anh** (Việt Nam, hiện có ${allProducts.length} thiết kế đang kinh doanh).
@@ -1444,7 +1514,21 @@ QUY TẮC BẮT BUỘC:
                         }
 
                         // XỬ LÝ LỆNH QUẢN TRỊ ADMIN TỪ AI (CHỈ KHI ĐÃ XÁC THỰC ADMIN)
-                        if (isAdminMode && parsed.adminAction && parsed.adminAction.type === 'create_product' && parsed.adminAction.productData) {
+                        if (isAdminMode && parsed.adminAction && (parsed.adminAction.type === 'pause_ordering' || parsed.adminAction.type === 'resume_ordering')) {
+                            const wantEnable = parsed.adminAction.type === 'resume_ordering';
+                            const customNote = (!wantEnable && typeof parsed.adminAction.value === 'string') ? parsed.adminAction.value.trim() : '';
+                            const adminActor = req.session?.adminUser?.ho_ten || req.session?.user?.ho_ten || 'Admin Châu Anh';
+                            const updated = await setOrderingState({
+                                enabled: wantEnable,
+                                customMessageVi: customNote,
+                                updatedBy: adminActor
+                            });
+                            executedActionResult = wantEnable
+                                ? '✅ Đã **MỞ LẠI ĐẶT HÀNG** trên toàn cửa hàng Châu Anh!'
+                                : `🔒 Đã **TẠM KHÓA ĐẶT HÀNG** (khách vẫn xem hình ảnh & sản phẩm bình thường). Thông báo hiển thị: *"${updated.messageVi}"*`;
+                            reply = `${reply}\n\n${executedActionResult}`;
+                            finalProducts = [];
+                        } else if (isAdminMode && parsed.adminAction && parsed.adminAction.type === 'create_product' && parsed.adminAction.productData) {
                             const pd = parsed.adminAction.productData;
                             const uploadedFilename = hasImage ? await saveAiBase64Image(imageBase64, imageMime) : '';
                             const cleanName = String(pd.ten_sanpham || '').trim();

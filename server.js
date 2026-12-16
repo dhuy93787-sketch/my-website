@@ -29,6 +29,7 @@ import { getActiveSeasonalTheme } from './utils/seasonalTheme.js';
 import { isCloudinaryConfigured, resolveMediaUrl } from './config/cloudinary.js';
 import { repairCorruptedProductTranslations } from './utils/translateToEn.js';
 import { getProductUrl, ensureBoutiqueProductSlugs } from './utils/productUrl.js';
+import { getOrderingState } from './utils/storeSettings.js';
 
 // Cấu hình môi trường & đường dẫn thư mục gốc
 dotenv.config();
@@ -163,6 +164,20 @@ app.set('views', [
 
 // Middleware đa ngôn ngữ và các biến toàn cục cho view (giỏ hàng, user, format tiền)
 app.use(i18nMiddleware);
+
+// Đính kèm trạng thái bật/tắt nhận đặt hàng toàn cửa hàng vào mọi giao diện Khách hàng
+app.use(async (req, res, next) => {
+    if (req.path.startsWith('/content/') || req.path.startsWith('/public/')) return next();
+    const state = await getOrderingState();
+    const isEn = res.locals.lang === 'en';
+    res.locals.storeOrdering = {
+        enabled: state.enabled,
+        message: isEn ? state.messageEn : state.messageVi,
+        messageVi: state.messageVi,
+        messageEn: state.messageEn
+    };
+    next();
+});
 
 // Middleware kiểm tra tính tồn tại của tài khoản người dùng trong Database thời gian thực
 app.use(validateUserSession);
