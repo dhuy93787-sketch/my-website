@@ -58,7 +58,7 @@
                 <h3 class="font-serif font-semibold text-base leading-tight text-white">Trợ lý AI Châu Anh Admin</h3>
                 <p class="text-[11px] text-white/80 flex items-center gap-1.5 mt-0.5">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
-                    <span>Báo cáo doanh thu, tỉnh bán chạy & tìm mẫu bằng ảnh</span>
+                    <span>Điều hành đơn hàng, Voucher, Flash Sale, Kho & giọng nói</span>
                 </p>
             </div>
         </div>
@@ -79,17 +79,25 @@
 
     <!-- Quick Actions -->
     <div id="admin-ai-quick" class="px-3.5 py-2 bg-white border-t border-neutral-100 flex items-center gap-1.5 overflow-x-auto shrink-0">
-        <button type="button" onclick="sendAdminAiMessage('Báo cáo doanh thu, lợi nhuận tháng này, tỉnh nào mua nhiều nhất và sản phẩm nào bán chạy nhất?')"
+        <button type="button" onclick="sendAdminAiMessage('Hôm nay có bao nhiêu đơn mới và có đơn nào đang chờ xác nhận không?')"
                 class="px-3 py-1.5 rounded-full bg-[#FDF4F5] hover:bg-[#6E1423] text-[#6E1423] hover:text-white border border-[#6E1423]/25 text-[11px] font-semibold whitespace-nowrap transition cursor-pointer shrink-0">
-            <i class="fa-solid fa-chart-line mr-1"></i> Báo cáo tháng này
+            <i class="fa-solid fa-receipt mr-1"></i> Đơn mới chờ duyệt
+        </button>
+        <button type="button" onclick="sendAdminAiMessage('Báo cáo doanh thu hôm nay so với hôm qua và tổng kết lợi nhuận, tỉnh bán chạy tháng này')"
+                class="px-3 py-1.5 rounded-full bg-white hover:bg-[#FDF4F5] border border-neutral-200 text-[11px] font-semibold text-neutral-700 hover:text-[#6E1423] whitespace-nowrap transition cursor-pointer shrink-0">
+            <i class="fa-solid fa-chart-line mr-1 text-[#6E1423]"></i> Báo cáo tăng trưởng
+        </button>
+        <button type="button" onclick="sendAdminAiMessage('Kiểm tra các sản phẩm sắp hết kho và bình luận, góp ý mới chưa đọc của khách')"
+                class="px-3 py-1.5 rounded-full bg-white hover:bg-[#FDF4F5] border border-neutral-200 text-[11px] font-medium text-neutral-700 hover:text-[#6E1423] whitespace-nowrap transition cursor-pointer shrink-0">
+            <i class="fa-solid fa-triangle-exclamation mr-1 text-[#6E1423]"></i> Kho & Đánh giá mới
+        </button>
+        <button type="button" onclick="sendAdminAiMessage('Liệt kê các mã giảm giá hiện có của shop')"
+                class="px-3 py-1.5 rounded-full bg-white hover:bg-[#FDF4F5] border border-neutral-200 text-[11px] font-medium text-neutral-700 hover:text-[#6E1423] whitespace-nowrap transition cursor-pointer shrink-0">
+            <i class="fa-solid fa-ticket mr-1 text-[#6E1423]"></i> Quản lý Voucher
         </button>
         <button type="button" onclick="document.getElementById('admin-ai-image-input').click()"
                 class="px-3 py-1.5 rounded-full bg-white hover:bg-[#FDF4F5] border border-neutral-200 text-[11px] font-semibold text-neutral-700 hover:text-[#6E1423] whitespace-nowrap transition cursor-pointer shrink-0">
-            <i class="fa-solid fa-camera mr-1 text-[#6E1423]"></i> Gửi ảnh tìm mẫu
-        </button>
-        <button type="button" onclick="sendAdminAiMessage('Liệt kê các sản phẩm đã lâu chưa bán được để tôi xem và xóa bớt')"
-                class="px-3 py-1.5 rounded-full bg-white hover:bg-[#FDF4F5] border border-neutral-200 text-[11px] font-medium text-neutral-700 hover:text-[#6E1423] whitespace-nowrap transition cursor-pointer shrink-0">
-            <i class="fa-solid fa-broom mr-1 text-[#6E1423]"></i> Mẫu lâu chưa bán
+            <i class="fa-solid fa-camera mr-1 text-[#6E1423]"></i> Gửi ảnh tìm/đăng mẫu
         </button>
     </div>
 
@@ -108,18 +116,23 @@
     </div>
 
     <!-- Input Bar -->
-    <form onsubmit="handleAdminAiSubmit(event)" class="p-3 bg-white border-t border-neutral-200 flex items-center gap-2 shrink-0">
+    <form onsubmit="handleAdminAiSubmit(event)" class="p-3 bg-white border-t border-neutral-200 flex items-center gap-1.5 shrink-0">
         <input type="file" id="admin-ai-image-input" accept="image/*" class="hidden" onchange="handleAdminAiImageSelect(this)">
         <button type="button" onclick="document.getElementById('admin-ai-image-input').click()"
-                title="Chọn ảnh sản phẩm để AI tìm kiếm"
-                class="w-10 h-10 rounded-full bg-[#FDF4F5] hover:bg-[#6E1423] text-[#6E1423] hover:text-white border border-[#6E1423]/25 flex items-center justify-center transition shrink-0 cursor-pointer">
+                title="Chọn ảnh sản phẩm để AI tìm kiếm hoặc tạo mẫu mới"
+                class="w-9 h-9 rounded-full bg-[#FDF4F5] hover:bg-[#6E1423] text-[#6E1423] hover:text-white border border-[#6E1423]/25 flex items-center justify-center transition shrink-0 cursor-pointer">
             <i class="fa-solid fa-camera text-xs"></i>
         </button>
+        <button type="button" id="admin-ai-voice-btn" onclick="toggleAdminAiVoice()"
+                title="Ra lệnh bằng giọng nói tiếng Việt"
+                class="w-9 h-9 rounded-full bg-neutral-50 hover:bg-[#FDF4F5] text-neutral-600 hover:text-[#6E1423] border border-neutral-200 flex items-center justify-center transition shrink-0 cursor-pointer">
+            <i class="fa-solid fa-microphone text-xs"></i>
+        </button>
         <input type="text" id="admin-ai-input" autocomplete="off"
-               placeholder="Dán ảnh (Ctrl+V), chọn ảnh hoặc nhập lệnh..."
-               class="flex-1 bg-neutral-50 focus:bg-white border border-neutral-200 focus:border-[#6E1423] rounded-full px-4 py-2.5 text-xs text-neutral-800 placeholder-neutral-400 focus:outline-none transition">
+               placeholder="Ra lệnh duyệt đơn, tạo voucher, sale, khóa đặt hàng..."
+               class="flex-1 min-w-0 bg-neutral-50 focus:bg-white border border-neutral-200 focus:border-[#6E1423] rounded-full px-3.5 py-2.5 text-xs text-neutral-800 placeholder-neutral-400 focus:outline-none transition">
         <button type="submit" id="admin-ai-send-btn"
-                class="w-10 h-10 rounded-full bg-[#6E1423] hover:bg-[#540C18] text-white flex items-center justify-center transition shadow-sm shrink-0 cursor-pointer disabled:opacity-50">
+                class="w-9 h-9 rounded-full bg-[#6E1423] hover:bg-[#540C18] text-white flex items-center justify-center transition shadow-sm shrink-0 cursor-pointer disabled:opacity-50">
             <i class="fa-solid fa-paper-plane text-xs"></i>
         </button>
     </form>
@@ -345,9 +358,56 @@
 
         adminAiHistory = [];
         appendAdminAiMsg(
-            'Chào Quản trị viên! Mình là **Trợ lý AI Châu Anh Admin**, hỗ trợ trực tiếp 2 việc chính:\n\n• **Báo cáo kinh doanh theo tháng**: hỏi doanh thu, lợi nhuận, **tỉnh/thành nào mua nhiều nhất** và **sản phẩm nào bán chạy nhất** (dữ liệu trực tiếp từ MongoDB).\n• **Tìm mẫu bằng hình ảnh**: bấm **📷 Camera** gửi ảnh sản phẩm để AI nhận diện màu sắc và trỏ tới đúng mẫu trong kho.',
+            'Chào Quản trị viên! Mình là **Trung Tâm Điều Hành AI Châu Anh Admin**:\n\n• **Đơn hàng & Tăng trưởng**: kiểm tra đơn mới hôm nay, so sánh hôm qua/tháng này & ra lệnh *"Duyệt tất cả đơn mới"*.\n• **Voucher & Flash Sale**: nhắn *"Tạo mã VIP20 giảm 20% đơn từ 500k"* hoặc *"Flash sale giảm 15% toàn cửa hàng"*.\n• **Điều khiển Cửa hàng & Kho**: cảnh báo mẫu sắp cháy hàng, tóm tắt đánh giá mới, *"Không cho ai đặt hàng"* / *"Bật đặt hàng"*, hoặc bấm **🎙️ Micro** nói lệnh trực tiếp!',
             [], [], ''
         );
+    }
+
+    let adminSpeechRec = null;
+    let isAdminListening = false;
+    window.toggleAdminAiVoice = function() {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const btn = document.getElementById('admin-ai-voice-btn');
+        const input = document.getElementById('admin-ai-input');
+        if (!SpeechRec) {
+            alert('Trình duyệt hiện tại chưa hỗ trợ nhận diện giọng nói. Vui lòng dùng Chrome, Edge hoặc Safari.');
+            return;
+        }
+        if (isAdminListening && adminSpeechRec) {
+            adminSpeechRec.stop();
+            return;
+        }
+        adminSpeechRec = new SpeechRec();
+        adminSpeechRec.lang = 'vi-VN';
+        adminSpeechRec.interimResults = false;
+        adminSpeechRec.onstart = () => {
+            isAdminListening = true;
+            btn?.classList.add('bg-[#6E1423]', 'text-white', 'animate-pulse');
+            if (input) input.placeholder = 'Đang nghe lệnh giọng nói...';
+        };
+        adminSpeechRec.onresult = (ev) => {
+            const transcript = ev.results?.[0]?.[0]?.transcript?.trim();
+            if (transcript) sendAdminAiMessage(transcript);
+        };
+        adminSpeechRec.onend = () => {
+            isAdminListening = false;
+            btn?.classList.remove('bg-[#6E1423]', 'text-white', 'animate-pulse');
+            if (input) input.placeholder = 'Ra lệnh duyệt đơn, tạo voucher, sale, khóa đặt hàng...';
+        };
+        adminSpeechRec.onerror = () => { adminSpeechRec.onend(); };
+        adminSpeechRec.start();
+    };
+
+    function renderAdminQuickReplies(replies) {
+        if (!Array.isArray(replies) || replies.length === 0) return;
+        const wrap = document.getElementById('admin-ai-quick');
+        if (!wrap) return;
+        wrap.innerHTML = replies.map(q => `
+            <button type="button" onclick="sendAdminAiMessage(${JSON.stringify(q).replace(/"/g, '&quot;')})"
+                    class="px-3 py-1.5 rounded-full bg-white hover:bg-[#FDF4F5] border border-neutral-200 hover:border-[#6E1423]/40 text-[11px] font-medium text-neutral-700 hover:text-[#6E1423] whitespace-nowrap transition cursor-pointer shrink-0">
+                ${escAdminHtml(q)}
+            </button>
+        `).join('');
     }
 
     function resetAdminAiChat() {
@@ -554,6 +614,9 @@
             const colors = data.detectedColors || [];
             const style = data.detectedStyle || '';
             appendAdminAiMsg(replyText, prods, colors, style, data.pendingAction || null);
+            if (Array.isArray(data.quickReplies) && data.quickReplies.length > 0) {
+                renderAdminQuickReplies(data.quickReplies);
+            }
             adminAiHistory.push({ role: 'assistant', text: replyText, products: prods, detectedColors: colors, detectedStyle: style });
             saveAdminAiHistory();
         } catch (e) {

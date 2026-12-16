@@ -10,6 +10,13 @@ import { ensureProductsTranslatedEn, translateTextToEn, isCorruptedTranslation, 
 import { isCloudinaryConfigured, uploadBase64ToCloudinary } from '../config/cloudinary.js';
 import { buildBoutiqueSlug, extractBoutiqueHash, getProductUrl } from '../utils/productUrl.js';
 import { getOrderingState, setOrderingState } from '../utils/storeSettings.js';
+import {
+    getActiveCouponsForAi,
+    resolveViewingProductFromPath,
+    lookupCustomerOrdersForAi,
+    buildAdminExecutiveSnapshot,
+    executeAdvancedAdminAction
+} from '../utils/aiIntelligence.js';
 
 const __spFilename = fileURLToPath(import.meta.url);
 const __spDirname = path.dirname(__spFilename);
@@ -815,6 +822,7 @@ function stripVnTones(str) {
 export const aiChatAssistant = async (req, res) => {
     try {
         const message = (req.body?.message || req.query?.message || '').toString().trim();
+        const currentPath = (req.body?.currentPath || req.query?.currentPath || '').toString().trim();
         const history = Array.isArray(req.body?.history) ? req.body.history.slice(-6) : [];
         const reqLang = (req.body?.lang || req.query?.lang || req.session?.lang || 'vi') === 'en' ? 'en' : 'vi';
         const isEn = reqLang === 'en';
@@ -1265,6 +1273,8 @@ export const aiChatAssistant = async (req, res) => {
                 ? staleProducts.map(p => `[ID:${p._id}] ${p.ten_sanpham} (tạo cách đây ${Math.max(0, Math.floor((nowMs - new Date(p.created_at || nowMs).getTime()) / 86400000))} ngày, chưa có đơn, kho: ${p.so_luong_tong ?? 0})`).join('\n')
                 : 'Tất cả sản phẩm đều đã có đơn hàng.';
 
+            const executiveSnapshot = await buildAdminExecutiveSnapshot(allProducts);
+
             adminReportSummary = `
 DỮ LIỆU KINH DOANH THỰC TẾ THÁNG ${monthLabel} (LẤY TRỰC TIẾP TỪ MONGODB):
 - Tổng đơn hợp lệ: ${validOrders.length} đơn (Đơn đã hủy: ${cancelledOrdersCount})
@@ -1276,7 +1286,8 @@ ${provLines}
 - Top Sản phẩm bán chạy nhất tháng ${monthLabel}:
 ${prodLines}
 - Sản phẩm tồn lâu / chưa phát sinh đơn hàng nào:
-${staleLines}`;
+${staleLines}
+${executiveSnapshot}`;
 
             adminReportTextFallback = `**Báo cáo kinh doanh Châu Anh — Tháng ${monthLabel}:**\n` +
                 `• **Doanh thu:** ${monthRevenue.toLocaleString('vi-VN')}₫ (${validOrders.length} đơn hợp lệ, ${cancelledOrdersCount} đơn hủy)\n` +
@@ -1285,13 +1296,51 @@ ${staleLines}`;
                 `• **Sản phẩm bán chạy nhất:** ${topSoldProducts.length ? topSoldProducts.map(p => `${p.name} (${p.qty} sp)`).join(', ') : 'Chưa phát sinh đơn mới'}`;
         }
 
+        // ===== NGỮ CẢNH THÔNG MINH CHO KHÁCH HÀNG: TRANG ĐANG XEM, GIỎ HÀNG, VOUCHER & TRA CỨU ĐƠN =====
+        let viewingProduct = null;
+        let activeCoupons = [];
+        let orderLookup = { isAskingOrder: false, orders: [], contextNote: '', needPhoneVerification: false };
+        let customerDynamicContext = '';
+        const isAskingVoucher = /voucher|mã giảm|ma giam|khuyến mãi|khuyen mai|ưu đãi|uu dai|giảm giá|giam gia|coupon|discount|promo|code/i.test(lowerMsg);
+
+        if (mode === 'customer') {
+            viewingProduct = resolveViewingProductFromPath(currentPath, allProducts);
+            [activeCoupons, orderLookup] = await Promise.all([
+                getActiveCouponsForAi(),
+                lookupCustomerOrdersForAi({ req, message, isEn })
+            ]);
+
+            if (viewingProduct) {
+                const vpPrice = Number(viewingProduct.gia?.toString() || 0);
+                customerDynamicContext += `\nSẢN PHẨM KHÁCH ĐANG MỞ XEM TRÊN MÀN HÌNH (khi khách nói "mẫu này", "áo này", "váy này", "phối với gì" là đang hỏi mẫu này): [ID:${viewingProduct._id}] ${viewingProduct.ten_sanpham} | Giá: ${vpPrice.toLocaleString('vi-VN')}đ | Size: ${viewingProduct.kich_thuoc || 'Freesize'} | Màu: ${viewingProduct.mau_sac || 'Như ảnh'} | Chất liệu: ${viewingProduct.chat_lieu || 'Thiết kế'} | Tồn kho: ${viewingProduct.so_luong_tong ?? 0}.`;
+            }
+
+            const sessionCart = Array.isArray(req.session?.cart) ? req.session.cart : [];
+            if (sessionCart.length > 0) {
+                const cartSub = sessionCart.reduce((s, it) => s + (Number(it.gia || 0) * Number(it.so_luong || 1)), 0);
+                const freeshipGap = Math.max(0, 1000000 - cartSub);
+                customerDynamicContext += `\nGIỎ HÀNG HIỆN TẠI CỦA KHÁCH: ${sessionCart.length} món, tạm tính ${cartSub.toLocaleString('vi-VN')}đ (${freeshipGap > 0 ? `cần thêm ${freeshipGap.toLocaleString('vi-VN')}đ để được Freeship đơn từ 1.000.000đ` : 'đã đủ điều kiện Freeship'}).`;
+            }
+
+            if (activeCoupons.length > 0) {
+                customerDynamicContext += `\nVOUCHER / MÃ GIẢM GIÁ ĐANG CÓ HIỆU LỰC CỦA SHOP: ` +
+                    activeCoupons.slice(0, 4).map(c => `[${c.code}]: ${isEn ? c.label_en : c.label_vi} (HSD ${c.han_dung})`).join(' | ');
+            } else if (isAskingVoucher) {
+                customerDynamicContext += `\nVOUCHER: Hiện tại shop chưa mở mã giảm giá công khai nào, nhưng có ưu đãi Freeship toàn quốc cho đơn từ 1.000.000đ.`;
+            }
+
+            if (orderLookup.isAskingOrder && orderLookup.contextNote) {
+                customerDynamicContext += `\n${orderLookup.contextNote}`;
+            }
+        }
+
         // ===== TÍCH HỢP GEMINI AI ĐẦY ĐỦ (VĂN BẢN + NHẬN DIỆN HÌNH ẢNH & MÀU SẮC + BÁO CÁO DOANH THU ADMIN) =====
         const geminiApiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
         let aiPowered = false;
-        const adminWantsProductCards = hasImage || /tìm|mẫu|sản phẩm|san pham|đầm|dam|váy|vay|set|áo|ao|quần|quan|màu|mau|tồn kho|ton kho|hết hàng|het hang|bán chạy|ban chay|bán nhiều|ban nhieu|xóa|xoa|ẩn|an|giá|gia|lâu|lau|ế|tồn|ton/.test(lowerMsg);
+        const adminWantsProductCards = hasImage || /tìm|mẫu|sản phẩm|san pham|đầm|dam|váy|vay|set|áo|ao|quần|quan|màu|mau|tồn kho|ton kho|hết hàng|het hang|sắp hết|sap het|bán chạy|ban chay|bán nhiều|ban nhieu|xóa|xoa|ẩn|an|giá|gia|sale|lâu|lau|ế|tồn|ton/.test(lowerMsg);
         let finalProducts = (mode === 'admin')
             ? (adminWantsProductCards ? matchedProducts : [])
-            : ((isGreeting && !hasImage) ? [] : matchedProducts);
+            : ((isGreeting || orderLookup.isAskingOrder || (isAskingVoucher && !/đầm|váy|áo|set|quần|mẫu/.test(lowerMsg))) && !hasImage ? [] : matchedProducts);
         let finalSize = sizeRec ? sizeRec.size : null;
         let detectedColors = [];
         let detectedStyle = '';
@@ -1300,8 +1349,15 @@ ${staleLines}`;
 
         if (geminiApiKey) {
             const isFastCustomerText = mode === 'customer' && !hasImage;
-            // Tối ưu số lượng ứng viên: Customer chat chữ chỉ gửi Top 15 sản phẩm sát nhất để giảm 45% token -> phản hồi ~1.5 giây
-            const topCandidates = scored.slice(0, hasImage ? 35 : (mode === 'admin' ? 25 : 15));
+            // Đưa sản phẩm khách đang xem trên màn hình lên đầu danh sách ứng viên để AI luôn nắm trọn thông tin
+            let candidatePool = scored;
+            if (viewingProduct) {
+                const vpScored = scored.find(p => String(p._id) === String(viewingProduct._id));
+                if (vpScored) {
+                    candidatePool = [vpScored, ...scored.filter(p => String(p._id) !== String(viewingProduct._id))];
+                }
+            }
+            const topCandidates = candidatePool.slice(0, hasImage ? 35 : (mode === 'admin' ? 25 : 15));
             const descLimit = isFastCustomerText ? 70 : 100;
             const fullCatalog = topCandidates.map(p => {
                 const gia = Number(p.gia || 0);
@@ -1316,12 +1372,12 @@ ${staleLines}`;
                 ? `Bạn là Trợ lý AI tư vấn thời trang cao cấp của thương hiệu **Châu Anh** (hiện có ${allProducts.length} thiết kế).
 NGÔN NGỮ: ${isEn ? 'Trả lời HOÀN TOÀN bằng TIẾNG ANH sang trọng (kể cả quickReplies).' : 'Tiếng Việt tự nhiên, lịch sự, tinh tế, ngắn gọn (2–4 câu đi thẳng vào trọng tâm).'}
 BẢNG SIZE CHÂU ANH: S (40–49kg, 1m48–1m60) | M (49–55kg, 1m55–1m66) | L (55–62kg, 1m60–1m70) | XL (62–72kg, 1m62–1m76).${sizeRec ? ` (Gợi ý số đo khách: Size ${sizeRec.size}. ${sizeRec.fitNote || ''})` : ''}
-THÔNG TIN SHOP: Tân Bình, TP.HCM | Giao toàn quốc, kiểm hàng trước khi nhận | Đổi size 7 ngày | COD hoặc QR PayOS | Hotline/Zalo: 0354 717 445.${!orderingState.enabled ? `\nTRẠNG THÁI ĐẶT HÀNG: Hiện shop đang TẠM NGƯNG NHẬN ĐẶT HÀNG TRỰC TUYẾN (${orderingState.messageVi}). Vẫn tư vấn mẫu & size nhiệt tình, nhưng nếu khách hỏi mua/đặt đơn hãy báo lịch sự rằng website đang tạm ngưng nhận đơn online và mời liên hệ Hotline/Zalo 0354 717 445.` : ''}
+THÔNG TIN SHOP: Tân Bình, TP.HCM | Giao toàn quốc, kiểm hàng trước khi nhận | Freeship đơn từ 1.000.000đ | Đổi size 7 ngày | COD hoặc QR PayOS | Hotline/Zalo: 0354 717 445.${!orderingState.enabled ? `\nTRẠNG THÁI ĐẶT HÀNG: Hiện shop đang TẠM NGƯNG NHẬN ĐẶT HÀNG TRỰC TUYẾN (${orderingState.messageVi}). Vẫn tư vấn mẫu & size nhiệt tình, nhưng nếu khách hỏi mua/đặt đơn hãy báo lịch sự rằng website đang tạm ngưng nhận đơn online và mời liên hệ Hotline/Zalo 0354 717 445.` : ''}${customerDynamicContext}
 KHO SẢN PHẨM PHÙ HỢP:
 ${fullCatalog}
 QUY TẮC:
-1. CHỈ giới thiệu sản phẩm có thật trong danh sách trên (đúng ID và giá, không bịa mẫu). Nếu shop chưa có đúng món khách tìm, báo lịch sự và gợi ý 1–2 mẫu gần nhất trong danh sách.
-2. CHỈ điền productIds (tối đa 3 ID) khi khách hỏi tìm mẫu / sản phẩm / màu sắc / gợi ý đồ; để [] nếu chỉ trò chuyện hoặc hỏi chính sách.
+1. CHỈ giới thiệu sản phẩm có thật trong danh sách trên (đúng ID và giá, không bịa mẫu / không bịa mã giảm giá / không bịa trạng thái đơn). Nếu khách hỏi phối đồ (mix & match) với mẫu đang xem, hãy gợi ý mẫu kết hợp ăn ý có trong kho.
+2. CHỈ điền productIds (tối đa 3 ID) khi khách hỏi tìm mẫu / sản phẩm / phối đồ / gợi ý đồ; để [] nếu chỉ hỏi đơn hàng, hỏi mã voucher, chào hỏi hoặc chính sách.
 3. Trả về DUY NHẤT JSON hợp lệ:
 {"reply":"Câu trả lời 2–4 câu dùng **in đậm** gọn đẹp","recommendedSize":"S"|"M"|"L"|"XL"|null,"productIds":["id_1"],"quickReplies":["Gợi ý 1","Gợi ý 2","Gợi ý 3"]}`
                 : `${mode === 'admin'
@@ -1339,7 +1395,19 @@ QUY TẮC:
      * "adminAction": { "type": "delete_products" | "hide_products" | "show_products" | "update_price" | "update_stock" | "feature_products", "productIds": ["id1", ...], "value": number_or_null, "label": "Mô tả ngắn hành động" }
    - Khi Admin ra lệnh **tạm khóa / không cho khách đặt hàng** (nhưng vẫn hiển thị sản phẩm trên web) hoặc **mở lại cho phép đặt hàng** (Trạng thái hiện tại: ${orderingState.enabled ? 'ĐANG MỞ ĐẶT HÀNG' : 'ĐANG TẠM KHÓA ĐẶT HÀNG'}):
      * "adminAction": { "type": "pause_ordering" | "resume_ordering", "productIds": [], "value": "Thông báo tùy chỉnh nếu có hoặc null", "label": "Cập nhật trạng thái nhận đặt hàng" }
-   - Nếu Admin chỉ hỏi thông tin bình thường (không ra lệnh tạo/chỉnh sửa/xóa) thì để "adminAction": null.
+   - Khi Admin ra lệnh **duyệt / xác nhận đơn hàng mới** (VD: "xác nhận đơn DH123", "duyệt tất cả đơn mới chờ xử lý"):
+     * "adminAction": { "type": "confirm_orders", "orderCodes": ["DH123"] /* hoặc [] nếu duyệt tất cả đơn đang chờ xử lý */ }
+   - Khi Admin ra lệnh **tạo / tắt / mở / xóa Mã Giảm Giá (Voucher)**:
+     * Tạo mới (VD: "tạo mã VIP20 giảm 20% đơn từ 500k trong 7 ngày", "tạo voucher GIAM100K giảm 100000 cho đơn từ 800000"):
+       "adminAction": { "type": "create_coupon", "couponData": { "ma_giam_gia": "VIP20", "loai": "phan_tram" | "so_tien", "muc_giam": 20, "gia_tri_toi_thieu": 500000, "so_ngay": 7 } }
+     * Tắt/Mở mã: "adminAction": { "type": "toggle_coupon", "code": "VIP20", "enable": false | true }
+     * Xóa mã: "adminAction": { "type": "delete_coupon", "code": "VIP20" }
+   - Khi Admin ra lệnh **chạy Flash Sale / giảm giá %** cho 1 số sản phẩm hoặc toàn cửa hàng (VD: "sale 15% mẫu Áo TD Cut", "flash sale giảm 10% toàn bộ cửa hàng") hoặc **kết thúc sale / khôi phục giá gốc**:
+     * Bật sale: "adminAction": { "type": "flash_sale", "percent": 15, "productIds": ["id1"] /* hoặc [] nếu giảm toàn cửa hàng */ }
+     * Tắt sale: "adminAction": { "type": "clear_sale", "productIds": [] }
+   - Khi Admin ra lệnh **đánh dấu đã xem các bình luận / góp ý mới**:
+     * "adminAction": { "type": "mark_reviews_read" }
+   - Nếu Admin chỉ hỏi báo cáo / thông tin bình thường (không ra lệnh thao tác) thì để "adminAction": null.
 ${adminReportSummary}`
                     : `Bạn là Trợ lý AI tư vấn thời trang cao cấp chính thức của thương hiệu **Châu Anh** (Việt Nam, hiện có ${allProducts.length} thiết kế đang kinh doanh).
 Khi khách gửi ảnh mẫu đồ muốn tìm, hãy phân tích kiểu dáng, màu sắc và gợi ý ngay các mẫu giống hoặc cùng tông màu đang có sẵn tại Châu Anh.`}
@@ -1514,7 +1582,18 @@ QUY TẮC BẮT BUỘC:
                         }
 
                         // XỬ LÝ LỆNH QUẢN TRỊ ADMIN TỪ AI (CHỈ KHI ĐÃ XÁC THỰC ADMIN)
-                        if (isAdminMode && parsed.adminAction && (parsed.adminAction.type === 'pause_ordering' || parsed.adminAction.type === 'resume_ordering')) {
+                        if (isAdminMode && parsed.adminAction && ['confirm_orders', 'create_coupon', 'toggle_coupon', 'delete_coupon', 'flash_sale', 'clear_sale', 'mark_reviews_read'].includes(parsed.adminAction.type)) {
+                            const adminActor = req.session?.adminUser?.ho_ten || req.session?.user?.ho_ten || 'Admin Châu Anh';
+                            const advResult = await executeAdvancedAdminAction(parsed.adminAction, allProducts, adminActor);
+                            if (advResult) {
+                                executedActionResult = advResult;
+                                invalidateAiCatalogCache();
+                                reply = `${reply}\n\n${executedActionResult}`;
+                                if (!['flash_sale', 'clear_sale'].includes(parsed.adminAction.type)) {
+                                    finalProducts = [];
+                                }
+                            }
+                        } else if (isAdminMode && parsed.adminAction && (parsed.adminAction.type === 'pause_ordering' || parsed.adminAction.type === 'resume_ordering')) {
                             const wantEnable = parsed.adminAction.type === 'resume_ordering';
                             const customNote = (!wantEnable && typeof parsed.adminAction.value === 'string') ? parsed.adminAction.value.trim() : '';
                             const adminActor = req.session?.adminUser?.ho_ten || req.session?.user?.ho_ten || 'Admin Châu Anh';
@@ -1704,6 +1783,17 @@ QUY TẮC BẮT BUỘC:
             finalProducts = [];
         }
 
+        // Đính kèm thẻ Voucher tương tác hoặc Thẻ Tra Cứu Đơn Hàng cho khung Chat Khách Hàng
+        let responseCoupons = [];
+        if (mode === 'customer' && activeCoupons.length > 0) {
+            const mentioned = activeCoupons.filter(c => reply && reply.toUpperCase().includes(c.code.toUpperCase()));
+            if (isAskingVoucher) {
+                responseCoupons = activeCoupons.slice(0, 3);
+            } else if (mentioned.length > 0) {
+                responseCoupons = mentioned.slice(0, 3);
+            }
+        }
+
         return res.json({
             success: true,
             aiPowered,
@@ -1713,6 +1803,8 @@ QUY TẮC BẮT BUỘC:
             detectedStyle,
             pendingAction,
             executedActionResult,
+            coupons: responseCoupons,
+            orders: mode === 'customer' ? (orderLookup.orders || []) : [],
             products: finalProducts.map(p => ({
                 _id: p._id,
                 ten_sanpham: (isEn && p.ten_sanpham_en) ? p.ten_sanpham_en : p.ten_sanpham,

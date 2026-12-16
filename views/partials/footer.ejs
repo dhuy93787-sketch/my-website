@@ -518,20 +518,26 @@
             </button>
         </div>
 
-        <!-- Ô nhập tin nhắn + nút gửi ảnh tìm kiếm -->
-        <form id="ai-chat-form" onsubmit="handleAiChatSubmit(event)" class="p-3 bg-white border-t border-neutral-200 flex items-center gap-2 shrink-0">
+        <!-- Ô nhập tin nhắn + nút gửi ảnh + nút giọng nói -->
+        <form id="ai-chat-form" onsubmit="handleAiChatSubmit(event)" class="p-3 bg-white border-t border-neutral-200 flex items-center gap-1.5 shrink-0">
             <input type="file" id="ai-chat-image-input" accept="image/*" class="hidden" onchange="handleCustomerAiImageSelect(this)">
             <button type="button" onclick="document.getElementById('ai-chat-image-input').click()"
                     title="<%= lang === 'en' ? 'Search by image' : 'Gửi ảnh tìm sản phẩm tương tự' %>"
                     aria-label="Tìm bằng hình ảnh"
-                    class="w-10 h-10 rounded-full bg-[#FDF4F5] hover:bg-[#6E1423] text-[#6E1423] hover:text-white border border-[#6E1423]/20 flex items-center justify-center transition shrink-0 cursor-pointer">
+                    class="w-9 h-9 rounded-full bg-[#FDF4F5] hover:bg-[#6E1423] text-[#6E1423] hover:text-white border border-[#6E1423]/20 flex items-center justify-center transition shrink-0 cursor-pointer">
                 <i class="fa-solid fa-camera text-xs"></i>
             </button>
+            <button type="button" id="ai-chat-voice-btn" onclick="toggleCustomerAiVoice()"
+                    title="<%= lang === 'en' ? 'Voice input' : 'Nhắn bằng giọng nói tiếng Việt' %>"
+                    aria-label="Nhập giọng nói"
+                    class="w-9 h-9 rounded-full bg-neutral-50 hover:bg-[#FDF4F5] text-neutral-600 hover:text-[#6E1423] border border-neutral-200 flex items-center justify-center transition shrink-0 cursor-pointer">
+                <i class="fa-solid fa-microphone text-xs"></i>
+            </button>
             <input type="text" id="ai-chat-input" autocomplete="off"
-                   placeholder="<%= lang === 'en' ? 'Size, weight, or send a photo...' : 'VD: 1m58 48kg hoặc gửi ảnh tìm mẫu...' %>"
-                   class="flex-1 bg-neutral-50 focus:bg-white border border-neutral-200 focus:border-[#6E1423] rounded-full px-4 py-2.5 text-xs sm:text-[13px] text-neutral-800 placeholder-neutral-400 focus:outline-none transition">
+                   placeholder="<%= lang === 'en' ? 'Size, voucher, order status...' : 'Hỏi size, phối đồ, mã giảm giá, đơn hàng...' %>"
+                   class="flex-1 min-w-0 bg-neutral-50 focus:bg-white border border-neutral-200 focus:border-[#6E1423] rounded-full px-3.5 py-2.5 text-xs sm:text-[13px] text-neutral-800 placeholder-neutral-400 focus:outline-none transition">
             <button type="submit" id="ai-chat-send-btn" aria-label="Gửi tin nhắn"
-                    class="w-10 h-10 rounded-full bg-[#6E1423] hover:bg-[#540C18] text-white flex items-center justify-center transition shadow-sm shrink-0 cursor-pointer disabled:opacity-50">
+                    class="w-9 h-9 rounded-full bg-[#6E1423] hover:bg-[#540C18] text-white flex items-center justify-center transition shadow-sm shrink-0 cursor-pointer disabled:opacity-50">
                 <i class="fa-solid fa-paper-plane text-xs"></i>
             </button>
         </form>
@@ -541,9 +547,44 @@
         // ===== TRỢ LÝ AI CHAT CHÂU ANH (TƯ VẤN SIZE SỐ, CÂN NẶNG & SẢN PHẨM TRỰC TIẾP) =====
         const SITE_LANG = '<%= lang === "en" ? "en" : "vi" %>';
         const IS_EN = SITE_LANG === 'en';
+        const CUSTOMER_AI_STORAGE_KEY = 'chauanh_customer_ai_session_v2';
         let aiChatHistory = [];
+        let aiChatRenderedLog = [];
         let aiChatInitialized = false;
         let customerPendingImage = null; // { base64, mime, dataUrl }
+        let customerSpeechRec = null;
+        let isCustomerListening = false;
+
+        function saveCustomerAiSession() {
+            try {
+                sessionStorage.setItem(CUSTOMER_AI_STORAGE_KEY, JSON.stringify({
+                    history: aiChatHistory.slice(-14),
+                    rendered: aiChatRenderedLog.slice(-14)
+                }));
+            } catch (_) {}
+        }
+
+        function loadCustomerAiSession() {
+            try {
+                const raw = sessionStorage.getItem(CUSTOMER_AI_STORAGE_KEY);
+                if (!raw) return null;
+                return JSON.parse(raw);
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function getSmartDefaultQuickReplies() {
+            const onDetail = /\/(?:sanphamchitiet|san-pham)\//i.test(window.location.pathname);
+            if (IS_EN) {
+                return onDetail
+                    ? ['Which size fits me for this item?', 'How to style this piece?', 'Any active discount codes?', 'Track my order']
+                    : ['I am 160cm 50kg, which size?', 'Any active discount codes?', 'Suggest an evening dress', 'Track my order'];
+            }
+            return onDetail
+                ? ['Mẫu này 1m58 49kg mặc size gì?', 'Phối mẫu này với đồ nào đẹp?', 'Shop đang có mã giảm giá nào?', 'Kiểm tra đơn hàng của tôi']
+                : ['Cao 1m58 nặng 48kg mặc size gì?', 'Shop đang có mã giảm giá nào?', 'Gợi ý đầm đi tiệc sang trọng', 'Kiểm tra đơn hàng của tôi'];
+        }
 
         function resizeImageFileToBase64(file, maxDim = 768) {
             return new Promise((resolve, reject) => {
@@ -698,37 +739,52 @@
             }
         }
 
-        function initAiChatWelcome() {
+        function initAiChatWelcome(forceReset = false) {
             aiChatInitialized = true;
             const feed = document.getElementById('ai-chat-messages');
             if (!feed) return;
             feed.innerHTML = '';
+
+            if (!forceReset) {
+                const saved = loadCustomerAiSession();
+                if (saved && Array.isArray(saved.rendered) && saved.rendered.length > 0) {
+                    aiChatHistory = Array.isArray(saved.history) ? saved.history : [];
+                    aiChatRenderedLog = [];
+                    saved.rendered.forEach(entry => {
+                        if (entry.role === 'user') {
+                            appendUserMessage(entry.text, null, true);
+                        } else {
+                            appendAiMessage(entry.text, entry.products || [], entry.recommendedSize || null, entry.detectedColors || [], entry.detectedStyle || '', entry.coupons || [], entry.orders || [], true);
+                        }
+                    });
+                    renderQuickReplies(getSmartDefaultQuickReplies());
+                    return;
+                }
+            }
+
             aiChatHistory = [];
+            aiChatRenderedLog = [];
+            try { sessionStorage.removeItem(CUSTOMER_AI_STORAGE_KEY); } catch (_) {}
 
             appendAiMessage(
                 IS_EN
-                    ? 'Welcome to **Châu Anh**! I am your live AI fashion & sizing assistant.\n\nJust share your **height & weight** (e.g. *160cm 50kg*) or the **style you are looking for**, and I will recommend your ideal size and matching pieces in stock!'
-                    : 'Xin chào bạn đến với **Châu Anh**! Mình là trợ lý AI tư vấn trực tiếp theo các thiết kế đang có tại shop.\n\nBạn chỉ cần nhắn **chiều cao & cân nặng** (ví dụ: *1m58 nặng 48kg*) hoặc **mẫu đồ bạn cần tìm**, mình sẽ báo **size chuẩn nhất** và gợi ý ngay mẫu phù hợp nhé!',
+                    ? 'Welcome to **Châu Anh**! I am your personal AI stylist & shopping concierge.\n\nAsk me about **your exact size** (e.g. *160cm 50kg*), **mix & match styling**, **active discount vouchers**, or **live order tracking**!'
+                    : 'Xin chào bạn đến với **Châu Anh**! Mình là trợ lý AI kiêm Stylist riêng của bạn.\n\nBạn có thể hỏi **size chuẩn theo chiều cao & cân nặng**, **tư vấn phối đồ với mẫu đang xem**, **săn mã Voucher giảm giá**, hoặc **tra cứu hành trình đơn hàng** ngay tại đây nhé!',
                 [],
-                null
+                null,
+                [],
+                '',
+                [],
+                [],
+                true
             );
 
-            renderQuickReplies(IS_EN ? [
-                'I am 160cm 50kg, which size fits me?',
-                'Châu Anh size chart',
-                'Suggest an evening dress under 1M VND',
-                'Office chic matching sets'
-            ] : [
-                'Cao 1m58 nặng 48kg mặc size gì?',
-                'Bảng size chuẩn Châu Anh',
-                'Gợi ý đầm đi tiệc dưới 1.5 triệu',
-                'Tư vấn set đồ nữ thanh lịch'
-            ]);
+            renderQuickReplies(getSmartDefaultQuickReplies());
         }
 
         function resetAiChat() {
             aiChatInitialized = false;
-            initAiChatWelcome();
+            initAiChatWelcome(true);
         }
 
         function renderQuickReplies(replies) {
@@ -751,7 +807,7 @@
             sendAiChatMessage(text);
         }
 
-        function appendUserMessage(text, imageDataUrl) {
+        function appendUserMessage(text, imageDataUrl, skipSave = false) {
             const feed = document.getElementById('ai-chat-messages');
             if (!feed) return;
             const row = document.createElement('div');
@@ -765,9 +821,93 @@
             `;
             feed.appendChild(row);
             feed.scrollTop = feed.scrollHeight;
+            if (!skipSave) {
+                aiChatRenderedLog.push({ role: 'user', text });
+                saveCustomerAiSession();
+            }
         }
 
-        function appendAiMessage(text, products, recommendedSize, detectedColors, detectedStyle) {
+        window.copyAiVoucherCode = function(code, btn) {
+            if (!code) return;
+            navigator.clipboard?.writeText(code).catch(() => {});
+            const orig = btn.innerHTML;
+            btn.innerHTML = IS_EN ? 'Copied ✓' : 'Đã chép ✓';
+            btn.classList.add('bg-emerald-600', 'text-white');
+            setTimeout(() => {
+                btn.innerHTML = orig;
+                btn.classList.remove('bg-emerald-600', 'text-white');
+            }, 2000);
+        };
+
+        window.addToCartFromAiChat = async function(productId) {
+            if (window.IS_ORDERING_PAUSED && typeof window.showOrderingPausedModal === 'function') {
+                window.showOrderingPausedModal();
+                return;
+            }
+            try {
+                const res = await fetch('/api/cart/add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ product_id: productId, quantity: 1 })
+                });
+                const data = await res.json();
+                if (data.orderingPaused) {
+                    if (typeof window.showOrderingPausedModal === 'function') window.showOrderingPausedModal(data.message);
+                    return;
+                }
+                if (data.requireLogin) {
+                    if (typeof showToast === 'function') showToast(data.message || 'Vui lòng đăng nhập để thêm vào giỏ hàng!');
+                    setTimeout(() => { window.location.href = '/login?returnTo=' + encodeURIComponent(window.location.pathname); }, 700);
+                    return;
+                }
+                if (data.requireSelection || data.requireColor || data.requireSize) {
+                    closeAiChat();
+                    openQuickVariantModal(data);
+                    return;
+                }
+                if (data.success) {
+                    updateHeaderCartBadge(data.cartCount);
+                    openCartDrawer(data, productId);
+                }
+            } catch (_) {
+                window.location.href = '/sanphamchitiet/' + productId;
+            }
+        };
+
+        window.toggleCustomerAiVoice = function() {
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const btn = document.getElementById('ai-chat-voice-btn');
+            const input = document.getElementById('ai-chat-input');
+            if (!SpeechRec) {
+                if (typeof showToast === 'function') showToast(IS_EN ? 'Voice input works best on Chrome/Edge.' : 'Trình duyệt này chưa hỗ trợ nhập giọng nói (hãy dùng Chrome/Edge/Safari).');
+                return;
+            }
+            if (isCustomerListening && customerSpeechRec) {
+                customerSpeechRec.stop();
+                return;
+            }
+            customerSpeechRec = new SpeechRec();
+            customerSpeechRec.lang = IS_EN ? 'en-US' : 'vi-VN';
+            customerSpeechRec.interimResults = false;
+            customerSpeechRec.onstart = () => {
+                isCustomerListening = true;
+                btn?.classList.add('bg-[#6E1423]', 'text-white', 'animate-pulse');
+                if (input) input.placeholder = IS_EN ? 'Listening...' : 'Đang nghe bạn nói...';
+            };
+            customerSpeechRec.onresult = (ev) => {
+                const transcript = ev.results?.[0]?.[0]?.transcript?.trim();
+                if (transcript) sendAiChatMessage(transcript);
+            };
+            customerSpeechRec.onend = () => {
+                isCustomerListening = false;
+                btn?.classList.remove('bg-[#6E1423]', 'text-white', 'animate-pulse');
+                if (input) input.placeholder = IS_EN ? 'Size, voucher, order status...' : 'Hỏi size, phối đồ, mã giảm giá, đơn hàng...';
+            };
+            customerSpeechRec.onerror = () => { customerSpeechRec.onend(); };
+            customerSpeechRec.start();
+        };
+
+        function appendAiMessage(text, products, recommendedSize, detectedColors, detectedStyle, coupons = [], orders = [], skipSave = false) {
             const feed = document.getElementById('ai-chat-messages');
             if (!feed) return;
             const row = document.createElement('div');
@@ -787,24 +927,68 @@
                 </div>
             ` : '';
 
+            const couponsHtml = (Array.isArray(coupons) && coupons.length > 0) ? `
+                <div class="mt-2.5 space-y-1.5">
+                    ${coupons.map(c => `
+                        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#FDF4F5] border border-dashed border-[#6E1423]/40">
+                            <div class="min-w-0">
+                                <span class="inline-block px-2 py-0.5 rounded bg-[#6E1423] text-white font-mono font-bold text-[11px] tracking-wider">${escapeHtml(c.code)}</span>
+                                <p class="text-[11px] font-semibold text-[#540C18] mt-1">${escapeHtml(IS_EN ? c.label_en : c.label_vi)}</p>
+                                ${c.han_dung ? `<p class="text-[10px] text-neutral-500">HSD: ${escapeHtml(c.han_dung)}</p>` : ''}
+                            </div>
+                            <button type="button" onclick="copyAiVoucherCode('${escapeHtml(c.code)}', this)"
+                                    class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-[#6E1423] text-[#6E1423] hover:text-white border border-[#6E1423]/25 text-[10px] font-bold transition shrink-0 cursor-pointer">
+                                ${IS_EN ? 'Copy' : 'Sao chép'}
+                            </button>
+                        </div>
+                    `).join('')}
+                </div>
+            ` : '';
+
+            const ordersHtml = (Array.isArray(orders) && orders.length > 0) ? `
+                <div class="mt-2.5 space-y-2">
+                    ${orders.map(o => `
+                        <a href="/my-orders" class="block p-2.5 rounded-xl bg-neutral-50 hover:bg-[#FDF4F5]/60 border border-neutral-200 hover:border-[#6E1423]/35 transition">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-mono font-bold text-[11px] text-[#540C18]">#${escapeHtml(o.ma_donhang)}</span>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#6E1423]/10 text-[#6E1423] font-semibold">${escapeHtml(o.trang_thai)}</span>
+                            </div>
+                            <p class="text-[11px] text-neutral-600 mt-1 line-clamp-1">${escapeHtml(o.san_pham_tom_tat || 'Đơn hàng Châu Anh')}</p>
+                            <div class="flex items-center justify-between text-[10px] text-neutral-500 mt-1 pt-1 border-t border-neutral-200/70">
+                                <span><i class="fa-solid fa-truck-fast mr-1 text-[#6E1423]"></i>${escapeHtml(o.van_chuyen)}</span>
+                                <span class="font-bold text-[#6E1423]">${Number(o.tong_thanh_toan || 0).toLocaleString('vi-VN')}₫</span>
+                            </div>
+                        </a>
+                    `).join('')}
+                </div>
+            ` : '';
+
             const productsHtml = (Array.isArray(products) && products.length > 0) ? `
                 <div class="mt-2.5 space-y-2">
                     ${products.map(p => {
                         const price = Number(p.gia || 0).toLocaleString('vi-VN');
-                        const imgSrc = p.hinh_anh && p.hinh_anh.startsWith('/') ? p.hinh_anh : ('/content/' + (p.hinh_anh || 'chauanh_p1_1.jpg'));
+                        const imgSrc = p.hinh_anh && (p.hinh_anh.startsWith('/') || p.hinh_anh.startsWith('http')) ? p.hinh_anh : ('/content/' + (p.hinh_anh || 'chauanh_p1_1.jpg'));
                         const prodHref = p.storeUrl || (p.slug ? `/sanphamchitiet/${p.slug}` : `/sanphamchitiet/${p._id}`);
+                        const inStock = Number(p.so_luong ?? 1) > 0;
                         return `
-                            <a href="${prodHref}" class="group flex items-center gap-2.5 p-2 rounded-xl bg-white border border-neutral-200 hover:border-[#6E1423]/50 hover:shadow-sm transition">
-                                <img src="${imgSrc}" onerror="this.onerror=null;this.src='/content/chauanh_p1_1.jpg';"
-                                     alt="${escapeHtml(p.ten_sanpham)}"
-                                     class="w-12 h-16 rounded-lg object-cover object-top bg-neutral-100 shrink-0">
-                                <div class="min-w-0 flex-1">
-                                    <p class="text-xs font-semibold text-neutral-900 group-hover:text-[#6E1423] line-clamp-1 transition">${escapeHtml(p.ten_sanpham)}</p>
+                            <div class="flex items-center gap-2.5 p-2 rounded-xl bg-white border border-neutral-200 hover:border-[#6E1423]/50 hover:shadow-sm transition">
+                                <a href="${prodHref}" class="shrink-0">
+                                    <img src="${imgSrc}" onerror="this.onerror=null;this.src='/content/chauanh_p1_1.jpg';"
+                                         alt="${escapeHtml(p.ten_sanpham)}"
+                                         class="w-12 h-16 rounded-lg object-cover object-top bg-neutral-100">
+                                </a>
+                                <a href="${prodHref}" class="min-w-0 flex-1">
+                                    <p class="text-xs font-semibold text-neutral-900 hover:text-[#6E1423] line-clamp-1 transition">${escapeHtml(p.ten_sanpham)}</p>
                                     <p class="text-[11px] text-neutral-500 mt-0.5 line-clamp-1">${escapeHtml(p.mau_sac || p.chat_lieu || 'Châu Anh')}${p.recommended_size ? ' • Size ' + escapeHtml(p.recommended_size) : (p.kich_thuoc ? ' • ' + escapeHtml(p.kich_thuoc) : '')}</p>
                                     <p class="text-xs font-semibold text-[#6E1423] mt-0.5">${price}₫</p>
-                                </div>
-                                <i class="fa-solid fa-chevron-right text-[10px] text-neutral-400 group-hover:text-[#6E1423] pr-1"></i>
-                            </a>
+                                </a>
+                                ${inStock ? `
+                                <button type="button" onclick="addToCartFromAiChat('${escapeHtml(String(p._id))}')"
+                                        title="${IS_EN ? 'Quick Add to Bag' : 'Thêm nhanh vào giỏ'}"
+                                        class="w-8 h-8 rounded-full bg-[#FDF4F5] hover:bg-[#6E1423] text-[#6E1423] hover:text-white border border-[#6E1423]/20 flex items-center justify-center transition shrink-0 cursor-pointer">
+                                    <i class="fa-solid fa-bag-shopping text-[11px]"></i>
+                                </button>` : ''}
+                            </div>
                         `;
                     }).join('')}
                 </div>
@@ -817,11 +1001,27 @@
                 <div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl rounded-tl-sm bg-white border border-neutral-200/90 text-neutral-700 text-xs sm:text-[13px] leading-relaxed shadow-2xs">
                     ${sizeBadgeHtml}${visualTagsHtml}
                     <div>${formatAiText(text)}</div>
+                    ${couponsHtml}
+                    ${ordersHtml}
                     ${productsHtml}
                 </div>
             `;
             feed.appendChild(row);
             feed.scrollTop = feed.scrollHeight;
+
+            if (!skipSave) {
+                aiChatRenderedLog.push({
+                    role: 'assistant',
+                    text,
+                    products: Array.isArray(products) ? products : [],
+                    recommendedSize,
+                    detectedColors,
+                    detectedStyle,
+                    coupons: Array.isArray(coupons) ? coupons : [],
+                    orders: Array.isArray(orders) ? orders : []
+                });
+                saveCustomerAiSession();
+            }
         }
 
         function showTypingIndicator() {
@@ -862,6 +1062,7 @@
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                     body: JSON.stringify({
                         message: cleanText,
+                        currentPath: window.location.pathname,
                         lang: SITE_LANG,
                         mode: 'customer',
                         imageBase64: attached?.base64 || '',
@@ -881,8 +1082,17 @@
                 }
 
                 const replyText = data.reply || 'Mình đã ghi nhận yêu cầu của bạn. Bạn có thể nhắn thêm chiều cao và cân nặng để mình chọn size chuẩn hơn nhé!';
-                appendAiMessage(replyText, data.products || [], data.recommendedSize || null, data.detectedColors || [], data.detectedStyle || '');
+                appendAiMessage(
+                    replyText,
+                    data.products || [],
+                    data.recommendedSize || null,
+                    data.detectedColors || [],
+                    data.detectedStyle || '',
+                    data.coupons || [],
+                    data.orders || []
+                );
                 aiChatHistory.push({ role: 'assistant', text: replyText });
+                saveCustomerAiSession();
                 if (data.quickReplies) renderQuickReplies(data.quickReplies);
             } catch (err) {
                 typingEl?.remove();

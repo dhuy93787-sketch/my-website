@@ -1,4 +1,5 @@
 import Coupon from '../../models/khuyenMai.js';
+import { invalidateAiCouponsCache } from '../../utils/aiIntelligence.js';
 
 /**
  * Hiển thị danh sách tất cả các phiếu giảm giá / coupon khuyến mãi
@@ -29,9 +30,11 @@ export const postAddCoupon = async (req, res) => {
             trang_thai: 1,
             created_at: new Date()
         });
+        invalidateAiCouponsCache();
         res.redirect('/admin/coupons');
     } catch (error) {
         console.error('Lỗi khi thêm mã giảm giá:', error);
+        invalidateAiCouponsCache();
         res.redirect('/admin/coupons');
     }
 };
@@ -43,9 +46,11 @@ export const deleteCoupon = async (req, res) => {
     try {
         const id = req.params.id;
         await Coupon.deleteOne({ $or: [{ _id: isNaN(id) ? id : Number(id) }, { _id: id }] });
+        invalidateAiCouponsCache();
         res.redirect('/admin/coupons');
     } catch (error) {
         console.error('Lỗi khi xóa mã giảm giá:', error);
+        invalidateAiCouponsCache();
         res.redirect('/admin/coupons');
     }
 };

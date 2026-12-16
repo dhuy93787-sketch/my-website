@@ -24,6 +24,7 @@ import { translateTextToEn } from '../../utils/translateToEn.js';
 import { invalidateAiCatalogCache } from '../../controllers/sanPhamController.js';
 import { buildBoutiqueSlug, getProductUrl } from '../../utils/productUrl.js';
 import { setOrderingState } from '../../utils/storeSettings.js';
+import { executeAdvancedAdminAction } from '../../utils/aiIntelligence.js';
 
 const router = express.Router();
 
@@ -208,6 +209,15 @@ router.post('/ai-execute', async (req, res) => {
     res.on('finish', () => { if (res.statusCode < 400) invalidateAiCatalogCache(); });
     try {
         const { type, productIds = [], value = null, productData = null } = req.body || {};
+
+        if (['confirm_orders', 'create_coupon', 'toggle_coupon', 'delete_coupon', 'flash_sale', 'clear_sale', 'mark_reviews_read'].includes(type)) {
+            const allProds = await Product.find({}).lean();
+            const resultMsg = await executeAdvancedAdminAction(req.body, allProds, req.session?.adminUser?.ho_ten || 'Admin Châu Anh');
+            return res.json({
+                success: Boolean(resultMsg),
+                message: resultMsg || 'Không thể thực thi lệnh quản trị này.'
+            });
+        }
 
         if (type === 'pause_ordering' || type === 'resume_ordering') {
             const wantEnable = type === 'resume_ordering';
